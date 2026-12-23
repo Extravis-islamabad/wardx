@@ -32,6 +32,8 @@ class AuditEventDTO:
 @dataclass(frozen=True)
 class AuditFilterDTO:
     action: str | None = None
+    # Any of these actions.
+    actions: frozenset[str] | None = None
     actor_id: uuid.UUID | None = None
     object_id: uuid.UUID | None = None
     since: datetime | None = None

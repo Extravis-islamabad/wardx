@@ -31,7 +31,7 @@ from src.contracts.schemas.responses.dashboard.stats_responses import AuditStats
 from src.core.permissions import AUDIT_VIEW
 from src.dependencies.audit import AuditServiceDep
 from src.dependencies.auth import ActorDep, require_permission
-from src.routers.v1.audit.audit_csv import events_csv
+from src.services.reports.csv_table import events_csv
 
 router = APIRouter(prefix="/audit", tags=["audit"])
 

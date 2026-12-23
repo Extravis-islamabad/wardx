@@ -34,6 +34,7 @@ export const ROUTE_ACCESS: Partial<Record<string, RouteAccessConfig>> = {
   },
 
   [ROUTES.AUDIT]: { module: MODULES.AUDIT, permission: PERMISSIONS.AUDIT_VIEW },
+  [ROUTES.REPORTS]: { module: MODULES.AUDIT, permission: PERMISSIONS.AUDIT_VIEW },
 
   [ROUTES.USERS]: { module: MODULES.IDENTITY, permission: PERMISSIONS.USERS_MANAGE },
   [ROUTES.ROLES]: { module: MODULES.IDENTITY, permission: PERMISSIONS.ROLES_MANAGE },

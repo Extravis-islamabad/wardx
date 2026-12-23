@@ -6,6 +6,7 @@ import { sessionsKeys } from '@/features/sessions/hooks/sessionsKeys';
 import { auditKeys } from '@/features/audit/hooks/auditKeys';
 import { identityKeys } from '@/features/identity/hooks/identityKeys';
 import { discoveryKeys } from '@/features/discovery/hooks/discoveryKeys';
+import { reportsKeys } from '@/features/reports/hooks/reportsKeys';
 import { safesKeys } from '@/features/safes/hooks/safesKeys';
 import { notifyKeys } from '@/features/notify/hooks/notifyKeys';
 import { providerKeys } from '@/features/provider/hooks/providerKeys';
@@ -19,6 +20,7 @@ export {
   auditKeys,
   identityKeys,
   discoveryKeys,
+  reportsKeys,
   safesKeys,
   notifyKeys,
   providerKeys,

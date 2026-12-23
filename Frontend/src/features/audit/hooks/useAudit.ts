@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { auditService, type AuditFilters } from '@/services/audit-services';
 import type { PageQuery } from '@/types/api';
+import { saveBlob } from '@/utils/saveBlob';
 import { auditKeys } from './auditKeys';
 
 export function useAuditEvents(params: PageQuery) {
@@ -15,12 +16,7 @@ export function useAuditEvents(params: PageQuery) {
 export function useExportAudit() {
   return useMutation({
     mutationFn: async (filters: AuditFilters) => {
-      const url = URL.createObjectURL(await auditService.export(filters));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `pamx-audit-trail-${dayjs().format('YYYY-MM-DD-HHmm')}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
+      saveBlob(await auditService.export(filters), `pamx-audit-trail-${dayjs().format('YYYY-MM-DD-HHmm')}.csv`);
     },
   });
 }

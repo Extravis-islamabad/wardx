@@ -23,7 +23,7 @@ was planned then.
 | Dependency changers | | ⬜ |
 | Launchers: SSH, RDP, web | SSH gateway with recording and command rules; remote desktops in the browser, recorded (`035_desktop_sessions.sql`, `Backend/docs/phase1/REMOTE_DESKTOP.md`), not yet tried on real Windows; web launcher next | 🟡 |
 | Discovery, import rules | Setup → Discovery: network scans, accounts on Linux, PostgreSQL, MySQL, MariaDB and Active Directory (with its computers), schedules, import and ignore rules (`034_discovery.sql`, `Backend/docs/phase1/DISCOVERY.md`); local Windows accounts, SQL Server, network devices and service dependencies still to come | 🟡 |
-| Reports, schedules, user audit report | Every action, view and refusal in the audit trail, with filters and CSV export; no schedules yet | 🟡 |
+| Reports, schedules, user audit report | Every action, view and refusal in the audit trail, with filters and CSV export; four reports made daily, weekly or monthly, as CSV (`036_report_schedules.sql`, `Backend/docs/phase1/REPORTS.md`); no e-mail | ✅ |
 | Event subscriptions, pipelines, inbox rules | Notifications and alerts | 🟡 |
 | Distributed engine, sites | | ⬜ |
 

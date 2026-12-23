@@ -27,6 +27,8 @@ export enum ROUTES {
 
   // Audit
   AUDIT = '/audit',
+  /** Reports made on a schedule. */
+  REPORTS = '/reports',
 
   // Identity
   USERS = '/users',

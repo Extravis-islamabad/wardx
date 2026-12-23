@@ -115,6 +115,6 @@ async def test_the_chain_still_verifies(client, admin):
 
 
 def test_csv_cells_cannot_become_formulas():
-    from src.routers.v1.audit.audit_csv import _cell
+    from src.services.reports.csv_table import cell
 
-    assert _cell("=HYPERLINK(1)") == "'=HYPERLINK(1)" and _cell("alice") == "alice"
+    assert cell("=HYPERLINK(1)") == "'=HYPERLINK(1)" and cell("alice") == "alice"

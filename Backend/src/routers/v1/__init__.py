@@ -13,6 +13,7 @@ from src.routers.v1.inventory import accounts, targets, templates
 from src.routers.v1.notify import notifications
 from src.routers.v1.platform import tenants
 from src.routers.v1.provider import apps, credentials, token
+from src.routers.v1.reports import reports
 from src.routers.v1.rotation import account_rotation, jobs, safe_policy
 from src.routers.v1.safes import app_fetch, members, policy, safes
 from src.routers.v1.safes import audit as safe_audit
@@ -50,6 +51,7 @@ for _module in (
     emergency,
     alerts,
     audit_events,
+    reports,
     dashboard,
     gateway,
     tls_cert,

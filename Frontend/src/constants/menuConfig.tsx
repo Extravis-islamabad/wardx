@@ -7,6 +7,7 @@ import {
   CodeOutlined,
   DashboardOutlined,
   DesktopOutlined,
+  FileTextOutlined,
   FolderOutlined,
   FormOutlined,
   GlobalOutlined,
@@ -69,6 +70,7 @@ const sections: NavSection[] = [
       { key: ROUTES.SESSIONS, label: 'Sessions', icon: <DesktopOutlined /> },
       { key: ROUTES.ROTATION, label: 'Password rotation', icon: <SyncOutlined /> },
       { key: ROUTES.AUDIT, label: 'Audit trail', icon: <AuditOutlined /> },
+      { key: ROUTES.REPORTS, label: 'Reports', icon: <FileTextOutlined /> },
     ],
   },
   {

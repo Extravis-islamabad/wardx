@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import replace
 from datetime import datetime, timedelta
 
@@ -111,6 +111,10 @@ class AuditEventRepository(BaseRepository):
             for e in events
         ]
 
+    async def safe_names(self, ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
+        rows = await self._session.execute(select(Safe.id, Safe.name).where(Safe.id.in_([*ids])))
+        return dict(rows.tuples().all())
+
     async def lock_chain(self) -> None:
         """Serialise appends until the transaction ends: each event needs the hash before it."""
         await self._session.execute(
@@ -189,6 +193,8 @@ class AuditEventRepository(BaseRepository):
         conditions = []
         if filters.action:
             conditions.append(AuditEvent.action == filters.action)
+        if filters.actions:
+            conditions.append(AuditEvent.action.in_(filters.actions))
         if filters.search:
             term = filters.search.strip()
             conditions.append(

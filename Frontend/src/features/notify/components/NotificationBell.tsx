@@ -17,6 +17,9 @@ const PAGE = { page: 1, page_size: 50 } as const;
 const DRAWER_SIZE = 420;
 
 /** Header bell: unread count (polled), and a drawer of your notifications. */
+/** Where a notification about such an object leads. */
+const OPENS: Record<string, ROUTES> = { request: ROUTES.REQUESTS, report: ROUTES.REPORTS };
+
 export function NotificationBell() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -28,9 +31,10 @@ export function NotificationBell() {
 
   const openItem = (n: AppNotification) => {
     if (!n.read_at) markRead(n.id);
-    if (n.object_type === 'request') {
+    const page = n.object_type && OPENS[n.object_type];
+    if (page) {
       setOpen(false);
-      navigate(ROUTES.REQUESTS);
+      navigate(page);
     }
   };
 

@@ -30,6 +30,7 @@ const CommandPolicy = lazy(() => import('@/pages/sessions/CommandPolicy'));
 
 // Audit
 const AuditTrail = lazy(() => import('@/pages/audit/AuditTrail'));
+const Reports = lazy(() => import('@/pages/reports/Reports'));
 
 // Identity
 const Users = lazy(() => import('@/pages/identity/Users'));
@@ -82,6 +83,7 @@ const routes = createBrowserRouter([
       { path: ROUTES.SESSIONS, element: guard(ROUTES.SESSIONS, <Sessions />) },
       { path: ROUTES.COMMAND_POLICY, element: guard(ROUTES.COMMAND_POLICY, <CommandPolicy />) },
       { path: ROUTES.AUDIT, element: guard(ROUTES.AUDIT, <AuditTrail />) },
+      { path: ROUTES.REPORTS, element: guard(ROUTES.REPORTS, <Reports />) },
       { path: ROUTES.SECURITY, element: guard(ROUTES.SECURITY, <Security />) },
       { path: ROUTES.USERS, element: guard(ROUTES.USERS, <Users />) },
       { path: ROUTES.ROLES, element: guard(ROUTES.ROLES, <Roles />) },

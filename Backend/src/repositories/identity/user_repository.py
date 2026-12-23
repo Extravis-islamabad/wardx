@@ -132,6 +132,9 @@ class UserRepository(BaseRepository):
         )
         return await self._dtos(rows)
 
+    async def active(self) -> builtins.list[UserDTO]:
+        return await self._dtos(await self._session.scalars(select(User).where(User.is_active)))
+
     async def count(self) -> int:
         return (await self._session.execute(select(func.count()).select_from(User))).scalar_one()
 
