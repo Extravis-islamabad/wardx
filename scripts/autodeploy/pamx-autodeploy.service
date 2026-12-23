@@ -1,0 +1,10 @@
+[Unit]
+Description=Deploy the newest tested PAMX version
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pamx-autodeploy
+TimeoutStartSec=45min
+Nice=10

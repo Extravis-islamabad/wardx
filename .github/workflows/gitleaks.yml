@@ -26,4 +26,4 @@ jobs:
           echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
           tar xzf gitleaks.tgz gitleaks
       - name: Scan full history
-        run: ./gitleaks git . --log-opts="--all" --redact --no-banner
+        run: ./gitleaks git . --log-opts="--all" --redact --verbose --no-banner
