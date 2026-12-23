@@ -29,6 +29,7 @@ def test_platform_defaults_are_valid_and_match_the_spec(platform):
     expected = {
         Platform.LINUX: (24, 12, 128),
         Platform.WINDOWS: (24, 14, 127),
+        Platform.ACTIVE_DIRECTORY: (24, 14, 127),
         Platform.CISCO_IOS: (24, 12, 25),
         Platform.HUAWEI_VRP: (20, 12, 32),
         Platform.MIKROTIK_ROUTEROS: (24, 12, 64),

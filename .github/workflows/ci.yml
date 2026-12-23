@@ -47,6 +47,23 @@ jobs:
           docker run -d -p 127.0.0.1:3308:3306 -e MARIADB_ROOT_PASSWORD=ci-only-root mariadb:11.4
           echo "WARDX_TEST_MYSQL=mysql=127.0.0.1:3307,mariadb=127.0.0.1:3308" >> "$GITHUB_ENV"
           echo "WARDX_TEST_MYSQL_ROOT=ci-only-root" >> "$GITHUB_ENV"
+      # A real domain controller for the Active Directory password changer.
+      - if: matrix.name == 'rotation'
+        env:
+          ADMIN_PASSWORD: Ci-Only-Admin-1 # gitleaks:allow
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq samba-ad-dc winbind >/dev/null
+          sudo systemctl stop smbd nmbd winbind samba-ad-dc || true
+          sudo rm -f /etc/samba/smb.conf
+          sudo samba-tool domain provision --realm=PAMX.TEST --domain=PAMX --server-role=dc \
+            --dns-backend=NONE --adminpass="$ADMIN_PASSWORD" --option="server services = ldap, kdc, cldap, winbindd"
+          sudo samba-tool domain passwordsettings set --min-pwd-age=0
+          sudo samba-tool user create svc-own "$ADMIN_PASSWORD"
+          sudo samba-tool user create svc-lost "$ADMIN_PASSWORD"
+          sudo samba --daemon
+          timeout 60 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/636) 2>/dev/null; do sleep 1; done'
+          echo "WARDX_TEST_AD=127.0.0.1:636" >> "$GITHUB_ENV"
+          echo "WARDX_TEST_AD_ADMIN=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
       - run: .venv/bin/python -m pytest -q -p no:cacheprovider ${{ matrix.paths }}
 
   frontend:

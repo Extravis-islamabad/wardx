@@ -1,4 +1,4 @@
-"""The TLS certificate a database server presents, read before any login.
+"""The TLS certificate a database server or domain controller presents, read before any login.
 
 PostgreSQL and MySQL both start in the clear and switch to TLS on request, so the
 certificate cannot be read with a plain TLS handshake. Nothing but that request is sent.
@@ -45,7 +45,7 @@ async def mysql_preface(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
 
 
 async def fetch_certificate(
-    preface: Preface, host: str, port: int, wait_seconds: float
+    preface: Preface | None, host: str, port: int, wait_seconds: float
 ) -> tuple[str, str]:
     """(PEM, SHA-256 fingerprint) of the certificate presented now, for a person to compare."""
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -55,7 +55,8 @@ async def fetch_certificate(
     try:
         async with asyncio.timeout(wait_seconds):
             reader, writer = await asyncio.open_connection(host, port)
-            await preface(reader, writer)
+            if preface is not None:
+                await preface(reader, writer)
             await writer.start_tls(ctx)
             der = writer.get_extra_info("ssl_object").getpeercert(binary_form=True)
     except TimeoutError as exc:

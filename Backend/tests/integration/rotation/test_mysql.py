@@ -7,6 +7,7 @@ root password in WARDX_TEST_MYSQL_ROOT); GitHub's tests start both.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import socket
 import struct
@@ -63,6 +64,9 @@ class FakeMysql:
         return self
 
     async def __aexit__(self, *_) -> None:
+        # Closing alone leaves the port open on Linux while a thread waits in accept().
+        with contextlib.suppress(OSError):
+            self._listener.shutdown(socket.SHUT_RDWR)
         self._listener.close()
 
     def _accept(self) -> None:

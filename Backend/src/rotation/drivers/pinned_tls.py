@@ -1,6 +1,7 @@
-"""What the database drivers share: a login only over TLS with the pinned certificate.
+"""What the database and Active Directory drivers share: a login only over TLS with the
+pinned certificate.
 
-A database has one identity, its TLS certificate, read and accepted by an administrator
+Such a target has one identity, its TLS certificate, read and accepted by an administrator
 like MikroTik's. Without TLS nothing is sent. The certificate is verified inside the
 handshake, before the login; only when that fails is the certificate read once more, to
 report which one the server presents now.
@@ -30,7 +31,7 @@ TLS = "tls"
 
 
 @dataclass
-class DbSession:
+class TlsSession:
     login: Credential
     conn: Any
 
@@ -42,10 +43,12 @@ class DbSession:
             pass
 
 
-class DatabaseDriver:
+class PinnedTlsDriver:
     platform: str
-    preface: db_tls.Preface
     protocols = frozenset({Protocol.DB})
+    # How the server is asked for TLS; None when it speaks nothing else.
+    preface: db_tls.Preface | None = None
+    kept = "not needed: the database stores the change at once"
     identities = frozenset({Identity.TLS})
     capabilities = frozenset(
         {Capability.CHANGE_SELF, Capability.CHANGE_VIA_RECONCILE, Capability.VERIFY}
@@ -113,5 +116,5 @@ class DatabaseDriver:
             )
         )
 
-    async def persist(self, session: DbSession, ctx: DriverContext) -> StepResult:
-        return StepResult(Outcome.OK, "not needed: the database stores the change at once")
+    async def persist(self, session: TlsSession, ctx: DriverContext) -> StepResult:
+        return StepResult(Outcome.OK, self.kept)

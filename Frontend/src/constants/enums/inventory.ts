@@ -9,6 +9,7 @@ export const PLATFORMS: { value: string; label: string }[] = [
   { value: 'paloalto_panos', label: 'Palo Alto PAN-OS' },
   { value: 'linux', label: 'Linux / Unix' },
   { value: 'windows', label: 'Windows' },
+  { value: 'active_directory', label: 'Active Directory' },
   { value: 'postgresql', label: 'PostgreSQL' },
   { value: 'mysql', label: 'MySQL / MariaDB' },
   { value: 'mssql', label: 'SQL Server' },
@@ -20,16 +21,24 @@ export const DEFAULT_PLATFORM = 'cisco_ios';
 /** Platforms rotated over a TLS API (MikroTik API-SSL): they also pin a TLS certificate. */
 export const TLS_API_PLATFORMS: readonly string[] = ['mikrotik_routeros'];
 export const API_SSL_DEFAULT_PORT = 8729;
-/** Databases: one identity, the TLS certificate on their own port. */
-export const DATABASE_PLATFORMS: readonly string[] = ['postgresql', 'mysql', 'mssql'];
-const PINNED_DATABASES: readonly string[] = ['postgresql', 'mysql'];
-export const isDatabase = (platform: string | null | undefined) => !!platform && DATABASE_PLATFORMS.includes(platform);
+/** Platforms reached one way only; choosing one sets the protocol. */
+const ONLY_PROTOCOL: Readonly<Record<string, string>> = {
+  postgresql: 'db',
+  mysql: 'db',
+  mssql: 'db',
+  active_directory: 'ldaps',
+};
+export const onlyProtocol = (platform: string) => ONLY_PROTOCOL[platform] as Protocol | undefined;
+/** Those whose one identity is the TLS certificate on their own port. */
+const PINNED_BY_CERTIFICATE: readonly string[] = ['postgresql', 'mysql', 'active_directory'];
 export const usesTlsApi = (platform: string | null | undefined) => !!platform && TLS_API_PLATFORMS.includes(platform);
 
 /** The certificate a target has to pin before its passwords change, or null when it has none. */
 export const certificateName = (t: { platform: string; protocol: string; api_tls?: boolean }): string | null => {
   if (usesTlsApi(t.platform)) return t.api_tls === false ? null : 'API-SSL certificate';
-  return PINNED_DATABASES.includes(t.platform) && t.protocol === 'db' ? 'TLS certificate' : null;
+  return PINNED_BY_CERTIFICATE.includes(t.platform) && t.protocol === ONLY_PROTOCOL[t.platform]
+    ? 'TLS certificate'
+    : null;
 };
 
 export enum Protocol {
@@ -39,6 +48,7 @@ export enum Protocol {
   VNC = 'vnc',
   HTTPS = 'https',
   DB = 'db',
+  LDAPS = 'ldaps',
 }
 
 export const SECRET_TYPES: { value: string; label: string }[] = [

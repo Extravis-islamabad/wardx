@@ -108,6 +108,9 @@ PLATFORM_DEFAULTS: dict[str, PasswordPolicy] = {
     Platform.WINDOWS: replace(
         _BASE, min_length=14, max_length=127, min_classes=3, forbid_username_substring=True
     ),
+    Platform.ACTIVE_DIRECTORY: replace(
+        _BASE, min_length=14, max_length=127, min_classes=3, forbid_username_substring=True
+    ),
     Platform.CISCO_IOS: replace(_BASE, max_length=25),
     Platform.HUAWEI_VRP: replace(
         _BASE, length=20, max_length=32, min_classes=3, forbid_username_substring=True

@@ -55,7 +55,8 @@ class TlsCertService(TargetIdentityService):
     async def _read_cert(target: TargetDTO) -> tuple[str, str]:
         if not uses_tls_identity(target.platform):
             raise ConflictError(
-                "Only MikroTik (API-SSL) and database targets have a certificate pin"
+                "Only MikroTik (API-SSL), database and Active Directory targets have a "
+                "certificate pin"
             )
         timeout = get_settings().target_connect_timeout_seconds
         driver = default_registry().get(target.platform)

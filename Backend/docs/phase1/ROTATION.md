@@ -133,6 +133,7 @@ class PasswordPolicy:
 |---|---|---|---|---|
 | Linux | 24 (12–128) | all 4 | `-_.,:+=@#%^*` | |
 | Windows | 24 (14–127) | all 4 (needs 3) | `-_.,:+=@#%^*` | no username substring |
+| Active Directory | 24 (14–127) | all 4 (needs 3) | `-_.,:+=@#%^*` | no username substring |
 | Cisco IOS | 24 (12–25*) | all 4 | `-_.,:+=@#%^*` | *older IOS cap; newer allow longer, set per target |
 | Huawei VRP | 20 (12–32*) | all 4 (needs 3) | `-_.,:+=@#%^*` | no username or reversed username |
 | MikroTik | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | |
@@ -646,3 +647,23 @@ PostgreSQL, MySQL (5.7.6 and later) and MariaDB, on targets with protocol `db`.
 - Tests: PostgreSQL against a real server behind a TLS relay; MySQL 8.4 and MariaDB 11.4
   against real servers in GitHub's tests (`WARDX_TEST_MYSQL`), and the login rules against a
   fake server everywhere.
+
+## 17. Active Directory driver (2026-12-24)
+
+Domain accounts, on a target with platform `active_directory` and protocol `ldaps`: a writable
+domain controller, port 636. This settles Q11 (§11).
+
+- The controller's LDAPS certificate is read and accepted like a database's (§16). When the
+  controller renews it (usually once a year), rotation stops until the new one is accepted.
+- An account changes its own password with the old and the new one; a reconcile account needs
+  the "Reset Password" right on it. The name may be `name`, `DOMAIN\name` or `name@domain`.
+- Nothing is changed for a missing or disabled account, or on a read-only controller. A
+  refused login says why: locked out, disabled, expired, or must change its password.
+- The domain's minimum password age (one day by default) refuses a second self-change on the
+  same day; a reconcile account is not bound by it.
+- **Not covered:** Windows services, scheduled tasks and IIS pools that run as the account.
+  The controller cannot tell where it is used, so they stop until they get the new password.
+  Check before allowing rotation; dependency changers come later.
+- Verify logs in to the same controller, so replication to the others does not delay it.
+- Tests: a fake controller everywhere, and a real Samba domain controller in GitHub's tests
+  (`WARDX_TEST_AD`). Not yet tried on a Windows Server domain controller.

@@ -19,8 +19,8 @@ interface HostKeyModalProps {
 /**
  * Pin (or re-pin) a target's identities, each in two steps: read what the device presents
  * (no credential is sent), then accept it only after comparing the fingerprint with the
- * device. SSH targets pin their host key, databases their TLS certificate, MikroTik
- * targets both. Rotation is refused until everything the target has is pinned.
+ * device. SSH targets pin their host key, databases and domain controllers their TLS
+ * certificate, MikroTik targets both. Rotation is refused until everything the target has is pinned.
  */
 export function HostKeyModal({ target, onClose }: HostKeyModalProps) {
   const { mutateAsync: probeKey } = useProbeTargetHostKey();
@@ -84,9 +84,18 @@ export function HostKeyModal({ target, onClose }: HostKeyModalProps) {
                   </>
                 ) : (
                   <>
-                    On the database server, run{' '}
-                    <code>openssl x509 -noout -fingerprint -sha256 -in &lt;certificate file&gt;</code> and check it prints
-                    the fingerprint presented above. Rotation is refused until the certificate is pinned.
+                    {target.protocol === Protocol.LDAPS ? (
+                      <>
+                        On the domain controller, export its certificate from <code>certlm.msc</code> (Personal) and run{' '}
+                        <code>certutil -hashfile &lt;file.cer&gt; SHA256</code> (exported as DER).
+                      </>
+                    ) : (
+                      <>
+                        On the database server, run{' '}
+                        <code>openssl x509 -noout -fingerprint -sha256 -in &lt;certificate file&gt;</code>.
+                      </>
+                    )}{' '}
+                    Check it is the fingerprint presented above. Rotation is refused until the certificate is pinned.
                   </>
                 )
               }

@@ -24,7 +24,7 @@ from src.rotation.drivers.base import (
     StepResult,
     TargetRef,
 )
-from src.rotation.drivers.database import DatabaseDriver, DbSession
+from src.rotation.drivers.pinned_tls import PinnedTlsDriver, TlsSession
 from src.transport import db_tls
 from src.transport.routeros_api import pinned_context
 
@@ -74,11 +74,11 @@ def _text(exc: pymysql.MySQLError) -> str:
     return str(exc.args[1]) if len(exc.args) > 1 else str(exc)
 
 
-class MysqlDriver(DatabaseDriver):
+class MysqlDriver(PinnedTlsDriver):
     platform = Platform.MYSQL
     preface = staticmethod(db_tls.mysql_preface)
 
-    async def connect(self, target: TargetRef, login: Credential, ctx: DriverContext) -> DbSession:
+    async def connect(self, target: TargetRef, login: Credential, ctx: DriverContext) -> TlsSession:
         self.require_pin(target)
         ctx.transcript.add_secret(login.secret)
         context = pinned_context(target.pinned_tls_pem)
@@ -121,7 +121,7 @@ class MysqlDriver(DatabaseDriver):
             f"[{target.name}:{target.port}, pinned certificate verified, "
             f"logged in as {login.username}]\n"
         )
-        return DbSession(login, _AsyncConnection(raw))
+        return TlsSession(login, _AsyncConnection(raw))
 
     async def verify(
         self, target: TargetRef, account: AccountRef, secret: str, ctx: DriverContext
@@ -135,7 +135,7 @@ class MysqlDriver(DatabaseDriver):
 
     async def change(
         self,
-        session: DbSession,
+        session: TlsSession,
         account: AccountRef,
         current: str | None,
         new: str,
@@ -147,13 +147,13 @@ class MysqlDriver(DatabaseDriver):
         return await self._set(session, account, new, ctx, current=current)
 
     async def reconcile(
-        self, session: DbSession, account: AccountRef, new: str, ctx: DriverContext
+        self, session: TlsSession, account: AccountRef, new: str, ctx: DriverContext
     ) -> StepResult:
         return await self._set(session, account, new, ctx, current=None)
 
     async def _set(
         self,
-        session: DbSession,
+        session: TlsSession,
         account: AccountRef,
         new: str,
         ctx: DriverContext,

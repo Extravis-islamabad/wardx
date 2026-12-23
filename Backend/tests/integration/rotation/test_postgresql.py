@@ -17,8 +17,8 @@ import pytest
 
 from src.core.config import get_settings
 from src.rotation.drivers.postgresql import scram_verifier
-from src.rotation.drivers.registry import default_registry
-from tests.integration.rotation.rotation_support import START, Lab, one, tag
+from tests.integration.rotation.rotation_support import START, one, tag
+from tests.integration.rotation.tls_lab import TlsLab
 from tests.tls_support import make_cert, server_context
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -104,10 +104,10 @@ def server(tmp_path_factory):
     tool("pg_ctl", "-D", data, "-m", "immediate", "-w", "stop")
 
 
-class PgLab(Lab):
+class PgLab(TlsLab):
     def __init__(self, client, admin, port: int) -> None:
         super().__init__(client, admin)
-        self.registry = default_registry()
+        self.secrets |= {ADMIN, "SCRAM-SHA-256$"}
         self.upstream = port
 
     async def psql(self, statement: str, *args):
@@ -127,45 +127,13 @@ class PgLab(Lab):
         await self.psql(f"CREATE ROLE \"{quoted}\" LOGIN PASSWORD '{password}' {extra}")
         return name
 
-    async def box(self, *, pin: bool = True) -> dict:
+    async def server(self, *, pin: bool = True) -> dict:
         self.relay = await Relay(self.upstream).start()
         self.cert = make_cert("db")
         self.relay.context = server_context(self.cert)
-        resp = await self.client.post(
-            "/targets",
-            headers=self.admin,
-            json={
-                "name": f"pg-{tag()}",
-                "address": "127.0.0.1",
-                "port": self.relay.port,
-                "platform": "postgresql",
-                "protocol": "db",
-                "rotation_allowed": True,
-            },
+        return await self.box(
+            "postgresql", "db", self.relay.port, pin=self.cert.fingerprint if pin else None
         )
-        assert resp.status_code == 201, resp.text
-        box = resp.json()["data"]
-        assert box["non_rotatable_reason"] is None
-        if pin:
-            await self.pin(box)
-        return box
-
-    async def pin(self, box: dict) -> None:
-        url = f"/targets/{box['id']}/tls-cert"
-        probe = await self.client.post(f"{url}/probe", headers=self.admin)
-        assert probe.status_code == 200, probe.text
-        shown = probe.json()["data"]["presented_fingerprint"]
-        assert shown == self.cert.fingerprint
-        resp = await self.client.post(
-            f"{url}/accept", headers=self.admin, json={"fingerprint": shown}
-        )
-        assert resp.status_code == 200, resp.text
-
-    async def go(self, account: dict, op: str = "rotate") -> dict:
-        job = await self.run((await self.request(account["id"], op))["id"])
-        kept = "".join(f"{s['detail']}{s['transcript']}" for s in job["steps"])
-        assert START not in kept and ADMIN not in kept and "SCRAM-SHA-256$" not in kept
-        return job
 
 
 @pytest.fixture
@@ -191,7 +159,7 @@ async def test_the_stored_form_is_the_standard_one():
 
 @pytest.mark.parametrize("hashing", ["scram-sha-256", "md5"])
 async def test_a_role_changes_its_own_password(pg, server, hashing):
-    box = await pg.box()
+    box = await pg.server()
     name = await pg.role()
     await pg.psql(f"ALTER SYSTEM SET password_encryption = '{hashing}'")
     await pg.psql("SELECT pg_reload_conf()")
@@ -211,7 +179,7 @@ async def test_a_role_changes_its_own_password(pg, server, hashing):
 
 
 async def test_a_lost_password_is_reset_by_another_role(pg):
-    box = await pg.box()
+    box = await pg.server()
     name = await pg.role()
     account = await pg.account(
         password="Not-The-Real-One-9",  # gitleaks:allow
@@ -219,12 +187,7 @@ async def test_a_lost_password_is_reset_by_another_role(pg):
         username=name,
         on_device=False,
     )
-    helper = await pg.account(password=ADMIN, target=box, username="postgres", on_device=False)
-    await one(
-        "UPDATE inventory.accounts SET reconcile_account_id = :r WHERE id = :i RETURNING id",
-        r=helper["id"],
-        i=account["id"],
-    )
+    await pg.helped_by(account, "postgres", ADMIN)
     job = await pg.go(account, "reconcile")
     assert (job["status"], job["verify_result"]) == ("succeeded", "verified"), job
 
@@ -237,21 +200,16 @@ async def test_a_lost_password_is_reset_by_another_role(pg):
     ],
 )
 async def test_what_could_not_work_changes_nothing(pg, extra, username, why):
-    box = await pg.box()
+    box = await pg.server()
     name = username or await pg.role(extra)
     account = await pg.account(target=box, username=name, on_device=False)
-    helper = await pg.account(password=ADMIN, target=box, username="postgres", on_device=False)
-    await one(
-        "UPDATE inventory.accounts SET reconcile_account_id = :r WHERE id = :i RETURNING id",
-        r=helper["id"],
-        i=account["id"],
-    )
+    await pg.helped_by(account, "postgres", ADMIN)
     job = await pg.go(account, "reconcile")
     assert job["status"] == "failed" and why in job["detail"], job
 
 
 async def test_a_role_that_may_open_no_database_still_verifies(pg):
-    box = await pg.box()
+    box = await pg.server()
     name = await pg.role()
     await pg.psql("REVOKE CONNECT ON DATABASE postgres FROM PUBLIC")
     try:
@@ -271,7 +229,7 @@ async def test_a_role_that_may_open_no_database_still_verifies(pg):
 
 
 async def test_nothing_is_sent_without_the_pinned_certificate(pg):
-    box = await pg.box(pin=False)
+    box = await pg.server(pin=False)
     account = await pg.account(target=box, username=await pg.role(), on_device=False)
     refused = await pg.client.post(
         f"/accounts/{account['id']}/rotate", headers=pg.admin, json={"reason": "rotation test"}
@@ -279,7 +237,7 @@ async def test_nothing_is_sent_without_the_pinned_certificate(pg):
     assert "TLS certificate" in refused.text and "SSH" not in refused.text, refused.text
     assert pg.relay.seen == b""
 
-    await pg.pin(box)
+    await pg.pin(box, pg.cert.fingerprint)
     pg.relay.context = server_context(make_cert("someone else"))
     job = await pg.go(account, "verify")
     assert "CERTIFICATE MISMATCH" in str(job["steps"]) + str(job["detail"]), job
@@ -290,7 +248,7 @@ async def test_nothing_is_sent_without_the_pinned_certificate(pg):
 
 
 async def test_a_server_without_tls_gets_no_login(pg):
-    box = await pg.box()
+    box = await pg.server()
     account = await pg.account(target=box, username=await pg.role(), on_device=False)
     pg.relay.context = None
     pg.relay.seen.clear()

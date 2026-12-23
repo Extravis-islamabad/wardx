@@ -42,6 +42,7 @@ def default_registry() -> DriverRegistry:
     """The process-wide registry with every built-in driver."""
     global _default
     if _default is None:
+        from src.rotation.drivers.active_directory import ActiveDirectoryDriver
         from src.rotation.drivers.cisco_ios import CiscoIosDriver
         from src.rotation.drivers.huawei_vrp import HuaweiVrpDriver
         from src.rotation.drivers.linux import LinuxDriver
@@ -56,12 +57,14 @@ def default_registry() -> DriverRegistry:
         _default.register(HuaweiVrpDriver())
         _default.register(PostgresqlDriver())
         _default.register(MysqlDriver())
+        _default.register(ActiveDirectoryDriver())
     return _default
 
 
 def identities_of(driver: PlatformDriver | None) -> frozenset[Identity]:
     """The device identities a driver needs pinned before it may rotate (SSH host key
-    by default; MikroTik also its API-SSL certificate; databases only a TLS certificate)."""
+    by default; MikroTik also its API-SSL certificate; databases and domain controllers only a TLS
+    certificate)."""
     return frozenset(getattr(driver, "identities", (Identity.SSH,)))
 
 

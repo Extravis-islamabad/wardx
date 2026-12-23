@@ -25,7 +25,7 @@ from src.rotation.drivers.base import (
     StepResult,
     TargetRef,
 )
-from src.rotation.drivers.database import DatabaseDriver, DbSession
+from src.rotation.drivers.pinned_tls import PinnedTlsDriver, TlsSession
 from src.transport import db_tls
 from src.transport.routeros_api import pinned_context
 
@@ -56,7 +56,7 @@ def _identifier(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
-class PostgresqlDriver(DatabaseDriver):
+class PostgresqlDriver(PinnedTlsDriver):
     platform = Platform.POSTGRESQL
     preface = staticmethod(db_tls.postgresql_preface)
 
@@ -98,7 +98,7 @@ class PostgresqlDriver(DatabaseDriver):
         )
         return conn
 
-    async def connect(self, target: TargetRef, login: Credential, ctx: DriverContext) -> DbSession:
+    async def connect(self, target: TargetRef, login: Credential, ctx: DriverContext) -> TlsSession:
         self.require_pin(target)
         ctx.transcript.add_secret(login.secret)
         why: Exception | None = None
@@ -109,7 +109,7 @@ class PostgresqlDriver(DatabaseDriver):
             except _AFTER_LOGIN as exc:
                 why = exc
             else:
-                return DbSession(login, conn)
+                return TlsSession(login, conn)
         detail = f"{login.username} may not open the postgres database: {why}"
         raise DriverError(self.result(ctx, Outcome.REJECTED_BY_DEVICE, detail)) from why
 
@@ -131,7 +131,7 @@ class PostgresqlDriver(DatabaseDriver):
 
     async def change(
         self,
-        session: DbSession,
+        session: TlsSession,
         account: AccountRef,
         current: str | None,
         new: str,
@@ -140,12 +140,12 @@ class PostgresqlDriver(DatabaseDriver):
         return await self._set(session, account, new, ctx)
 
     async def reconcile(
-        self, session: DbSession, account: AccountRef, new: str, ctx: DriverContext
+        self, session: TlsSession, account: AccountRef, new: str, ctx: DriverContext
     ) -> StepResult:
         return await self._set(session, account, new, ctx)
 
     async def _set(
-        self, session: DbSession, account: AccountRef, new: str, ctx: DriverContext
+        self, session: TlsSession, account: AccountRef, new: str, ctx: DriverContext
     ) -> StepResult:
         ctx.transcript.add_secret(new)
         conn: asyncpg.Connection = session.conn
