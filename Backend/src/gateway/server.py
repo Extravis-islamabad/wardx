@@ -20,6 +20,8 @@ from src.core.tenant import TenantContext
 from src.errors.exceptions import AppError
 from src.gateway.bridge import Bridge, alert
 from src.gateway.broker import Broker, CloseOrder, GatewayDenied
+from src.gateway.desktop import DesktopSession
+from src.gateway.desktop_listener import DesktopListener
 from src.gateway.naming import GatewayLogin, parse_login
 from src.gateway.recording_writer import RecordingWriter, upload_leftover_spools
 from src.services.platform.tenant_registry import registry
@@ -145,7 +147,8 @@ class Gateway:
         self.recording_dir = Path(settings.recording_dir).resolve()
         self.spool_dir = self.recording_dir / "spool"
         self.store = build_object_store(settings)
-        self.bridges: set[Bridge] = set()
+        self.bridges: set[Bridge | DesktopSession] = set()
+        self.desktop = DesktopListener(self) if settings.guacd_host else None
         self.server: asyncssh.SSHAcceptor | None = None
         self._watcher: asyncio.Task | None = None
         self._heartbeat: asyncio.Task | None = None
@@ -159,10 +162,10 @@ class Gateway:
         if named is not None:
             tenant = await registry.by_code(named[0])
             if tenant is not None:
-                return await self._broker_of(tenant.context()), named[1]
+                return await self.broker_of(tenant.context()), named[1]
         return self.broker, login.wardx_user
 
-    async def _broker_of(self, tenant: TenantContext) -> Broker:
+    async def broker_of(self, tenant: TenantContext) -> Broker:
         """The company's broker, first closing what this node left open in it."""
         async with self._joining:
             if tenant.tenant_id not in self._brokers:
@@ -183,7 +186,7 @@ class Gateway:
     async def _join_new_tenants(self) -> None:
         for tenant in await registry.contexts():
             try:
-                await self._broker_of(tenant)
+                await self.broker_of(tenant)
             except Exception:
                 logger.exception("gateway_tenant_failed", tenant=tenant.slug)
 
@@ -211,6 +214,8 @@ class Gateway:
             keepalive_interval=30,
             login_timeout=60,
         )
+        if self.desktop:
+            await self.desktop.start()
         self._watcher = asyncio.create_task(self._watch())
         self._heartbeat = asyncio.create_task(self._beat())
         logger.info(
@@ -228,6 +233,8 @@ class Gateway:
         for task in (self._watcher, self._heartbeat):
             if task:
                 task.cancel()
+        if self.desktop:
+            await self.desktop.stop()
         if self.server:
             self.server.close()
             await self.server.wait_closed()

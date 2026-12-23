@@ -8,6 +8,8 @@ export enum SessionStatus {
 export enum SessionMode {
   SHELL = 'shell',
   EXEC = 'exec',
+  /** A remote desktop in the browser. */
+  DESKTOP = 'desktop',
 }
 
 export enum CommandVerdict {

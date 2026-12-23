@@ -33,8 +33,9 @@ export const onlyProtocol = (platform: string) => ONLY_PROTOCOL[platform] as Pro
 const PINNED_BY_CERTIFICATE: readonly string[] = ['postgresql', 'mysql', 'active_directory'];
 export const usesTlsApi = (platform: string | null | undefined) => !!platform && TLS_API_PLATFORMS.includes(platform);
 
-/** The certificate a target has to pin before its passwords change, or null when it has none. */
+/** The certificate a target has to pin before its passwords change (or its desktop opens), or null when it has none. */
 export const certificateName = (t: { platform: string; protocol: string; api_tls?: boolean }): string | null => {
+  if (t.protocol === Protocol.RDP) return 'remote desktop certificate';
   if (usesTlsApi(t.platform)) return t.api_tls === false ? null : 'API-SSL certificate';
   return PINNED_BY_CERTIFICATE.includes(t.platform) && t.protocol === ONLY_PROTOCOL[t.platform]
     ? 'TLS certificate'

@@ -50,6 +50,12 @@ class GatewayInfoResponse(BaseModel):
     host: str
     port: int
     login_format: str
+    # Remote desktop sessions can be opened in the browser.
+    desktop: bool
+
+
+class DesktopTicketResponse(BaseModel):
+    ticket: str
 
 
 class HostKeyProbeResponse(BaseModel):

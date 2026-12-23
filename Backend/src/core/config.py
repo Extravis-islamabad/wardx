@@ -71,6 +71,17 @@ class Settings(BaseSettings):
     # How often a gateway checks for kill requests and expired check-outs.
     gateway_watch_seconds: float = 2.0
 
+    # ── Remote desktop in the browser (docs/phase1/REMOTE_DESKTOP.md) ──
+    # Where guacd listens. Empty: remote desktop is off. guacd receives the passwords, in
+    # the clear, so it belongs on a private network with the gateway and nowhere else.
+    guacd_host: str = ""
+    guacd_port: int = 4822
+    # The gateway's WebSocket listener; the web server forwards browsers to it.
+    desktop_port: int = 8742
+    desktop_max_sessions: int = 15
+    # A session ends when its recording reaches this size: replays are read into memory.
+    desktop_recording_max_mb: int = 256
+
     # ── Rotation (docs/phase1/ROTATION.md) ──
     # The global safety switch: nothing is rotated, verified or reconciled while off,
     # whatever the targets say. Each target also needs rotation_allowed.

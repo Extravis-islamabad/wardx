@@ -64,7 +64,33 @@ jobs:
           timeout 60 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/636) 2>/dev/null; do sleep 1; done'
           echo "WARDX_TEST_AD=127.0.0.1:636" >> "$GITHUB_ENV"
           echo "WARDX_TEST_AD_ADMIN=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+      # Real remote desktops through a real guacd: xrdp (TLS, a login screen) and FreeRDP's
+      # shadow server (network level authentication, as Windows asks for).
+      - if: matrix.name == 'integration'
+        env:
+          DESKTOP_PASSWORD: Ci-Only-Desk-1 # gitleaks:allow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xrdp xorgxrdp xterm xvfb freerdp3-shadow-x11 winpr3-utils >/dev/null
+          sudo useradd -m -s /bin/bash pamxdesk
+          echo "pamxdesk:$DESKTOP_PASSWORD" | sudo chpasswd
+          echo "exec xterm" | sudo -u pamxdesk tee /home/pamxdesk/.xsession >/dev/null
+          sudo adduser xrdp ssl-cert >/dev/null
+          sudo systemctl restart xrdp
+          winpr-hash3 -u pamxdesk -p "$DESKTOP_PASSWORD" -f sam > "$RUNNER_TEMP/sam"
+          Xvfb :99 -screen 0 1024x768x24 >/dev/null 2>&1 &
+          sleep 2
+          DISPLAY=:99 nohup freerdp-shadow-cli3 /port:3390 /sec:nla "/sam-file:$RUNNER_TEMP/sam" \
+            > "$RUNNER_TEMP/shadow.log" 2>&1 &
+          docker run -d --name guacd --network host guacamole/guacd:1.6.0
+          timeout 60 bash -c 'for p in 3389 3390 4822; do until (exec 3<>/dev/tcp/127.0.0.1/$p) 2>/dev/null; do sleep 1; done; done' \
+            || { cat "$RUNNER_TEMP/shadow.log"; exit 1; }
+          echo "WARDX_TEST_GUACD=127.0.0.1:4822" >> "$GITHUB_ENV"
+          echo "WARDX_TEST_RDP=tls=127.0.0.1:3389,nla=127.0.0.1:3390" >> "$GITHUB_ENV"
+          echo "WARDX_TEST_RDP_PASSWORD=$DESKTOP_PASSWORD" >> "$GITHUB_ENV"
       - run: .venv/bin/python -m pytest -q -p no:cacheprovider ${{ matrix.paths }}
+      - if: failure() && matrix.name == 'integration'
+        run: docker logs guacd 2>&1 | tail -60; tail -40 "$RUNNER_TEMP/shadow.log"
 
   frontend:
     runs-on: ubuntu-latest

@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.contracts.dto.access.checkout_dto import CheckoutDTO
 from src.contracts.dto.inventory.account_dto import AccountDTO
+from src.contracts.dto.inventory.target_dto import TargetDTO
 from src.contracts.dto.sessions.command_rule_dto import RuleScopeDTO
 from src.core.config import Settings
 from src.core.context import Actor
@@ -37,9 +38,11 @@ from src.dependencies.rotation import build_rotation_guard
 from src.dependencies.safes import build_safe_access_service
 from src.dependencies.sessions import (
     build_command_rule_service,
+    build_desktop_ticket_service,
     build_gateway_node_service,
     build_gateway_session_service,
     build_host_key_service,
+    build_tls_cert_service,
 )
 from src.dependencies.vault import build_vault_service
 from src.errors.exceptions import AppError
@@ -48,7 +51,7 @@ from src.models import utcnow
 from src.services.inventory.account_service import ACCOUNT_SECRET
 
 GATEWAY_REASON = "Interactive session via PAMX gateway"
-SUPPORTED_PROTOCOLS = {Protocol.SSH}
+DESKTOP = "desktop"
 
 
 class GatewayDenied(Exception):
@@ -63,6 +66,8 @@ class TargetInfo:
     port: int
     platform: str
     ssh_host_key: str | None
+    tls_cert_fingerprint: str | None = None
+    tls_cert_mismatch: bool = False
 
 
 @dataclass(frozen=True)
@@ -143,19 +148,13 @@ class Broker:
         command: str | None,
     ) -> Grant:
         async with self._session() as session:
-            mfa = build_mfa_service(session)
-            if mfa.is_required(actor) and not await mfa.is_enabled(actor.id):
-                raise GatewayDenied(
-                    "Your role requires MFA. Set it up in the PAMX console, then reconnect."
-                )
-            if not actor.can(ACCESS_USE):
-                raise GatewayDenied("Your role does not allow using accounts")
+            await self._may_use_accounts(session, actor)
             target = await build_target_service(session).find_by_name(target_name)
             if target is None or not target.is_active:
                 raise GatewayDenied(f"No active target named '{target_name}'")
-            if target.protocol not in SUPPORTED_PROTOCOLS:
+            if target.protocol != Protocol.SSH:
                 raise GatewayDenied(
-                    f"{target.name} uses {target.protocol.upper()}; this gateway proxies SSH"
+                    f"{target.name} uses {target.protocol.upper()}; only SSH is reached this way"
                 )
 
             access = build_safe_access_service(session)
@@ -177,62 +176,103 @@ class Broker:
                 account = next((a for a in accounts if a.username == account_username), None)
                 if account is None:
                     raise GatewayDenied(f"No account '{account_username}' on {target.name}")
-            perms = await access.permissions(actor, account.safe_id)
-            if not perms & {SafePermission.USE, SafePermission.RETRIEVE}:
-                raise GatewayDenied(
-                    f"You may not connect as {account.username} on {target.name} "
-                    "(needs 'use' or 'retrieve' on its safe)"
-                )
+            return await self._grant(session, actor, target, account, mode, command)
 
+    async def take_desktop_ticket(
+        self, ticket: str, source_ip: str | None
+    ) -> tuple[Actor, uuid.UUID] | None:
+        async with self._session() as session:
+            return await build_desktop_ticket_service(session).take(ticket, source_ip)
+
+    async def open_desktop(self, actor: Actor, account_id: uuid.UUID) -> Grant:
+        """The same rules as ``open``, for one account of a remote desktop target."""
+        async with self._session() as session:
+            await self._may_use_accounts(session, actor)
             try:
-                await build_rotation_guard(session).ensure_normal_access(account.id)
+                account = await build_account_service(session).get_visible(actor, account_id)
+                target = await build_target_service(session).get(account.target_id)
             except AppError as exc:
                 raise GatewayDenied(exc.message) from exc
-            checkout, owns = await self._obtain_checkout(session, actor, account)
-            try:
-                secret = await build_vault_service(session).read(
-                    owner_type=ACCOUNT_SECRET,
-                    owner_id=account.id,
-                    version=account.secret_version,
-                )
-            except AppError as exc:
-                if owns:
-                    await self._close_checkout(checkout.id, actor)
-                raise GatewayDenied(f"Credential unavailable: {exc.message}") from exc
+            if not target.is_active or target.protocol != Protocol.RDP:
+                raise GatewayDenied(f"{target.name} is not an active remote desktop target")
+            return await self._grant(session, actor, target, account, DESKTOP, None)
 
-            policy = await build_command_rule_service(session).policy_for(
-                RuleScopeDTO(account_id=account.id, target_id=target.id, platform=target.platform)
+    async def _may_use_accounts(self, session: AsyncSession, actor: Actor) -> None:
+        mfa = build_mfa_service(session)
+        if mfa.is_required(actor) and not await mfa.is_enabled(actor.id):
+            raise GatewayDenied(
+                "Your role requires MFA. Set it up in the PAMX console, then reconnect."
             )
-            session_id = await build_gateway_session_service(session).start(
-                actor,
-                checkout_id=checkout.id,
-                account=account,
-                target=target,
-                mode=mode,
-                command=command,
-                node=self.node,
-                owns_checkout=owns,
+        if not actor.can(ACCESS_USE):
+            raise GatewayDenied("Your role does not allow using accounts")
+
+    async def _grant(
+        self,
+        session: AsyncSession,
+        actor: Actor,
+        target: TargetDTO,
+        account: AccountDTO,
+        mode: str,
+        command: str | None,
+    ) -> Grant:
+        """Check the account out, read its credential, and put the session on record."""
+        perms = await build_safe_access_service(session).permissions(actor, account.safe_id)
+        if not perms & {SafePermission.USE, SafePermission.RETRIEVE}:
+            raise GatewayDenied(
+                f"You may not connect as {account.username} on {target.name} "
+                "(needs 'use' or 'retrieve' on its safe)"
             )
-            return Grant(
-                session_id=session_id,
-                actor=actor,
-                account_id=account.id,
-                account_username=account.username,
-                secret_type=account.secret_type,
-                secret=secret,
-                target=TargetInfo(
-                    target.id,
-                    target.name,
-                    target.address,
-                    target.port,
-                    target.platform,
-                    target.ssh_host_key,
-                ),
-                checkout_id=checkout.id,
-                owns_checkout=owns,
-                expires_at=checkout.expires_at,
-                policy=policy,
+        try:
+            await build_rotation_guard(session).ensure_normal_access(account.id)
+        except AppError as exc:
+            raise GatewayDenied(exc.message) from exc
+        checkout, owns = await self._obtain_checkout(session, actor, account)
+        try:
+            secret = await build_vault_service(session).read(
+                owner_type=ACCOUNT_SECRET,
+                owner_id=account.id,
+                version=account.secret_version,
             )
+        except AppError as exc:
+            if owns:
+                await self._close_checkout(checkout.id, actor)
+            raise GatewayDenied(f"Credential unavailable: {exc.message}") from exc
+
+        policy = await build_command_rule_service(session).policy_for(
+            RuleScopeDTO(account_id=account.id, target_id=target.id, platform=target.platform)
+        )
+        session_id = await build_gateway_session_service(session).start(
+            actor,
+            checkout_id=checkout.id,
+            account=account,
+            target=target,
+            mode=mode,
+            command=command,
+            node=self.node,
+            owns_checkout=owns,
+        )
+        return Grant(
+            session_id=session_id,
+            actor=actor,
+            account_id=account.id,
+            account_username=account.username,
+            secret_type=account.secret_type,
+            secret=secret,
+            target=TargetInfo(
+                target.id,
+                target.name,
+                target.address,
+                target.port,
+                target.platform,
+                target.ssh_host_key,
+                target.tls_cert_fingerprint,
+                target.tls_cert_mismatch_at is not None,
+            ),
+            checkout_id=checkout.id,
+            owns_checkout=owns,
+            expires_at=checkout.expires_at,
+            policy=policy,
+        )
 
     async def _obtain_checkout(
         self, session: AsyncSession, actor: Actor, account: AccountDTO
@@ -276,6 +316,23 @@ class Broker:
         async with self._session() as session:
             await build_host_key_service(session).record_mismatch(
                 grant.actor, grant.target.id, presented=presented, session_id=grant.session_id
+            )
+
+    async def pin_certificate(self, grant: Grant, pem: str, fingerprint: str) -> bool:
+        """Store a remote desktop host's first-seen certificate. False if one got pinned first."""
+        async with self._session() as session:
+            return await build_tls_cert_service(session).pin(
+                grant.actor,
+                grant.target.id,
+                pem=pem,
+                fingerprint=fingerprint,
+                session_id=grant.session_id,
+            )
+
+    async def certificate_mismatch(self, grant: Grant, presented: str) -> None:
+        async with self._session() as session:
+            await build_tls_cert_service(session).record_mismatch(
+                grant.actor, grant.target.id, presented=presented, source="gateway"
             )
 
     async def record_command(

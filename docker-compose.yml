@@ -1,4 +1,5 @@
-# PAMX production-style stack: PostgreSQL, API (+ scheduler), SSH session gateway, web console.
+# PAMX production-style stack: PostgreSQL, API (+ scheduler), session gateway (SSH and remote
+# desktop), guacd, web console.
 #
 #   cp .env.docker.example .env      # then fill in the secrets (see docs/DOCKER.md)
 #   docker compose up -d --build
@@ -16,6 +17,7 @@ x-backend: &backend
     WARDX_ENVIRONMENT: ${WARDX_ENVIRONMENT:-production}
     WARDX_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-wardx}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-wardx}
     WARDX_RECORDING_DIR: /data/recordings
+    WARDX_GUACD_HOST: guacd
   volumes:
     # API serves replays the gateway writes, so both mount the same volume.
     - wardx-data:/data
@@ -54,11 +56,35 @@ services:
       <<: *backend-env
       WARDX_APP_ROLE: gateway
       WARDX_GATEWAY_PORT: 2222
+    # Remote desktops, for the web server only.
+    expose:
+      - "8742"
     ports:
       - "${WARDX_GATEWAY_PORT:-2222}:2222"
     depends_on:
       api:
         condition: service_healthy
+
+  # Apache Guacamole's daemon: speaks RDP for the gateway. It is handed the passwords in the
+  # clear, so it is on this private network only: never publish its port.
+  guacd:
+    image: guacamole/guacd:1.6.0
+    restart: unless-stopped
+    expose:
+      - "4822"
+    mem_limit: ${WARDX_GUACD_MEMORY:-1536m}
+    pids_limit: 1024
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      options: {max-size: 10m, max-file: "3"}
+    # The image checks itself every five minutes, too rarely for "up --wait".
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 4822"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 6
 
   web:
     build:
@@ -67,6 +93,7 @@ services:
     restart: unless-stopped
     environment:
       WARDX_API_UPSTREAM: http://api:8741
+      WARDX_DESKTOP_UPSTREAM: http://gateway:8742
     ports:
       - "${WARDX_WEB_PORT:-3741}:80"
     depends_on:

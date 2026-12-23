@@ -25,10 +25,10 @@ export function useSessionCommands(sessionId: string | undefined, live: boolean)
 }
 
 /** The cast is fetched with the user's token, never by URL; a recording never changes. */
-export function useSessionRecording(sessionId: string) {
+export function useSessionRecording(sessionId: string, desktop = false) {
   return useQuery({
     queryKey: sessionsKeys.recording(sessionId),
-    queryFn: () => sessionsService.recording(sessionId),
+    queryFn: () => sessionsService.recording(sessionId, desktop),
     staleTime: Infinity,
     retry: false,
   });

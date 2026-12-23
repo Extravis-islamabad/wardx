@@ -4,7 +4,8 @@ GET  /sessions                           — page through sessions (yours, or al
                                            sessions.view_all)
 GET  /sessions/{session_id}              — one session
 GET  /sessions/{session_id}/commands     — the commands typed, with their verdicts
-GET  /sessions/{session_id}/recording    — the asciicast recording (audited, hash-checked)
+GET  /sessions/{session_id}/recording    — the recording: asciicast, or Guacamole for a
+                                           remote desktop (audited, hash-checked)
 POST /sessions/{session_id}/terminate    — ask the gateway to disconnect a live session
 """
 
@@ -156,7 +157,7 @@ async def session_commands(
 @router.get(
     "/{session_id}/recording",
     dependencies=[Depends(require_permission(ACCESS_USE, SESSIONS_VIEW_ALL))],
-    summary="Download a session recording (asciicast)",
+    summary="Download a session recording (asciicast, or Guacamole for a remote desktop)",
     responses={
         **UNAUTHORIZED_RESPONSE,
         **FORBIDDEN_RESPONSE,
@@ -170,7 +171,7 @@ async def session_recording(
     view = await service.recording(actor, session_id)
     return Response(
         view.data,
-        media_type="application/x-asciicast",
+        media_type="application/x-guacamole" if view.desktop else "application/x-asciicast",
         headers={
             "X-WardX-Recording-Verified": "true" if view.verified else "false",
             "X-WardX-Recording-Incomplete": "true" if view.incomplete else "false",

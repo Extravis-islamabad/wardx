@@ -23,7 +23,7 @@ const CertCell = ({ target }: { target: Target }) => {
   if (target.tls_cert_mismatch_at) {
     return (
       <Tooltip
-        title={`It presented ${target.tls_cert_mismatch_fingerprint ?? 'an unreadable certificate'} instead of the pinned ${target.tls_cert_fingerprint ?? '(none)'}. Rotation and verify are blocked until a certificate is accepted.`}
+        title={`It presented ${target.tls_cert_mismatch_fingerprint ?? 'an unreadable certificate'} instead of the pinned ${target.tls_cert_fingerprint ?? '(none)'}. ${target.protocol === Protocol.RDP ? 'Remote desktop is' : 'Rotation and verify are'} blocked until a certificate is accepted.`}
       >
         <StatusTag label="cert changed" variant={StatusVariant.DANGER} />
       </Tooltip>
@@ -37,7 +37,13 @@ const CertCell = ({ target }: { target: Target }) => {
     );
   }
   return (
-    <Tooltip title={`Rotation needs the ${certificate} pinned`}>
+    <Tooltip
+      title={
+        target.protocol === Protocol.RDP
+          ? 'The first remote desktop session pins it'
+          : `Rotation needs the ${certificate} pinned`
+      }
+    >
       <StatusTag label="cert not pinned" variant={StatusVariant.OUTLINE} />
     </Tooltip>
   );

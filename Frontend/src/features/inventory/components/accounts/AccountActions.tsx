@@ -53,8 +53,14 @@ export function AccountActions({
 
   return (
     <Space size={4}>
-      {account.target?.protocol === Protocol.SSH && (
-        <Tooltip title="Connect through the gateway; the password is never shown">
+      {(account.target?.protocol === Protocol.SSH || account.target?.protocol === Protocol.RDP) && (
+        <Tooltip
+          title={
+            account.target.protocol === Protocol.RDP
+              ? 'Open the desktop in a new tab; the password is never shown'
+              : 'Connect through the gateway; the password is never shown'
+          }
+        >
           <Button
             variant="primary"
             size="small"

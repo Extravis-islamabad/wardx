@@ -10,7 +10,10 @@ export default defineConfig(({ mode }) => {
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
     server: {
       port: 3741,
-      proxy: { '/api': env.VITE_API_PROXY || 'http://localhost:8741' },
+      proxy: {
+        '/api/v1/sessions/desktop': { target: env.VITE_DESKTOP_PROXY || 'http://localhost:8742', ws: true },
+        '/api': env.VITE_API_PROXY || 'http://localhost:8741',
+      },
     },
   };
 });

@@ -26,6 +26,7 @@ from src.contracts.dto.inventory.target_dto import TargetDTO
 from src.contracts.dto.sessions.host_key_dto import TlsCertProbeDTO
 from src.core.config import get_settings
 from src.core.context import Actor
+from src.core.enums import Protocol
 from src.errors.exceptions import ConflictError
 from src.models import utcnow
 from src.rotation.drivers.mikrotik import API_SSL_DEFAULT_PORT
@@ -36,6 +37,7 @@ from src.rotation.drivers.registry import (
     uses_tls_identity,
 )
 from src.services.sessions.target_identity import TargetIdentityService
+from src.transport import rdp_tls
 from src.transport.routeros_api import Unavailable, fetch_certificate, normalise_fingerprint
 
 MISMATCH_ALERT = "target.tls_cert_changed"
@@ -53,12 +55,20 @@ def _describe(pem: str) -> tuple[str, datetime | None]:
 class TlsCertService(TargetIdentityService):
     @staticmethod
     async def _read_cert(target: TargetDTO) -> tuple[str, str]:
+        timeout = get_settings().target_connect_timeout_seconds
+        if target.protocol == Protocol.RDP:
+            try:
+                found = await rdp_tls.probe(target.address, target.port, timeout)
+            except Unavailable as exc:
+                raise ConflictError(
+                    f"Could not read the certificate of {target.name}: {exc}"
+                ) from exc
+            return found.pem, found.fingerprint
         if not uses_tls_identity(target.platform):
             raise ConflictError(
-                "Only MikroTik (API-SSL), database and Active Directory targets have a "
-                "certificate pin"
+                "Only MikroTik (API-SSL), database, Active Directory and remote desktop "
+                "targets have a certificate pin"
             )
-        timeout = get_settings().target_connect_timeout_seconds
         driver = default_registry().get(target.platform)
         if not uses_api_ssl(driver):
             try:
@@ -141,6 +151,32 @@ class TlsCertService(TargetIdentityService):
         await self._targets.commit()
         return await self._target(target_id)
 
+    async def pin(
+        self,
+        actor: Actor,
+        target_id: uuid.UUID,
+        *,
+        pem: str,
+        fingerprint: str,
+        session_id: uuid.UUID,
+    ) -> bool:
+        """Trust on first use (gateway, remote desktop only): pin a first-seen certificate,
+        as an SSH host key is. False if one is already pinned."""
+        if not await self._targets.pin_tls_cert(
+            target_id, pem=pem, fingerprint=fingerprint, learned_at=utcnow()
+        ):
+            await self._targets.rollback()
+            return False
+        await self._audit_per_safe(
+            actor,
+            "target.tls_cert_learned",
+            target_id,
+            await self._safe_ids(target_id),
+            {"fingerprint": fingerprint, "session_id": str(session_id), "via": "first_use"},
+        )
+        await self._targets.commit()
+        return True
+
     async def reset(self, actor: Actor, target_id: uuid.UUID) -> TargetDTO:
         """Clear the pin. A recorded mismatch stays: only an accept clears it, and
         rotation is refused until a certificate is pinned again."""
@@ -186,14 +222,16 @@ class TlsCertService(TargetIdentityService):
             outcome="failure",
         )
         if new:
+            desktop = target.protocol == Protocol.RDP
             name = certificate_name(default_registry().get(target.platform))
+            blocked = "Remote desktop is" if desktop else "Rotation and verify are"
             await self._alerts.raise_alert(
                 actor,
                 kind=MISMATCH_ALERT,
                 message=(
                     f"{target.name} presented {name} {presented or '(unreadable)'} "
-                    f"instead of the pinned {target.tls_cert_fingerprint}. Rotation and verify "
-                    "are blocked until an administrator compares and accepts a certificate."
+                    f"instead of the pinned {target.tls_cert_fingerprint}. {blocked} "
+                    "blocked until an administrator compares and accepts a certificate."
                 ),
                 object_type="target",
                 object_id=target_id,

@@ -1,12 +1,13 @@
 import { Descriptions, Drawer, Table, Tabs, Typography, type TableProps } from 'antd';
 import { useState } from 'react';
 import { StatusTag } from '@/components';
-import { SessionStatus } from '@/constants/enums/sessions';
+import { SessionMode, SessionStatus } from '@/constants/enums/sessions';
 import { StatusVariant } from '@/constants/enums/status';
 import { SessionDrawerTab, sessionDuration } from '@/features/sessions/constants';
 import { useSessionCommands } from '@/features/sessions/hooks';
 import type { GatewaySession, SessionCommand } from '@/services/sessions-services';
 import { fmtTime } from '@/utils/format';
+import { DesktopPlayer } from '../desktop/DesktopPlayer';
 import { RecordingPlayer } from './RecordingPlayer';
 
 const DRAWER_SIZE = 960;
@@ -19,7 +20,9 @@ const commandColumns: TableProps<SessionCommand>['columns'] = [
 
 export function SessionDrawer({ session, onClose }: { session: GatewaySession | null; onClose: () => void }) {
   const [verified, setVerified] = useState<boolean | null>(null);
-  const commands = useSessionCommands(session?.id, session?.status === SessionStatus.ACTIVE);
+  const desktop = session?.mode === SessionMode.DESKTOP;
+  const Player = desktop ? DesktopPlayer : RecordingPlayer;
+  const commands = useSessionCommands(desktop ? undefined : session?.id, session?.status === SessionStatus.ACTIVE);
 
   return (
     <Drawer
@@ -79,14 +82,15 @@ export function SessionDrawer({ session, onClose }: { session: GatewaySession | 
                 key: SessionDrawerTab.REPLAY,
                 label: 'Replay',
                 children: session.has_recording ? (
-                  <RecordingPlayer sessionId={session.id} onVerified={setVerified} />
+                  <Player sessionId={session.id} onVerified={setVerified} />
                 ) : (
                   <Typography.Text type="secondary">
                     {session.status === SessionStatus.ACTIVE ? 'Available when the session ends.' : 'No recording.'}
                   </Typography.Text>
                 ),
               },
-              {
+              // A desktop has no command lines to list.
+              !desktop && {
                 key: SessionDrawerTab.COMMANDS,
                 label: `Commands (${session.commands_count ?? 0})`,
                 children: (
@@ -100,7 +104,7 @@ export function SessionDrawer({ session, onClose }: { session: GatewaySession | 
                   />
                 ),
               },
-            ]}
+            ].filter((tab) => !!tab)}
           />
         </>
       )}

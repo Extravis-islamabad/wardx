@@ -22,6 +22,8 @@ export enum ROUTES {
   // Sessions
   SESSIONS = '/sessions',
   COMMAND_POLICY = '/policy',
+  /** A remote desktop, on its own without the console around it. */
+  DESKTOP = '/desktop/:accountId',
 
   // Audit
   AUDIT = '/audit',
@@ -43,4 +45,5 @@ export enum ROUTES {
 }
 
 export const accountPath = (id: string): string => `${ROUTES.ACCOUNTS}/${id}`;
+export const desktopPath = (accountId: string): string => `/desktop/${accountId}`;
 export const vaultFolderPath = (id: string): string => `${ROUTES.ACCOUNTS}?folder=${id}`;

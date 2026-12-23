@@ -52,10 +52,13 @@ export interface GatewayInfo {
   host: string;
   port: number;
   login_format: string;
+  /** Remote desktops can be opened in the browser. */
+  desktop: boolean;
 }
 
 export interface SessionRecording {
-  text: string;
+  /** An asciicast; for a remote desktop, a Guacamole recording as a Blob. */
+  data: string | Blob;
   verified: boolean;
   /** Cut off by a lost gateway node: no final chunk and no final hash. */
   incomplete: boolean;
@@ -83,14 +86,22 @@ export const sessionsService = {
     return data;
   },
 
+  /** A one-use ticket the browser opens the remote desktop with, within seconds. */
+  async desktopTicket(accountId: string): Promise<string> {
+    const { data } = await apiClient.post<ApiResponse<{ ticket: string }>>(`accounts/${accountId}/desktop`, undefined, {
+      skipErrorNotify: true,
+    });
+    return data.data.ticket;
+  },
+
   // The player renders a failed load in place of the recording.
-  async recording(id: string): Promise<SessionRecording> {
-    const r = await apiClient.get<string>(`${BASE}/${id}/recording`, {
-      responseType: 'text',
+  async recording(id: string, desktop: boolean): Promise<SessionRecording> {
+    const r = await apiClient.get<string | Blob>(`${BASE}/${id}/recording`, {
+      responseType: desktop ? 'blob' : 'text',
       skipErrorNotify: true,
     });
     return {
-      text: r.data,
+      data: r.data,
       verified: r.headers[RECORDING_VERIFIED_HEADER] === 'true',
       incomplete: r.headers[RECORDING_INCOMPLETE_HEADER] === 'true',
       encrypted: r.headers[RECORDING_ENCRYPTED_HEADER] === 'true',

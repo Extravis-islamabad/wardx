@@ -13,3 +13,4 @@ export {
   useDeleteCommandRule,
   useTestCommand,
 } from './useCommandRules';
+export * from './useDesktop';

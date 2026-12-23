@@ -25,6 +25,7 @@ const Checkouts = lazy(() => import('@/pages/access/Checkouts'));
 
 // Sessions
 const Sessions = lazy(() => import('@/pages/sessions/Sessions'));
+const RemoteDesktop = lazy(() => import('@/pages/sessions/RemoteDesktop'));
 const CommandPolicy = lazy(() => import('@/pages/sessions/CommandPolicy'));
 
 // Audit
@@ -57,6 +58,10 @@ const routes = createBrowserRouter([
         <Login />
       </SuspenseBoundary>
     ),
+  },
+  {
+    path: ROUTES.DESKTOP,
+    element: <SuspenseBoundary>{guard(ROUTES.DESKTOP, <RemoteDesktop />)}</SuspenseBoundary>,
   },
   {
     element: (

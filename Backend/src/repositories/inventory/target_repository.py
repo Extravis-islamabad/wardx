@@ -130,6 +130,23 @@ class TargetRepository(BaseRepository):
         )
         return result.rowcount > 0
 
+    async def pin_tls_cert(
+        self, target_id: uuid.UUID, *, pem: str, fingerprint: str, learned_at: datetime
+    ) -> bool:
+        """Store a first-seen certificate; False if one is pinned, or a mismatch is recorded."""
+        result = await self._session.execute(
+            update(Target)
+            .where(
+                Target.id == target_id,
+                Target.tls_cert_fingerprint.is_(None),
+                Target.tls_cert_mismatch_at.is_(None),
+            )
+            .values(
+                tls_cert_pem=pem, tls_cert_fingerprint=fingerprint, tls_cert_learned_at=learned_at
+            )
+        )
+        return result.rowcount > 0
+
     async def accept_host_key(
         self, target_id: uuid.UUID, *, key: str, fingerprint: str, learned_at: datetime
     ) -> None:

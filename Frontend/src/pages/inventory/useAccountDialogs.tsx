@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { ConfirmModal } from '@/components';
+import { Protocol } from '@/constants/enums/inventory';
+import { desktopPath } from '@/constants/enums/routes';
 import { PERMISSIONS } from '@/constants/enums/permissions';
 import { useAuth } from '@/context/AuthContext';
 import { EmergencyRevealModal, RequestAccessModal, RevealModal } from '@/features/access/components';
@@ -91,7 +93,10 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
     breakGlassAny: () => setBreakGlass({ account: null }),
     actions: {
       onAccess: setAccessing,
-      onConnect: setConnecting,
+      onConnect: (a: Account) => {
+        if (a.target?.protocol === Protocol.RDP) window.open(desktopPath(a.id), '_blank', 'noopener');
+        else setConnecting(a);
+      },
       onRotation: setRotationOf,
       onSetSecret: canManage ? setSettingSecret : undefined,
       onDetails: canManage ? setDetailing : undefined,

@@ -84,7 +84,13 @@ export function HostKeyModal({ target, onClose }: HostKeyModalProps) {
                   </>
                 ) : (
                   <>
-                    {target.protocol === Protocol.LDAPS ? (
+                    {target.protocol === Protocol.RDP ? (
+                      <>
+                        On the Windows host, open <code>certlm.msc</code> → Remote Desktop → Certificates, export the
+                        certificate (as DER) and run <code>certutil -hashfile &lt;file.cer&gt; SHA256</code>. Windows
+                        replaces its own certificate about every six months; accept the new one here when it does.
+                      </>
+                    ) : target.protocol === Protocol.LDAPS ? (
                       <>
                         On the domain controller, export its certificate from <code>certlm.msc</code> (Personal) and run{' '}
                         <code>certutil -hashfile &lt;file.cer&gt; SHA256</code> (exported as DER).
@@ -95,7 +101,10 @@ export function HostKeyModal({ target, onClose }: HostKeyModalProps) {
                         <code>openssl x509 -noout -fingerprint -sha256 -in &lt;certificate file&gt;</code>.
                       </>
                     )}{' '}
-                    Check it is the fingerprint presented above. Rotation is refused until the certificate is pinned.
+                    Check it is the fingerprint presented above.{' '}
+                    {target.protocol === Protocol.RDP
+                      ? 'The first session pins it by itself; a different one later is refused.'
+                      : 'Rotation is refused until the certificate is pinned.'}
                   </>
                 )
               }

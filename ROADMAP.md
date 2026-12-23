@@ -21,7 +21,7 @@ was planned then.
 | IP address restrictions | Sign-in networks: roles, custom roles or people limited to addresses, on the console, the API and the SSH gateway (`032_sign_in_networks.sql`); `wardx networks clear` on the server is the way back in | ✅ |
 | Heartbeat and remote password changing | Verify and rotation: Linux, MikroTik, Cisco IOS/IOS-XE and Huawei VRP (Cisco and Huawei tested on simulators only), PostgreSQL, MySQL, MariaDB and Active Directory; local Windows accounts, SQL Server and other network vendors next | 🟡 |
 | Dependency changers | | ⬜ |
-| Launchers: SSH, RDP, web | SSH gateway with recording and command rules | 🟡 |
+| Launchers: SSH, RDP, web | SSH gateway with recording and command rules; remote desktops in the browser, recorded (`035_desktop_sessions.sql`, `Backend/docs/phase1/REMOTE_DESKTOP.md`), not yet tried on real Windows; web launcher next | 🟡 |
 | Discovery, import rules | Setup → Discovery: network scans, accounts on Linux, PostgreSQL, MySQL, MariaDB and Active Directory (with its computers), schedules, import and ignore rules (`034_discovery.sql`, `Backend/docs/phase1/DISCOVERY.md`); local Windows accounts, SQL Server, network devices and service dependencies still to come | 🟡 |
 | Reports, schedules, user audit report | Every action, view and refusal in the audit trail, with filters and CSV export; no schedules yet | 🟡 |
 | Event subscriptions, pipelines, inbox rules | Notifications and alerts | 🟡 |

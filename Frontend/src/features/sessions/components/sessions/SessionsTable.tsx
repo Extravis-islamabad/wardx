@@ -44,7 +44,7 @@ export function SessionsTable({ query, pagination, canTerminate, onOpen, onTermi
             <StatusTag label={SessionMode.EXEC} variant={StatusVariant.OUTLINE} />
           </Tooltip>
         ) : (
-          <StatusTag label={SessionMode.SHELL} variant={StatusVariant.OUTLINE} />
+          <StatusTag label={s?.mode ?? SessionMode.SHELL} variant={StatusVariant.OUTLINE} />
         ),
     },
     {

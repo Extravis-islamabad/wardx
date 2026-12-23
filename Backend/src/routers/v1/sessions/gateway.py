@@ -1,6 +1,7 @@
 """Gateway router — what the console shows about connecting, and host-key pins.
 
 GET  /gateway/info                         — gateway host, port and login format
+POST /accounts/{account_id}/desktop        — a one-use ticket to open a remote desktop
 POST /targets/{target_id}/host-key/reset   — clear a target's pinned SSH host key
 POST /targets/{target_id}/host-key/probe   — read the key a target presents now (no login)
 POST /targets/{target_id}/host-key/accept  — pin it after comparing the fingerprint
@@ -24,13 +25,14 @@ from src.contracts.schemas.responses.common import (
 )
 from src.contracts.schemas.responses.inventory.target_responses import TargetResponse
 from src.contracts.schemas.responses.sessions.session_responses import (
+    DesktopTicketResponse,
     GatewayInfoResponse,
     HostKeyProbeResponse,
 )
 from src.core.config import get_settings
 from src.core.permissions import ACCESS_USE, INVENTORY_MANAGE
 from src.dependencies.auth import ActorDep, require_permission
-from src.dependencies.sessions import HostKeyServiceDep
+from src.dependencies.sessions import DesktopTicketServiceDep, HostKeyServiceDep
 from src.dependencies.tenant import TenantDep
 from src.gateway.naming import COMPANY_SEPARATOR, SEPARATOR
 from src.routers.v1.inventory.targets import target_response
@@ -51,10 +53,29 @@ async def gateway_info(tenant: TenantDep) -> APIResponse[GatewayInfoResponse]:
     return ok(
         GatewayInfoResponse(
             host=s.gateway_public_host,
+            desktop=bool(s.guacd_host),
             port=s.gateway_port,
             login_format=f"{prefix}<you>{SEPARATOR}<account>{SEPARATOR}<target>",
         )
     )
+
+
+@router.post(
+    "/accounts/{account_id}/desktop",
+    response_model=APIResponse[DesktopTicketResponse],
+    dependencies=[Depends(require_permission(ACCESS_USE))],
+    summary="A one-use ticket to open this account's remote desktop in the browser",
+    responses={
+        **UNAUTHORIZED_RESPONSE,
+        **FORBIDDEN_RESPONSE,
+        **NOT_FOUND_RESPONSE,
+        **CONFLICT_RESPONSE,
+    },
+)
+async def desktop_ticket(
+    account_id: uuid.UUID, service: DesktopTicketServiceDep, actor: ActorDep
+) -> APIResponse[DesktopTicketResponse]:
+    return ok(DesktopTicketResponse(ticket=await service.issue(actor, account_id)))
 
 
 @router.post(

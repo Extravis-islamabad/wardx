@@ -14,7 +14,7 @@ export function RecordingPlayer({ sessionId, onVerified }: { sessionId: string; 
   useEffect(() => {
     if (!data || !ref.current) return;
     onVerified?.(data.verified);
-    const player = AsciinemaPlayer.create({ data: data.text }, ref.current, {
+    const player = AsciinemaPlayer.create({ data: data.data as string }, ref.current, {
       fit: 'width',
       idleTimeLimit: 2,
       theme: 'asciinema',
