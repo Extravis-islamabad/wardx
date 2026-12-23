@@ -196,6 +196,8 @@ class RotationAccountDTO:
     risk_accepted_at: datetime | None = None
     risk_accepted_reason: str | None = None
     risk_accepted_by_name: str | None = None
+    # Version of the sealed template fields; 0 = none.
+    fields_version: int = 0
 
 
 @dataclass(frozen=True)

@@ -17,6 +17,7 @@ from src.contracts.dto.rotation.rotation_dto import (
     UNTRUSTWORTHY,
     VERIFIED,
     VERIFY,
+    RotationAccountDTO,
     RotationContextDTO,
 )
 from src.rotation import policy as policies
@@ -75,9 +76,18 @@ class JobRun(VerifyMixin):
             rec = self.ctx.reconcile
             async with self.e.store() as st:
                 value = await st.read_secret(rec.id, rec.secret_version)
-            return Credential(rec.username, value)
+            return Credential(rec.username, value, await self.enable_secret(rec))
         version = self.c if after_change else self.n
-        return Credential(self.ctx.account.username, await self.secret(version))
+        account = self.ctx.account
+        return Credential(
+            account.username, await self.secret(version), await self.enable_secret(account)
+        )
+
+    async def enable_secret(self, account: RotationAccountDTO) -> str | None:
+        if Capability.ENABLE not in self.driver.capabilities:
+            return None
+        async with self.e.store() as st:
+            return await st.read_enable_secret(account)
 
     def dctx(self):
         return self.e.driver_context(list(self._secrets.values()))
@@ -281,7 +291,14 @@ class JobRun(VerifyMixin):
                 await st.step(self.job.id, *step)
             return await self.resolve_uncertain()
         if result.outcome == Outcome.UNREACHABLE:
-            await self.retry(CANDIDATE_STORED, result.detail, step, on_exhausted=self.fail_abandon)
+            # Drivers answer this only when the new password was never sent.
+            await self.retry(
+                CANDIDATE_STORED,
+                result.detail,
+                step,
+                on_exhausted=self.fail_abandon,
+                change_sent_at=None,
+            )
             return None
         await self.fail_abandon(f"The device refused the change: {result.detail}", step)
         return None

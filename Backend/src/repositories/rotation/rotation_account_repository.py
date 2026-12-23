@@ -57,6 +57,7 @@ def account_dto(row: Account) -> RotationAccountDTO:
         risk_accepted_by=row.risk_accepted_by,
         risk_accepted_at=row.risk_accepted_at,
         risk_accepted_reason=row.risk_accepted_reason,
+        fields_version=row.fields_version,
     )
 
 

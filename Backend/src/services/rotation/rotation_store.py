@@ -7,6 +7,7 @@ event and any alert) before the engine's next device step.
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import timedelta
 from typing import Any
@@ -26,6 +27,7 @@ from src.contracts.dto.rotation.rotation_dto import (
     VERIFIED,
     VERIFY_UNTRUSTWORTHY,
     WAITING_RELEASE,
+    RotationAccountDTO,
     RotationContextDTO,
 )
 from src.core.context import SYSTEM_ACTOR
@@ -34,6 +36,7 @@ from src.repositories.rotation.rotation_account_repository import RotationAccoun
 from src.repositories.rotation.rotation_job_repository import RotationJobRepository
 from src.rotation.drivers.base import Identity, StepResult
 from src.services.audit.audit_service import AuditService
+from src.services.inventory.account_fields import ACCOUNT_FIELDS
 from src.services.inventory.account_service import ACCOUNT_SECRET
 from src.services.rotation.rotation_outcomes import _CLEAR_RISK, RotationOutcomesMixin, next_sync
 from src.services.security.alert_service import AlertService
@@ -41,6 +44,8 @@ from src.services.sessions.host_key_service import HostKeyService
 from src.services.sessions.tls_cert_service import TlsCertService
 from src.services.vault.vault_service import VaultService
 
+# Template field holding the password of a network device's privileged mode.
+ENABLE_FIELD = "enable_password"
 SYNC_FOR = {VERIFIED: IN_SYNC, UNTRUSTWORTHY: VERIFY_UNTRUSTWORTHY, INCONCLUSIVE: UNVERIFIED}
 
 
@@ -115,6 +120,18 @@ class RotationStore(RotationOutcomesMixin):
             )
         finally:
             await self._jobs.rollback()
+
+    async def read_enable_secret(self, account: RotationAccountDTO) -> str | None:
+        """The account's "Enable password" template field, if one is filled in."""
+        if not account.fields_version:
+            return None
+        try:
+            sealed = await self._vault.read(
+                owner_type=ACCOUNT_FIELDS, owner_id=account.id, version=account.fields_version
+            )
+        finally:
+            await self._jobs.rollback()
+        return json.loads(sealed).get(ENABLE_FIELD) or None
 
     # ── Job state ──
 

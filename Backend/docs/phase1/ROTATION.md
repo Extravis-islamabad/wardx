@@ -82,6 +82,12 @@ class PlatformDriver(Protocol):
 | **MikroTik RouterOS** | API-SSL 8729 only, pinned certificate (§15) | `/password` via the API | `/user/set` via the API, as an admin user | not needed | new API login; SSH only if API-SSL is off |
 
 Device notes the drivers must handle:
+- **Cisco (built, `drivers/cisco_ios.py`, lab-unverified):** the driver first reads the
+  configuration and refuses, changing nothing, when the user is not a local one (the command
+  would create it), is still kept as `username ... password`, or when an AAA server checks
+  logins first. Software without `algorithm-type` gets a plain `secret`. A login below
+  privilege 15 uses the account's template field `enable_password`. Turn on
+  `archive` → `log config` → `hidekeys`, since IOS only takes the password in a command.
 - **Cisco:** the `?` key triggers help, and some IOS versions cap secret length. The policy
   below avoids `?`, and driver tests cover the length cap.
 - **Huawei:** VRP enforces password history and "can't contain the username". A

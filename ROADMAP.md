@@ -19,7 +19,7 @@ was planned then.
 | Secret policy inherited down folders | Approval, rotation and application access (`030_folder_policy_inheritance.sql`) | ✅ |
 | Custom roles | Roles built from a permission catalog, never above the grantor's own (`029_custom_roles.sql`); not yet for directory users | ✅ |
 | IP address restrictions | | ⬜ |
-| Heartbeat and remote password changing | Verify and rotation: Linux and MikroTik only; Cisco, Windows/AD and databases next | 🟡 |
+| Heartbeat and remote password changing | Verify and rotation: Linux, MikroTik and Cisco IOS/IOS-XE (Cisco tested on a simulator only); other network vendors, Windows/AD and databases next | 🟡 |
 | Dependency changers | | ⬜ |
 | Launchers: SSH, RDP, web | SSH gateway with recording and command rules | 🟡 |
 | Discovery, import rules | | ⬜ |

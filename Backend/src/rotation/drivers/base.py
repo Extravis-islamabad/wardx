@@ -27,6 +27,8 @@ class Capability(StrEnum):
     # The driver can tell, without side effects, whether the account's device password
     # is empty (MikroTik: an empty-password login over the API).
     EMPTY_PROBE = "empty_probe"
+    # The login may need a second password for privileged mode (Cisco enable).
+    ENABLE = "enable"
 
 
 class Identity(StrEnum):
@@ -107,6 +109,8 @@ class AccountRef:
 class Credential:
     username: str
     secret: str = field(repr=False)
+    # Drivers with Capability.ENABLE: the password of privileged mode, if one is stored.
+    enable_secret: str | None = field(default=None, repr=False)
 
 
 class Transcript:

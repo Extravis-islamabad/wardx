@@ -42,12 +42,14 @@ def default_registry() -> DriverRegistry:
     """The process-wide registry with every built-in driver."""
     global _default
     if _default is None:
+        from src.rotation.drivers.cisco_ios import CiscoIosDriver
         from src.rotation.drivers.linux import LinuxDriver
         from src.rotation.drivers.mikrotik import MikroTikDriver
 
         _default = DriverRegistry()
         _default.register(LinuxDriver())
         _default.register(MikroTikDriver())
+        _default.register(CiscoIosDriver())
     return _default
 
 

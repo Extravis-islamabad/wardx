@@ -32,6 +32,10 @@ class Cli:
         process = await conn.create_process(term_type="vt100", term_size=(511, 50), encoding=None)
         return cls(process, secrets)
 
+    def add_secret(self, secret: str) -> None:
+        if secret:
+            self._secrets.append(secret)
+
     def redact(self, text: str) -> str:
         for secret in self._secrets:
             text = text.replace(secret, "****")
