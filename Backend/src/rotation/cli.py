@@ -47,7 +47,10 @@ class Cli:
         return text[-_TRANSCRIPT_LIMIT:]
 
     def send(self, line: str, *, enter: str = "\r") -> None:
-        self._proc.stdin.write((line + enter).encode())
+        try:
+            self._proc.stdin.write((line + enter).encode())
+        except OSError as exc:
+            raise CliError("The connection was closed") from exc
         self._log.append(f">>> {self.redact(line)}\n")
 
     async def expect(self, *patterns: str, timeout: float = 15) -> tuple[int, str]:  # noqa: ASYNC109

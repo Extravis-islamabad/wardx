@@ -83,6 +83,11 @@ class FakeCli:
                 if echo:
                     write(data.decode())
 
+        async def press() -> str:
+            """One key, as a pager waits for."""
+            return (await process.stdin.read(1)).decode()
+
+        self.press = press
         try:
             await self.talk(process.get_extra_info("username"), write, read_line)
         except (EOFError, asyncssh.Error):

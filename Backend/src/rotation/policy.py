@@ -116,6 +116,11 @@ PLATFORM_DEFAULTS: dict[str, PasswordPolicy] = {
         _BASE, length=20, max_length=32, min_classes=3, forbid_username_substring=True
     ),
     Platform.MIKROTIK_ROUTEROS: replace(_BASE, max_length=64),
+    # Never the user name inside a password, and lengths every supported version takes.
+    Platform.CISCO_NXOS: replace(_BASE, max_length=64, forbid_username_substring=True),
+    Platform.H3C_COMWARE: replace(_BASE, max_length=63, forbid_username_substring=True),
+    Platform.FORTINET_FORTIOS: replace(_BASE, max_length=64),
+    Platform.PALOALTO_PANOS: replace(_BASE, max_length=63, forbid_username_substring=True),
 }
 
 

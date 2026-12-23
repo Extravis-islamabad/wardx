@@ -79,6 +79,11 @@ class PlatformDriver(Protocol):
 | **Windows** (local accounts) | WinRM over HTTPS 5986, NTLM, cert validated | none (can't change self without admin rights) | PowerShell `Set-LocalUser -Password` with a SecureString built from stdin, never in the command line | not needed | WinRM logon as the account; SMB auth if it has no WinRM rights (question Q6) |
 | **Cisco IOS / IOS-XE** | SSH CLI | `configure terminal` → `username X algorithm-type scrypt secret <pw>` → `end` | same, as an admin user | `copy running-config startup-config` (confirm prompt) | new SSH login, plus `enable` if the account uses it |
 | **Huawei VRP** | SSH CLI | `system-view` → `aaa` → `local-user X password irreversible-cipher <pw>` → `return` | same, as an admin user | `save` (answer `Y`) | new SSH login, handling the first-login "change password?" prompt by answering N |
+| **Cisco NX-OS** | SSH CLI | `change-password`, at its prompts | `username X password <pw>` | `copy running-config startup-config` | new SSH login |
+| **Juniper Junos** | SSH CLI | `configure exclusive` → `set system login user X authentication plain-text-password`, at its prompts → `commit and-quit` | same | the commit | new SSH login |
+| **Fortinet FortiOS** | SSH CLI | `config system admin` → `edit X` → `set password <pw>` → `end` | same | by itself | new SSH login |
+| **Palo Alto PAN-OS** | SSH CLI | `set password`, at its prompts | `set mgt-config users X password`, at its prompts | `commit partial admin <PAMX's login>` | new SSH login |
+| **H3C Comware 7** | SSH CLI | `local-user X class manage` → `password`, at its prompts | same | `save force` | new SSH login |
 | **MikroTik RouterOS** | API-SSL 8729 only, pinned certificate (§15) | `/password` via the API | `/user/set` via the API, as an admin user | not needed | new API login; SSH only if API-SSL is off |
 
 Device notes the drivers must handle:
@@ -98,6 +103,21 @@ Device notes the drivers must handle:
   tell that logins are checked by RADIUS or HWTACACS first; its verify then fails.
 - **Huawei:** VRP enforces password history and "can't contain the username". A
   `rejected_by_device` result maps to a clear message.
+- **NX-OS, Junos, FortiOS, PAN-OS, Comware (built 2026-12-24, `drivers/network_driver.py` and one
+  file each, lab-unverified):** written from the vendors' documentation and tested against
+  simulated devices only. Each first makes sure that the user exists on the device, because the
+  command would create it, and refuses one that signs in through a RADIUS or TACACS+ server
+  where the device tells (Comware does not).
+  - **NX-OS and FortiOS** can take a reset password only inside a command, so it may reach the
+    device's own command log.
+  - **Junos** needs the exclusive configuration lock; while someone else configures, PAMX tries
+    again later.
+  - **FortiOS 7.2 to 7.6.2** wants the account's old password, so there a lost password cannot
+    be reset through another administrator. 7.6.3 and later ask at a prompt for "the current
+    administrator password"; PAMX answers with that of its own login. `cfg-save` has to stay on
+    automatic.
+  - **PAN-OS** applies a password at once but loses it at a restart without a commit. PAMX
+    commits only the changes of its own login, never another administrator's.
 - **MikroTik:** commands typed over SSH can land in `/system history`. The API avoids that,
   which is why it is preferred (question Q7).
   - **RouterOS accepts any SSH password while an account's password is empty** (found while
@@ -137,6 +157,11 @@ class PasswordPolicy:
 | Cisco IOS | 24 (12–25*) | all 4 | `-_.,:+=@#%^*` | *older IOS cap; newer allow longer, set per target |
 | Huawei VRP | 20 (12–32*) | all 4 (needs 3) | `-_.,:+=@#%^*` | no username or reversed username |
 | MikroTik | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | |
+| Cisco NX-OS | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | no username |
+| Juniper Junos | 24 (12–128) | all 4 | `-_.,:+=@#%^*` | |
+| Fortinet FortiOS | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | |
+| Palo Alto PAN-OS | 24 (12–63) | all 4 | `-_.,:+=@#%^*` | no username |
+| H3C Comware | 24 (12–63) | all 4 | `-_.,:+=@#%^*` | no username |
 
 **How a policy is resolved:** platform default → **target override** (device-specific caps
 such as an old IOS) → account `password_length`, clamped to the target's min and max. Every

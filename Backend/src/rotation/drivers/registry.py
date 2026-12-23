@@ -44,10 +44,15 @@ def default_registry() -> DriverRegistry:
     if _default is None:
         from src.rotation.drivers.active_directory import ActiveDirectoryDriver
         from src.rotation.drivers.cisco_ios import CiscoIosDriver
+        from src.rotation.drivers.cisco_nxos import CiscoNxosDriver
+        from src.rotation.drivers.fortinet_fortios import FortinetFortiosDriver
+        from src.rotation.drivers.h3c_comware import H3cComwareDriver
         from src.rotation.drivers.huawei_vrp import HuaweiVrpDriver
+        from src.rotation.drivers.juniper_junos import JuniperJunosDriver
         from src.rotation.drivers.linux import LinuxDriver
         from src.rotation.drivers.mikrotik import MikroTikDriver
         from src.rotation.drivers.mysql import MysqlDriver
+        from src.rotation.drivers.paloalto_panos import PaloaltoPanosDriver
         from src.rotation.drivers.postgresql import PostgresqlDriver
 
         _default = DriverRegistry()
@@ -55,6 +60,11 @@ def default_registry() -> DriverRegistry:
         _default.register(MikroTikDriver())
         _default.register(CiscoIosDriver())
         _default.register(HuaweiVrpDriver())
+        _default.register(CiscoNxosDriver())
+        _default.register(FortinetFortiosDriver())
+        _default.register(H3cComwareDriver())
+        _default.register(JuniperJunosDriver())
+        _default.register(PaloaltoPanosDriver())
         _default.register(PostgresqlDriver())
         _default.register(MysqlDriver())
         _default.register(ActiveDirectoryDriver())
