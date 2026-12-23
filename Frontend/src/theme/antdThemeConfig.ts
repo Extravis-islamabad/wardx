@@ -69,16 +69,15 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
       colorBorderSecondary: border,
       colorSplit: border,
 
-      // NOC aesthetic: sharp edges, 2px keeps chips and inputs from looking cut.
-      borderRadius: 2,
-      borderRadiusLG: 2,
-      borderRadiusSM: 2,
-      borderRadiusXS: 0,
+      borderRadius: 6,
+      borderRadiusLG: 4,
+      borderRadiusSM: 4,
+      borderRadiusXS: 2,
 
       fontFamily: fontSans,
       // Secrets, recovery codes and commands read in mono.
       fontFamilyCode: fontMono,
-      fontSize: 13,
+      fontSize: 14,
       fontSizeHeading1: 32,
       fontSizeHeading2: 24,
       fontSizeHeading3: 19,
@@ -86,10 +85,9 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
       fontSizeHeading5: 14,
       lineHeight: 1.5,
 
-      // Density — minimal whitespace, maximum information.
-      controlHeight: 28,
-      controlHeightSM: 22,
-      controlHeightLG: 34,
+      controlHeight: 34,
+      controlHeightSM: 26,
+      controlHeightLG: 40,
       padding: 12,
       paddingSM: 8,
       paddingXS: 6,
@@ -109,7 +107,7 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
         triggerBg: navBackground,
       },
       Menu: {
-        // The sider is dark in both themes (the NOC nav signature).
+        // The sidebar is purple in both themes.
         darkItemBg: navBackground,
         darkSubMenuItemBg: navBackground,
         darkPopupBg: navBackground,
@@ -197,14 +195,14 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
       Card: {
         colorBgContainer: card,
         colorBorderSecondary: border,
-        headerHeight: 32,
-        headerHeightSM: 28,
-        headerPadding: 10,
-        headerPaddingSM: 8,
-        bodyPadding: 12,
-        bodyPaddingSM: 10,
-        headerFontSize: 13,
-        headerFontSizeSM: 12,
+        headerHeight: 48,
+        headerHeightSM: 44,
+        headerPadding: 16,
+        headerPaddingSM: 16,
+        bodyPadding: 16,
+        bodyPaddingSM: 16,
+        headerFontSize: 16,
+        headerFontSizeSM: 16,
       },
       Alert: {
         colorSuccessBg: muted,
@@ -225,13 +223,13 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
         rowHoverBg: muted,
         rowSelectedBg: withAlpha(primary, 0.12),
         rowSelectedHoverBg: withAlpha(primary, 0.2),
-        cellPaddingBlock: 4,
-        cellPaddingInline: 6,
-        cellPaddingBlockMD: 4,
-        cellPaddingInlineMD: 6,
-        cellPaddingBlockSM: 4,
-        cellPaddingInlineSM: 6,
-        fontSize: 12,
+        cellPaddingBlock: 9,
+        cellPaddingInline: 10,
+        cellPaddingBlockMD: 8,
+        cellPaddingInlineMD: 10,
+        cellPaddingBlockSM: 7,
+        cellPaddingInlineSM: 8,
+        fontSize: 13,
       },
       Descriptions: {
         itemPaddingBottom: 4,
@@ -243,11 +241,11 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
       },
       Modal: {
         contentBg: card,
-        // A dark title bar in both themes, like the nav. Each modal supplies its
+        // A purple title bar in both themes, like the sidebar. Each modal supplies its
         // own padding through `ModalTitle` and `Box`.
         headerBg: navBackground,
         titleColor: onSolid,
-        titleFontSize: 12,
+        titleFontSize: 14,
         colorIcon: onSolid,
         colorIconHover: cssVar('--nav-accent'),
         colorTextHeading: foreground,

@@ -13,6 +13,15 @@ export interface DashboardSummary {
   my_open_requests: number;
 }
 
+/** History behind the dashboard charts, oldest first; the last week and month are unfinished. */
+export interface DashboardActivity {
+  weeks: { week_start: string; checkouts: number; sessions: number }[];
+  /** Accounts that exist today, counted from the month they were added. */
+  months: { month: string; accounts: number }[];
+  /** The weekly counts cover only your own use. */
+  own_only: boolean;
+}
+
 export interface DirectoryStatus {
   enabled: boolean;
   reachable: boolean | null;
@@ -33,6 +42,11 @@ export interface Attention {
 export const dashboardService = {
   async attention(): Promise<ApiResponse<Attention>> {
     const { data } = await apiClient.get<ApiResponse<Attention>>('dashboard/attention');
+    return data;
+  },
+
+  async activity(): Promise<ApiResponse<DashboardActivity>> {
+    const { data } = await apiClient.get<ApiResponse<DashboardActivity>>('dashboard/activity');
     return data;
   },
 

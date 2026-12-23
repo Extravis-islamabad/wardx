@@ -1,28 +1,27 @@
-/* PAMX light theme. The MoneTX NOC palette (surfaces, text, status, dark nav)
-   with PAMX's own accent: a vault teal in place of MoneTX indigo. Every colour
-   in the app resolves through these tokens. */
+/* PAMX light theme: white cards on a cool ground, a purple sidebar, amber for the page's
+   main action. Every colour in the app resolves through these tokens. */
 html[data-theme='light'] {
-  /* Surfaces — cool off-white layers: ground, then cards a clear step lighter; never pure #fff */
-  --background: #e1e6ee;
-  --foreground: #0b1120;
-  --card: #f3f5f9;
-  --card-secondary: #f3f5f9;
-  --muted: #e4e9f1;
-  --muted-foreground: #4a5568;
-  --input: #edf1f6;
-  --border: #ccd4e0;
+  /* Surfaces */
+  --background: #eae9f1;
+  --foreground: #1d1a2b;
+  --card: #ffffff;
+  --card-secondary: #ffffff;
+  --muted: #f3f1f8;
+  --muted-foreground: #5a5670;
+  --input: #ffffff;
+  --border: #dcd9e6;
   /* Modal / overlay scrim. */
-  --scrim: rgba(15, 23, 42, 0.55);
+  --scrim: rgba(29, 20, 52, 0.55);
 
-  /* Accent — PAMX teal. Deep enough for white text (5.5:1) and for links on --card. */
-  --primary: #0f766e;
-  --primary-hover: #115e59;
+  /* Purple: links, tabs, switches and confirm buttons. */
+  --primary: #5b2bb5;
+  --primary-hover: #47208f;
   --primary-foreground: #ffffff;
-  --ring: #0f766e;
+  --ring: #5b2bb5;
   --danger: #dc2626;
   --danger-hover: #b91c1c;
 
-  /* Status fills. Blue for info, so it never reads as the teal accent. */
+  /* Status fills. Blue for info, so it never reads as the purple accent. */
   --success: #15803d;
   --error: #dc2626;
   --warning: #ff8c00;
@@ -36,39 +35,54 @@ html[data-theme='light'] {
 
   /* Status tag (badge) palette — drives StatusTag variants */
   --status-info: #2563eb;
-  --status-primary: #0f766e;
-  --status-neutral: #ccd4e0;
+  --status-primary: #5b2bb5;
+  --status-neutral: #dcd9e6;
   --status-on-solid: #ffffff;
   --status-on-primary: #ffffff;
-  --status-on-warning: #0b1120;
-  --status-on-neutral: #4a5568;
+  --status-on-warning: #1d1a2b;
+  --status-on-neutral: #5a5670;
 
-  /* Navbar — the dark-nav NOC signature stays on light too */
-  --nav-background: #0b1120;
+  /* Sidebar, modal title bars and the sign-in page */
+  --nav-background: #3a1a7a;
   --nav-foreground: #ffffff;
-  --nav-item-color: #c3cad6;
-  --nav-hover-bg: #0f1624;
-  --nav-selected-bg: #0f1624;
-  --nav-selected-color: #2dd4bf;
-  --nav-accent: #2dd4bf;
+  --nav-item-color: #ddd3f3;
+  --nav-hover-bg: #482590;
+  --nav-selected-bg: #52309c;
+  --nav-selected-color: #ffffff;
+  --nav-accent: #ffa31a;
+  --nav-divider: rgba(255, 255, 255, 0.18);
+  --nav-avatar-bg: #ffffff;
+  --nav-avatar-text: #3a1a7a;
+
+  /* The page's main action, headline KPI, card lift and the two chart series */
+  --accent: #ffa31a;
+  --accent-hover: #f59300;
+  --accent-foreground: #1d1a2b;
+  --kpi-lead: #4a2394;
+  --kpi-lead-text: #ffffff;
+  --kpi-lead-muted: #e0d7f5;
+  --lift: 0 1px 2px rgba(29, 20, 52, 0.08), 0 4px 12px rgba(29, 20, 52, 0.05);
+  --chart-1: #5b2bb5;
+  --chart-2: #d98200;
+  --chart-grid: #e4e1ec;
 
   /* Text hierarchy */
-  --text-primary: #0b1120;
-  --text-secondary: #2a3346;
-  --text-tertiary: #4a5568;
+  --text-primary: #1d1a2b;
+  --text-secondary: #38344a;
+  --text-tertiary: #5a5670;
 
   /* Skeleton shimmer */
-  --skeleton-from: #e4e9f1;
-  --skeleton-to: #ccd4e0;
+  --skeleton-from: #eeecf4;
+  --skeleton-to: #dcd9e6;
 
   /* Terminal — kept dark across both themes for CLI legibility (session replay) */
   --terminal-bg: #0b0f14;
-  --terminal-fg: #2dd4bf;
+  --terminal-fg: #a48bff;
   --terminal-text: #d4d4d4;
   --terminal-muted: #6b7280;
 
   /* Surfaces for secrets and codes */
-  --code-surface: rgba(11, 17, 32, 0.06);
+  --code-surface: rgba(29, 26, 43, 0.06);
   --qr-background: #ffffff;
   --qr-foreground: #000000;
 

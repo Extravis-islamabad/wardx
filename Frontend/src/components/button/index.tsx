@@ -23,7 +23,7 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  small: 'h-[24px]! px-2! text-[12px]! font-semibold! leading-none!',
+  small: 'h-[26px]! px-2.5! text-[12px]! font-semibold! leading-none!',
   medium: '',
   large: 'px-6! py-3! text-lg!',
 };

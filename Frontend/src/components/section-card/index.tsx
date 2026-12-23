@@ -3,7 +3,7 @@ import { Card } from 'antd';
 import Text from '@/components/text';
 
 interface SectionCardProps {
-  /** Rendered as the house uppercase-tracked `label` when given a string. */
+  /** Rendered as the house card heading when given a string. */
   title: ReactNode;
   /** Right-side slot — search, filters, per-section actions. */
   extra?: ReactNode;
@@ -32,7 +32,7 @@ export const SectionCard = ({
     styles={flush ? { body: { padding: 0 } } : undefined}
     title={
       typeof title === 'string' ? (
-        <Text as="span" variant="label" className="uppercase tracking-[0.4px]">
+        <Text as="h2" variant="h3" className="font-semibold!">
           {title}
         </Text>
       ) : (

@@ -25,7 +25,7 @@ export interface NavItem {
   icon: ReactNode;
 }
 
-/** An area of the console: a tab in the top bar, whose pages fill the left panel. */
+/** An area of the console: a sidebar entry that lists its pages while it is open. */
 export interface NavSection {
   key: string;
   label: string;

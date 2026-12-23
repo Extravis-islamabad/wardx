@@ -1,28 +1,28 @@
-/* PAMX dark theme (the default). The MoneTX NOC palette with PAMX's own
-   accent: a bright vault teal, carrying dark text on solid fills. */
+/* PAMX dark theme (the default): light-black surfaces with a purple sidebar, amber for
+   the page's main action. */
 html[data-theme='dark'] {
   /* Surfaces */
-  --background: #070a11;
-  --foreground: #d9e0ec;
-  --card: #111624;
+  --background: #17171b;
+  --foreground: #e8e6ef;
+  --card: #222228;
   /* Slightly lifted card surface for alternating blocks. */
-  --card-secondary: #171d2e;
-  --muted: #161c2d;
-  --muted-foreground: #7d8699;
-  --input: #0d111b;
-  --border: #2e3a55;
+  --card-secondary: #29292f;
+  --muted: #2c2c34;
+  --muted-foreground: #a19eaf;
+  --input: #1b1b20;
+  --border: #3b3a45;
   /* Modal / overlay scrim. */
-  --scrim: rgba(7, 10, 17, 0.72);
+  --scrim: rgba(10, 8, 16, 0.72);
 
-  /* Accent — PAMX teal. Bright on dark, so solid fills carry dark text. */
-  --primary: #2dd4bf;
-  --primary-hover: #5eead4;
-  --primary-foreground: #042f2e;
-  --ring: #2dd4bf;
+  /* Purple: links, tabs, switches and confirm buttons. */
+  --primary: #a48bff;
+  --primary-hover: #bba8ff;
+  --primary-foreground: #1a0f38;
+  --ring: #a48bff;
   --danger: #dc2626;
   --danger-hover: #b91c1c;
 
-  /* Status fills. Blue for info, so it never reads as the teal accent. */
+  /* Status fills. Blue for info, so it never reads as the purple accent. */
   --success: #409f47;
   --error: #ef4444;
   --warning: #f59e0b;
@@ -36,34 +36,49 @@ html[data-theme='dark'] {
 
   /* Status tag (badge) palette — drives StatusTag variants */
   --status-info: #2563eb;
-  --status-primary: #2dd4bf;
-  --status-neutral: #2e3a55;
+  --status-primary: #a48bff;
+  --status-neutral: #3b3a45;
   --status-on-solid: #ffffff;
-  --status-on-primary: #042f2e;
-  --status-on-warning: #0b1120;
-  --status-on-neutral: #aab3c5;
+  --status-on-primary: #1a0f38;
+  --status-on-warning: #1d1a2b;
+  --status-on-neutral: #c3c0cf;
 
-  /* Navbar */
-  --nav-background: #0d111b;
+  /* Sidebar, modal title bars and the sign-in page */
+  --nav-background: #2b1758;
   --nav-foreground: #ffffff;
-  --nav-item-color: #7d8699;
-  --nav-hover-bg: #161c2d;
-  --nav-selected-bg: #161c2d;
-  --nav-selected-color: #5eead4;
-  --nav-accent: #2dd4bf;
+  --nav-item-color: #cbbfe8;
+  --nav-hover-bg: #38206f;
+  --nav-selected-bg: #432a80;
+  --nav-selected-color: #ffffff;
+  --nav-accent: #ffa31a;
+  --nav-divider: rgba(255, 255, 255, 0.18);
+  --nav-avatar-bg: #ffffff;
+  --nav-avatar-text: #3a1a7a;
+
+  /* The page's main action, headline KPI, card lift and the two chart series */
+  --accent: #ffa31a;
+  --accent-hover: #ffb84d;
+  --accent-foreground: #1d1a2b;
+  --kpi-lead: #432a80;
+  --kpi-lead-text: #ffffff;
+  --kpi-lead-muted: #d5c9f2;
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --chart-1: #9474f5;
+  --chart-2: #c98a1b;
+  --chart-grid: #36353f;
 
   /* Text hierarchy */
-  --text-primary: #d9e0ec;
-  --text-secondary: #aab3c5;
-  --text-tertiary: #7d8699;
+  --text-primary: #e8e6ef;
+  --text-secondary: #c3c0cf;
+  --text-tertiary: #a19eaf;
 
   /* Skeleton shimmer — antd's own stops vanish against these surfaces. */
-  --skeleton-from: #232c42;
-  --skeleton-to: #33405e;
+  --skeleton-from: #2f2f37;
+  --skeleton-to: #42414d;
 
   /* Terminal — always dark regardless of app theme */
   --terminal-bg: #0b0f14;
-  --terminal-fg: #2dd4bf;
+  --terminal-fg: #a48bff;
   --terminal-text: #d4d4d4;
   --terminal-muted: #6b7280;
 

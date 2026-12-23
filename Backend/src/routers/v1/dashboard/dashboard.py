@@ -1,6 +1,7 @@
 """Dashboard router.
 
 GET /dashboard/summary     — headline counts, and the signed-in user's own
+GET /dashboard/activity    — use per week and accounts per month, for the charts
 GET /dashboard/attention   — directory outage, break-glass coverage and safes needing
                              attention (audit.view or safes.manage)
 """
@@ -11,7 +12,10 @@ from fastapi import APIRouter, Depends
 
 from src.contracts.schemas.responses.common import UNAUTHORIZED_RESPONSE, APIResponse, ok
 from src.contracts.schemas.responses.dashboard.dashboard_responses import (
+    DashboardActivityResponse,
     DashboardSummaryResponse,
+    MonthAccountsResponse,
+    WeekActivityResponse,
 )
 from src.contracts.schemas.responses.safes.safe_responses import AttentionResponse
 from src.core.permissions import AUDIT_VIEW, DASHBOARD_VIEW, SAFES_MANAGE
@@ -43,6 +47,31 @@ async def summary(
             pending_requests=s.pending_requests,
             my_active_checkouts=s.my_active_checkouts,
             my_open_requests=s.my_open_requests,
+        )
+    )
+
+
+@router.get(
+    "/activity",
+    response_model=APIResponse[DashboardActivityResponse],
+    dependencies=[Depends(require_permission(DASHBOARD_VIEW))],
+    summary="Check-outs and sessions per week, and accounts per month",
+    responses={**UNAUTHORIZED_RESPONSE},
+)
+async def activity(
+    service: DashboardServiceDep, actor: ActorDep
+) -> APIResponse[DashboardActivityResponse]:
+    a = await service.activity(actor)
+    return ok(
+        DashboardActivityResponse(
+            weeks=[
+                WeekActivityResponse(
+                    week_start=w.week_start, checkouts=w.checkouts, sessions=w.sessions
+                )
+                for w in a.weeks
+            ],
+            months=[MonthAccountsResponse(month=m.month, accounts=m.accounts) for m in a.months],
+            own_only=a.own_only,
         )
     )
 

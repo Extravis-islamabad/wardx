@@ -6,51 +6,53 @@ import PageTitle from '@/components/page-title';
 import Text from '@/components/text';
 
 interface PageShellProps {
-  /** Page heading, rendered as the `h1` — in the top bar when the layout provides one. */
+  /** Page heading, rendered as the `h1` in the page header. */
   title?: ReactNode;
-  /** One-line subtitle beside the heading. */
+  /** Subtitle under the heading. */
   description?: ReactNode;
   /** Right-aligned action bar — buttons, search, a segmented control. */
   actions?: ReactNode;
-  /** The page's KPI strip (`KpiBar`), set above the action bar and content. */
+  /** The page's KPI cards (`KpiBar`), set above the content. */
   kpis?: ReactNode;
-  /** Gap between the action bar and each top-level content block, in px. */
+  /** Gap between top-level content blocks, in px. */
   gap?: number;
-  /** Skip the Card frame. Full-bleed surfaces only (Login). */
+  /** Skip the Card frame: Login, and pages that lay out their own cards (Dashboard). */
   bare?: boolean;
   className?: string;
   children: ReactNode;
 }
 
-/** The heading as it sits in the top bar: title, then the description cut to one line. */
-const HeaderHeading = ({ title, description }: { title: ReactNode; description?: ReactNode }) => (
-  <Flex align="baseline" gap={8} className="min-w-0">
-    <Text as="h1" variant="h3_black" className="shrink-0 whitespace-nowrap">
-      {title}
-    </Text>
-    {description ? (
-      <Text
-        as="div"
-        variant="caption"
-        className="min-w-0 truncate"
-        title={typeof description === 'string' ? description : undefined}
-      >
-        {description}
+/** The page header: title over its description, with the page's actions on the right. */
+const PageHeader = ({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) => (
+  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div className="max-w-3xl min-w-0">
+      <Text as="h1" variant="page">
+        {title}
       </Text>
+      {description ? (
+        <Text as="div" variant="body_sm" className="mt-1 text-(--muted-foreground)!">
+          {description}
+        </Text>
+      ) : null}
+    </div>
+    {actions ? (
+      <Flex align="center" justify="flex-end" gap={8} wrap className="wx-page-actions grow">
+        {actions}
+      </Flex>
     ) : null}
-  </Flex>
+  </div>
 );
 
 /**
- * The canonical page root: a Card frame holding the page's action bar and content
- * blocks. Inside the console layout the heading moves to the top bar, saving a row.
+ * The canonical page root. Inside the console layout the title and actions sit in the
+ * page header, the KPI cards on the background, and the content in a Card below them.
  */
 export const PageShell = ({
   title,
   description,
   actions,
   kpis,
-  gap = 12,
+  gap = 16,
   bare = false,
   className = '',
   children,
@@ -60,14 +62,7 @@ export const PageShell = ({
 
   const body = (
     <Flex vertical gap={gap} className="min-w-0">
-      {kpis}
-      {inHeader ? (
-        actions ? (
-          <Flex align="center" justify="flex-end" gap={6} wrap className="wx-page-actions">
-            {actions}
-          </Flex>
-        ) : null
-      ) : title || actions ? (
+      {!inHeader && (title || actions) ? (
         <PageTitle title={title ?? ''} description={description} actions={actions} />
       ) : null}
       {children}
@@ -77,12 +72,13 @@ export const PageShell = ({
   return (
     <>
       {inHeader && headingSlot
-        ? createPortal(<HeaderHeading title={title} description={description} />, headingSlot)
+        ? createPortal(<PageHeader title={title} description={description} actions={actions} />, headingSlot)
         : null}
+      {kpis ? <div className="mb-5">{kpis}</div> : null}
       {bare ? (
         <div className={`min-w-0 ${className}`}>{body}</div>
       ) : (
-        <Card className={`min-w-0 ${className}`}>{body}</Card>
+        <Card className={`wx-surface min-w-0 ${className}`}>{body}</Card>
       )}
     </>
   );

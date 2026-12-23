@@ -1,6 +1,7 @@
 import React from 'react';
 
 export type TextVariant =
+  | 'page'
   | 'h1'
   | 'h2'
   | 'h3'
@@ -19,6 +20,8 @@ type TextElement = 'span' | 'p' | 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'label' | 
 
 /** The type scale. Every entry resolves its colour from a theme token. */
 const variantClasses: Record<TextVariant, string> = {
+  /** The page heading in the console. */
+  page: 'text-[26px] font-semibold leading-8 text-(--foreground)',
   h1: 'text-2xl font-bold leading-8 text-(--foreground)',
   h2: 'text-lg font-semibold leading-6 text-(--foreground)',
   h3: 'text-base font-medium leading-6 text-(--foreground)',

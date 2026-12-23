@@ -36,28 +36,6 @@
 }
 
 @layer components {
-  /* ── Top bar and side panel ───────────────────────────────────────────
-     Tools sit on the dark bar, so antd's text buttons take the nav colours. */
-  .wardx-topbar-tools .ant-btn-text,
-  .wardx-topbar-tools .ant-badge {
-    color: var(--nav-item-color) !important;
-  }
-  .wardx-topbar-tools .ant-btn-text:hover {
-    color: var(--nav-foreground) !important;
-    background: var(--nav-hover-bg) !important;
-  }
-  .wardx-tree.ant-tree {
-    background: transparent;
-    font-size: 12px;
-  }
-  .wardx-tree .ant-tree-node-content-wrapper {
-    min-width: 0;
-    display: flex;
-  }
-  .wardx-tree .ant-tree-title {
-    min-width: 0;
-  }
-
   /* ── Modals ───────────────────────────────────────────────────────────
      The Modal tokens zero the header padding (each modal supplies its own
      through `ModalTitle`), so pin the close button to the same inset. */
@@ -84,10 +62,112 @@
   }
 }
 
+/* ── Sidebar ──────────────────────────────────────────────────────────
+   It is purple in both themes, so antd's parts inside it take the nav colours.
+   Outside the layer: antd's own styles are unlayered and would win. */
+.wx-nav-tools .ant-btn-text,
+.wx-nav-tools .ant-badge {
+  color: var(--nav-item-color) !important;
+}
+.wx-nav-tools .ant-btn-text:hover {
+  color: var(--nav-foreground) !important;
+  background: var(--nav-hover-bg) !important;
+}
+.wx-sidebar .ant-input-affix-wrapper {
+  background: var(--nav-hover-bg);
+  border-color: transparent;
+  color: var(--nav-foreground);
+}
+.wx-sidebar .ant-input-affix-wrapper input {
+  color: var(--nav-foreground);
+}
+.wx-sidebar .ant-input-affix-wrapper input::placeholder,
+.wx-sidebar .ant-input-clear-icon {
+  color: var(--nav-item-color);
+}
+.wx-sidebar :focus-visible {
+  outline-color: var(--nav-accent);
+}
+.wx-sidebar-scroll {
+  background: var(--nav-background);
+  scrollbar-width: thin;
+  scrollbar-color: var(--nav-selected-bg) transparent;
+}
+.wardx-tree.ant-tree {
+  background: transparent;
+  font-size: 13px;
+  color: var(--nav-item-color);
+}
+.wardx-tree .ant-tree-node-content-wrapper {
+  min-width: 0;
+  display: flex;
+}
+.wardx-tree .ant-tree-node-content-wrapper:hover {
+  color: var(--nav-foreground);
+  background: var(--nav-hover-bg) !important;
+}
+.wardx-tree .ant-tree-node-content-wrapper.ant-tree-node-selected {
+  color: var(--nav-foreground);
+  font-weight: 600;
+  background: var(--nav-selected-bg) !important;
+}
+.wardx-tree .ant-tree-title {
+  min-width: 0;
+}
+
+/* KPI cards: two across on a phone, then even rows (nine cards make 5 + 4, not 8 + 1). */
+.wx-kpis {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 768px) {
+  .wx-kpis {
+    grid-template-columns: repeat(min(var(--kpi-columns), 4), minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .wx-kpis {
+    grid-template-columns: repeat(var(--kpi-columns), minmax(0, 1fr));
+  }
+}
+
+/* antd's dark algorithm dims the link colour below a readable contrast. */
+a.ant-typography,
+.ant-app a:not([class*='ant-']) {
+  color: var(--primary);
+}
+a.ant-typography:hover,
+.ant-app a:not([class*='ant-']):hover {
+  color: var(--primary-hover);
+}
+
+/* The path beside a heading stays quiet. */
+.ant-app .ant-breadcrumb a:not([class*='ant-']) {
+  color: var(--muted-foreground);
+}
+.ant-app .ant-breadcrumb a:not([class*='ant-']):hover {
+  color: var(--foreground);
+}
+
+/* Cards lift off the ground instead of wearing an outline. */
+.wx-surface {
+  box-shadow: var(--lift);
+}
+.wx-surface.ant-card {
+  border-color: transparent;
+}
+
 /* ── Page action bar ──────────────────────────────────────────────────
    antd sizes Search / Input / Select to 100% of their parent; in the action
    bar that pushed the buttons onto a second row. Give fields a fixed width
    so the bar stays one row and every control shares the same height. */
+/* The page's main action is amber; confirm buttons elsewhere stay purple. */
+.wx-page-actions {
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --primary-foreground: var(--accent-foreground);
+}
 .wx-page-actions > .ant-input-search,
 .wx-page-actions > .ant-input-affix-wrapper,
 .wx-page-actions > .ant-input {

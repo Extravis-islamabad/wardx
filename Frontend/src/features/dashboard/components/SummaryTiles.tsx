@@ -1,30 +1,44 @@
 import { KpiBar, KpiTone, toneIf } from '@/components';
 import { ROUTES } from '@/constants/enums/routes';
+import { coverageOf } from '@/features/dashboard/coverage';
 import type { DashboardSummary } from '@/services/dashboard-services';
 
-/** The dashboard KPI strip: one dense row of counters, each a link to its list. */
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** The dashboard's headline cards, each a link to its list. */
 export function SummaryTiles({ data, loading }: { data?: DashboardSummary; loading: boolean }) {
+  const { missing, percent } = coverageOf(data);
   return (
     <KpiBar
       items={[
-        { label: 'My check-outs', value: data?.my_active_checkouts, loading, to: ROUTES.CHECKOUTS },
-        { label: 'My open requests', value: data?.my_open_requests, loading, to: ROUTES.REQUESTS },
+        {
+          label: 'Password coverage',
+          value: percent === null ? null : `${percent}%`,
+          note: data && (missing ? `${plural(missing, 'account')} without one` : 'Nothing missing'),
+          loading,
+          to: ROUTES.ACCOUNTS,
+        },
+        {
+          label: 'Privileged accounts',
+          value: data?.accounts,
+          note: data && `On ${plural(data.targets, 'target')}`,
+          loading,
+          to: ROUTES.ACCOUNTS,
+        },
+        {
+          label: 'Active check-outs',
+          value: data?.active_checkouts,
+          note: data && `${data.my_active_checkouts} yours`,
+          loading,
+          to: ROUTES.CHECKOUTS,
+        },
         {
           label: 'Pending approvals',
           value: data?.pending_requests,
+          note: data && `${data.my_open_requests} yours open`,
           loading,
           to: ROUTES.REQUESTS,
           tone: toneIf(data?.pending_requests, KpiTone.WARNING),
-        },
-        { label: 'Active check-outs', value: data?.active_checkouts, loading, to: ROUTES.CHECKOUTS },
-        { label: 'Targets', value: data?.targets, loading, to: ROUTES.TARGETS },
-        { label: 'Privileged accounts', value: data?.accounts, loading, to: ROUTES.ACCOUNTS },
-        {
-          label: 'Accounts without a secret',
-          value: data?.accounts_without_secret,
-          loading,
-          to: ROUTES.ACCOUNTS,
-          tone: toneIf(data?.accounts_without_secret, KpiTone.WARNING),
         },
       ]}
     />
