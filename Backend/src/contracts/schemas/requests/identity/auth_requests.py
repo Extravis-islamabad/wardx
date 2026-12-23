@@ -10,6 +10,8 @@ from src.contracts.schemas.requests.identity.user_requests import check_password
 class LoginRequest(BaseModel):
     username: str = Field(min_length=1, max_length=150)
     password: str = Field(min_length=1, max_length=1024)
+    # The company's code; empty for the default one.
+    company: str | None = Field(None, max_length=40)
 
 
 class RefreshRequest(BaseModel):

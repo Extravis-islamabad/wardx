@@ -8,7 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from src.core.config import get_settings
-from src.core.db import session_factory
+from src.core.tenant import current_tenant
 from src.dependencies.rotation import build_dr_failover_service
 from src.models import utcnow
 from src.services.rotation.dr_failover_service import scan_export
@@ -20,7 +20,7 @@ async def run_post_failover_check(args: argparse.Namespace, out: Callable[[str],
     if args.audit_export:
         text = await asyncio.to_thread(Path(args.audit_export).read_text)
         export = scan_export(text.splitlines(), args.since, until)
-    async with session_factory()() as session:
+    async with current_tenant().session_factory()() as session:
         service = build_dr_failover_service(session)
         listed = await service.accounts_in_window(args.since, until, export)
         out(f"Loss window {args.since.isoformat()} .. {until.isoformat()}")

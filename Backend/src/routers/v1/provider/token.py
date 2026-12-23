@@ -39,7 +39,8 @@ async def issue_token(
     body: TokenRequest | None = None,
 ) -> APIResponse[TokenResponse]:
     # The JSON body wins when both are sent; HTTP Basic is the alternative.
-    client_id = body.client_id if body else basic.username if basic else None
+    # Without its company, which get_tenant has already read.
+    client_id = request.state.client_id
     client_secret = body.client_secret if body else basic.password if basic else None
     token = await service.issue_token(client_id, client_secret, provider_source_ip(request))
     response.headers["Cache-Control"] = "no-store"

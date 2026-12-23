@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { Role } from '@/constants/enums/auth';
 
-const strongPassword = z
+export const strongPassword = z
   .string()
   .min(12, 'At least 12 characters')
   .refine(
@@ -9,13 +9,15 @@ const strongPassword = z
     'Mix at least three of: lower case, upper case, digits, symbols',
   );
 
+export const userNameField = z
+  .string()
+  .trim()
+  .min(3, 'At least 3 characters')
+  .max(150)
+  .regex(/^[A-Za-z0-9._@-]+$/, 'Letters, digits and . _ @ - only');
+
 export const userFormSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3)
-    .max(150)
-    .regex(/^[A-Za-z0-9._@-]+$/, 'Letters, digits and . _ @ - only'),
+  username: userNameField,
   full_name: z.string().max(255).optional(),
   email: z.union([z.literal(''), z.email()]).optional(),
   /** A `roleChoice` value: built-in or custom. */

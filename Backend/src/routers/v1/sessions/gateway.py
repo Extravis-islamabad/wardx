@@ -31,7 +31,8 @@ from src.core.config import get_settings
 from src.core.permissions import ACCESS_USE, INVENTORY_MANAGE
 from src.dependencies.auth import ActorDep, require_permission
 from src.dependencies.sessions import HostKeyServiceDep
-from src.gateway.naming import SEPARATOR
+from src.dependencies.tenant import TenantDep
+from src.gateway.naming import COMPANY_SEPARATOR, SEPARATOR
 from src.routers.v1.inventory.targets import target_response
 
 router = APIRouter(tags=["sessions"])
@@ -44,13 +45,14 @@ router = APIRouter(tags=["sessions"])
     summary="How to connect through the SSH gateway",
     responses={**UNAUTHORIZED_RESPONSE},
 )
-async def gateway_info() -> APIResponse[GatewayInfoResponse]:
+async def gateway_info(tenant: TenantDep) -> APIResponse[GatewayInfoResponse]:
     s = get_settings()
+    prefix = "" if tenant.is_default else f"{tenant.slug}{COMPANY_SEPARATOR}"
     return ok(
         GatewayInfoResponse(
             host=s.gateway_public_host,
             port=s.gateway_port,
-            login_format=f"<you>{SEPARATOR}<account>{SEPARATOR}<target>",
+            login_format=f"{prefix}<you>{SEPARATOR}<account>{SEPARATOR}<target>",
         )
     )
 

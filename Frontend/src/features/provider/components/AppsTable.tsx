@@ -2,6 +2,7 @@ import { Space, Switch, Tooltip, Typography, type TablePaginationConfig, type Ta
 import { Button, DataTable, StatusTag } from '@/components';
 import { StatusVariant } from '@/constants/enums/status';
 import type { useApps } from '@/features/provider/hooks';
+import { useFullClientId } from '@/features/provider/useFullClientId';
 import { tableStateProps } from '@/lib/tableStateProps';
 import type { AppIdentity } from '@/services/provider-services';
 
@@ -16,6 +17,7 @@ interface AppsTableProps {
 const activeSecrets = (app: AppIdentity) => app.secrets.filter((s) => s.status === 'active').length;
 
 export function AppsTable({ query, pagination, onEdit, onOpen, onToggleEnabled }: AppsTableProps) {
+  const fullClientId = useFullClientId();
   const columns: TableProps<AppIdentity>['columns'] = [
     {
       title: 'Name',
@@ -37,8 +39,8 @@ export function AppsTable({ query, pagination, onEdit, onOpen, onToggleEnabled }
       title: 'Client id',
       key: 'client_id',
       render: (_, a) => (
-        <Typography.Text code copyable={{ text: a?.client_id }}>
-          {a?.client_id}
+        <Typography.Text code copyable={{ text: fullClientId(a.client_id) }}>
+          {fullClientId(a.client_id)}
         </Typography.Text>
       ),
     },

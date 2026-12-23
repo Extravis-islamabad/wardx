@@ -2,6 +2,7 @@ import {
   ApartmentOutlined,
   ApiOutlined,
   AuditOutlined,
+  BankOutlined,
   CloudServerOutlined,
   CodeOutlined,
   DashboardOutlined,
@@ -86,6 +87,7 @@ const sections: NavSection[] = [
       { key: ROUTES.SAFES, label: 'Folders', icon: <FolderOutlined /> },
       { key: ROUTES.TARGETS, label: 'Targets', icon: <CloudServerOutlined /> },
       { key: ROUTES.COMMAND_POLICY, label: 'Command policy', icon: <CodeOutlined /> },
+      { key: ROUTES.COMPANIES, label: 'Companies', icon: <BankOutlined /> },
     ],
   },
 ];

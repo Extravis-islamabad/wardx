@@ -58,7 +58,13 @@ def needs_rehash(password_hash: str) -> bool:
 
 
 def create_token(
-    *, secret: str, user_id: uuid.UUID, token_version: int, token_type: TokenType, ttl: timedelta
+    *,
+    secret: str,
+    user_id: uuid.UUID,
+    token_version: int,
+    token_type: TokenType,
+    ttl: timedelta,
+    tenant_id: uuid.UUID | None = None,
 ) -> str:
     now = datetime.now(UTC)
     payload = {
@@ -70,6 +76,8 @@ def create_token(
         "exp": now + ttl,
         "jti": uuid.uuid4().hex,
     }
+    if tenant_id is not None:
+        payload["tid"] = str(tenant_id)
     return jwt.encode(payload, secret, algorithm=_ALGORITHM)
 
 
@@ -110,6 +118,7 @@ def create_app_token(
     token_version: int,
     secret_id: uuid.UUID,
     ttl: timedelta,
+    tenant_id: uuid.UUID | None = None,
 ) -> str:
     now = datetime.now(UTC)
     payload = {
@@ -124,6 +133,8 @@ def create_app_token(
         "exp": now + ttl,
         "jti": uuid.uuid4().hex,
     }
+    if tenant_id is not None:
+        payload["tid"] = str(tenant_id)
     return jwt.encode(payload, _app_token_key(secret), algorithm=_ALGORITHM)
 
 
@@ -144,3 +155,20 @@ def decode_app_token(token: str, *, secret: str) -> dict:
     if claims.get("typ") != APP_TOKEN_TYPE:
         raise ValueError("invalid app token type")
     return claims
+
+
+def token_tenant(token: str, *, secret: str, app: bool = False) -> uuid.UUID | None:
+    """The company a token was issued in, so the right database can check the rest of it.
+    The signature is verified here; expiry and type are left to that check. None: no company
+    named (the default one), or not our token at all."""
+    try:
+        claims = jwt.decode(
+            token,
+            _app_token_key(secret) if app else secret,
+            algorithms=[_ALGORITHM],
+            issuer=_ISSUER,
+            options={"verify_exp": False, "verify_aud": False},
+        )
+        return uuid.UUID(claims["tid"])
+    except (jwt.PyJWTError, KeyError, ValueError, TypeError, AttributeError):
+        return None

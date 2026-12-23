@@ -1,30 +1,58 @@
-import { LockOutlined, UserOutlined } from '@ant-design/icons';
+import { BankOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { Alert, Input } from 'antd';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Button, FormField } from '@/components';
 import { useAuth } from '@/context/AuthContext';
 import { loginFormDefaults, loginFormSchema, type LoginFormValues } from '@/features/auth/schemas/loginSchema';
+import { authKeys } from '@/features/auth/hooks/authKeys';
+import { authService } from '@/services/auth-services';
 import { errorMessage } from '@/utils/notifyApiError';
+
+const LAST_COMPANY = 'pamx.company';
+
+// Only a convenience: a browser that keeps nothing still signs in.
+const lastCompany = (): string => {
+  try {
+    return localStorage.getItem(LAST_COMPANY) ?? '';
+  } catch {
+    return '';
+  }
+};
+
+const rememberCompany = (code: string) => {
+  try {
+    localStorage.setItem(LAST_COMPANY, code);
+  } catch {
+    // Nothing to do.
+  }
+};
 
 /** Username + password step. Sign-in calls skip the toast, so the failure is worded above the form. */
 export function LoginForm() {
   const { login } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const options = useQuery({
+    queryKey: authKeys.options(),
+    queryFn: async () => (await authService.options()).data,
+  });
+  const askCompany = !!options.data?.ask_company;
   const {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
-    defaultValues: loginFormDefaults,
+    defaultValues: { ...loginFormDefaults, company: lastCompany() },
   });
 
   const onSubmit = async (values: LoginFormValues) => {
     setError(null);
     try {
-      await login(values.username, values.password);
+      await login(values.username, values.password, values.company);
+      rememberCompany(values.company);
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -34,6 +62,28 @@ export function LoginForm() {
     <>
       {error && <Alert className="!mb-2" type="error" showIcon title={error} />}
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        {askCompany && (
+          <FormField
+            label="Company"
+            htmlFor="login-company"
+            hint="Leave empty for the main company."
+            error={errors.company?.message}
+          >
+            <Controller
+              control={control}
+              name="company"
+              render={({ field }) => (
+                <Input
+                  {...field}
+                  id="login-company"
+                  prefix={<BankOutlined />}
+                  autoComplete="organization"
+                  placeholder="Company code"
+                />
+              )}
+            />
+          </FormField>
+        )}
         <FormField label="Username" htmlFor="login-username" error={errors.username?.message}>
           <Controller
             control={control}

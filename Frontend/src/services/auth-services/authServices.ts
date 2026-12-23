@@ -31,6 +31,9 @@ export interface User {
   mfa_enabled?: boolean | null;
   /** Effective permission codenames, on /auth/me only. */
   permissions?: string[];
+  /** The company they are signed in to, on /auth/me only. */
+  company_code?: string;
+  company_name?: string;
 }
 
 export interface LoginResult {
@@ -68,10 +71,18 @@ const BASE = 'auth';
 
 export const authService = {
   // Sign-in failures render inline on the login card, so they skip the toast.
-  async login(username: string, password: string): Promise<ApiResponse<LoginResult>> {
+  /** Whether the form must ask for a company (more than one shares this installation). */
+  async options(): Promise<ApiResponse<{ ask_company: boolean }>> {
+    const { data } = await apiClient.get<ApiResponse<{ ask_company: boolean }>>(`${BASE}/options`, {
+      skipErrorNotify: true,
+    });
+    return data;
+  },
+
+  async login(username: string, password: string, company?: string): Promise<ApiResponse<LoginResult>> {
     const { data } = await apiClient.post<ApiResponse<LoginResult>>(
       `${BASE}/login`,
-      { username, password },
+      { username, password, company: company || undefined },
       { skipErrorNotify: true },
     );
     return data;

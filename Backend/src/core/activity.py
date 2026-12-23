@@ -11,6 +11,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from src.core.context import Actor
+from src.core.tenant import DEFAULT_TENANT, TenantContext
 
 
 @dataclass
@@ -18,6 +19,8 @@ class RequestTrace:
     actor: Actor | None = None
     # Outcomes of the audit events the request's own service recorded.
     outcomes: set[str] = field(default_factory=set)
+    # The company the request belongs to.
+    tenant: TenantContext = DEFAULT_TENANT
 
 
 _trace: ContextVar[RequestTrace | None] = ContextVar("wardx_request_trace", default=None)
@@ -33,6 +36,12 @@ def note_actor(actor: Actor) -> None:
     trace = _trace.get()
     if trace is not None:
         trace.actor = actor
+
+
+def note_tenant(tenant: TenantContext) -> None:
+    trace = _trace.get()
+    if trace is not None:
+        trace.tenant = tenant
 
 
 def note_event(outcome: str) -> None:

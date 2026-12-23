@@ -1,6 +1,8 @@
 # Tenancy key management (design, for review)
 
-Status: **revision 3: §10 decisions answered (2026-10-28). Nothing here is implemented yet.**
+Status: **revision 3: §10 decisions answered (2026-10-28). Partly built: `TENANCY.md` says
+what exists. Decision 1 (users in the parent database) was replaced on 2026-12-23: users live
+in each company's own database.**
 Revision 2 adds:
 - audit integrity against a DB superuser (keyed HMAC chain, signed checkpoints, real-time
   forwarding), §8.1;

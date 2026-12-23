@@ -11,7 +11,8 @@ FetchPurpose = Literal["poll", "ncm_backup", "onboarding", "other"]
 
 
 class TokenRequest(BaseModel):
-    client_id: str = Field(min_length=1, max_length=64)
+    # ``company/client-id`` for an application of another company than the default one.
+    client_id: str = Field(min_length=1, max_length=105)
     client_secret: str = Field(min_length=1, max_length=256)
 
 

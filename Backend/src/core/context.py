@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from src.core.enums import Role
+from src.core.tenant import current_tenant
 
 if TYPE_CHECKING:
     from src.contracts.dto.identity.user_dto import UserDTO
@@ -23,6 +24,8 @@ class Actor:
     # A custom role's permissions, in place of the built-in role's bundle.
     custom: frozenset[str] | None = None
     role_requires_mfa: bool = False
+    # Belongs to the default company, which runs the installation.
+    platform: bool = field(default_factory=lambda: current_tenant().is_default)
 
     @classmethod
     def of(
@@ -41,11 +44,12 @@ class Actor:
     @property
     def permissions(self) -> frozenset[str]:
         """Everything the actor may do: their role's permissions plus their direct grants
-        (never a codename only application identities hold)."""
-        from src.core.permissions import APP_ONLY, role_permissions
+        (never a codename only application identities hold, nor, outside the default
+        company, one about the installation)."""
+        from src.core.permissions import APP_ONLY, PLATFORM_ONLY, role_permissions
 
         held = self.custom if self.custom is not None else role_permissions(self.role)
-        return (held | self.grants) - APP_ONLY
+        return (held | self.grants) - (APP_ONLY if self.platform else APP_ONLY | PLATFORM_ONLY)
 
     def can(self, codename: str) -> bool:
         """Whether the actor holds a permission codename (see src/core/permissions.py)."""

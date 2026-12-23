@@ -12,7 +12,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.core.activity import RequestTrace, start_trace
 from src.core.config import Settings
-from src.core.tenant import current_tenant
+from src.core.tenant import tenant_scope
 from src.dependencies.audit import build_audit_service
 from src.services.audit.activity_service import (
     ActivityService,
@@ -87,8 +87,9 @@ class ActivityMiddleware:
             if not self._views.is_new(key, self._window):
                 return
         try:
-            async with current_tenant().session_factory()() as session:
-                await ActivityService(build_audit_service(session)).record(actor, event)
+            with tenant_scope(trace.tenant):
+                async with trace.tenant.session_factory()() as session:
+                    await ActivityService(build_audit_service(session)).record(actor, event)
         except Exception:
             # The response is already sent; a gap in the trail must be visible to operators.
             logger.exception("activity_not_recorded", action=event.action, path=facts.path)

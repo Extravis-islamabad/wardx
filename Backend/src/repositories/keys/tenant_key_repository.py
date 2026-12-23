@@ -6,6 +6,7 @@ import uuid
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.contracts.dto.keys.tenant_key_dto import TenantKeyDTO
 from src.models import TenantKey
@@ -72,3 +73,21 @@ class TenantKeyRepository(BaseRepository):
             )
             .on_conflict_do_nothing()
         )
+
+
+class ParentKeyRepository:
+    """The same reads for a company whose keys are not in its own database: each opens a
+    session on the main database (unwrapped keys are cached, so these are few)."""
+
+    def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
+        self._sessions = sessions
+
+    async def get_active(self, tenant_id: uuid.UUID, purpose: str) -> TenantKeyDTO | None:
+        async with self._sessions() as session:
+            return await TenantKeyRepository(session).get_active(tenant_id, purpose)
+
+    async def get_version(
+        self, tenant_id: uuid.UUID, purpose: str, version: int
+    ) -> TenantKeyDTO | None:
+        async with self._sessions() as session:
+            return await TenantKeyRepository(session).get_version(tenant_id, purpose, version)

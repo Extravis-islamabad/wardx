@@ -82,6 +82,9 @@ export function Sidebar({ onHide }: { onHide?: () => void }) {
             </span>
             <span className="max-w-full truncate text-[15px] font-semibold text-(--nav-foreground)">{name}</span>
             <span className="text-[13px] text-(--nav-item-color) capitalize">{user?.custom_role_name ?? user?.role}</span>
+            {user?.company_code !== 'default' && user?.company_name && (
+              <span className="max-w-full truncate text-xs text-(--nav-item-color)">{user.company_name}</span>
+            )}
           </button>
         </Dropdown>
         <div className="wx-nav-tools mt-1 flex items-center gap-1">

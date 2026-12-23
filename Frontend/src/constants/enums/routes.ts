@@ -30,6 +30,9 @@ export enum ROUTES {
   /** Application identities: the credential provider's clients (MonetX collectors). */
   APPS = '/apps',
 
+  // Platform
+  COMPANIES = '/companies',
+
   // Own account
   SECURITY = '/security',
 }

@@ -28,6 +28,8 @@ const LABEL: Record<string, string> = {
   'safe_member.add': 'Added a folder member',
   'safe_member.update': "Changed a member's permissions",
   'safe_member.remove': 'Removed a folder member',
+  'tenant.create': 'Added a company',
+  'tenant.update': 'Changed a company',
   'user.grant': 'Granted break-glass',
   'user.revoke': 'Revoked break-glass',
 };
@@ -49,6 +51,7 @@ const AREA: Record<string, string> = {
   safes: 'folders',
   sessions: 'sessions',
   targets: 'targets',
+  tenants: 'companies',
   users: 'users',
 };
 

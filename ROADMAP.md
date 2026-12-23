@@ -38,7 +38,7 @@ Status: ✅ built · 🟡 partial · ⬜ not started · ⏸ deferred
 
 Gate before Phase 1 starts: the security test suite (route permission coverage, crypto
 round-trip and tamper, audit append-only) is in CI and green. ✅ met 2026-10-28, except
-cross-tenant isolation, which is deferred with tenancy (below).
+cross-tenant isolation, met on 2026-12-24 (below).
 
 ## Phase 0: Foundation and re-architecture (MVP, in progress)
 
@@ -52,16 +52,14 @@ cross-tenant isolation, which is deferred with tenancy (below).
 | Re-layer backend and frontend onto exact MonetX layering | ✅ |
 | Permission codenames instead of role checks | ✅ |
 | Tenant key management design (`Backend/TENANCY_KEYS.md`, revision 3, decisions in §10) | ✅ approved |
-| Tenancy core (Part A): parent and tenant DBs, file and SoftHSM2 providers, key hierarchy, re-wrap job, recording encryption, cross-tenant tests on | ⏸ |
+| Companies (tenants): a database each, keys in the main one, company sign-in, gateway, scheduler and CLI, console page (`Backend/TENANCY.md`) | ✅ |
+| Tenancy core, what is left: SoftHSM2 provider, re-wrap job (moves the main company onto its own vault key) | ⬜ |
 | Tenancy hardening (Part B): audit sink and checkpoints, backup/restore, ceremony tooling, TPM provider, cloud KMS, compromise tooling | ⏸ |
 | Tenancy seams so Phase 1 needs no rewrite: key-provider interface (file provider only), keyed HMAC audit chain, single default-tenant context | ✅ |
 | MonetX envelope and pagination shape; MonetX integration contract (SSO, device sync, credential provider for NCM) | ⬜ |
 
-> **Tenancy deferred (2026-10-28).** Parts A and B are on hold. `Backend/TENANCY_KEYS.md`
-> (revision 3) is the approved design to build from when it resumes. Until then PAMX runs as a
-> single default tenant behind the tenancy seams above. `tests/security/test_cross_tenant.py`
-> stays skipped; **when tenancy resumes, those tests passing (none skipped) is the gate for
-> shipping it.**
+> **Tenancy built (2026-12-24).** `Backend/TENANCY.md` says how it works; Part B and the row
+> above are still to do. The gate, `tests/security/test_cross_tenant.py` with none skipped, passes.
 
 ## Phase 1: Digital Vault and Central Policy Manager (MVP)
 

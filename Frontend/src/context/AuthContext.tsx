@@ -20,7 +20,7 @@ interface AuthState {
   needsMfaEnrolment: boolean;
   /** Password accepted; waiting for the authenticator code. */
   awaitingCode: boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, company?: string) => Promise<void>;
   verifyCode: (code: string) => Promise<void>;
   cancelCode: () => void;
   adoptTokens: (access: string, refresh: string) => void;
@@ -69,8 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (username: string, password: string) => {
-      const { data } = await authService.login(username, password);
+    async (username: string, password: string, company?: string) => {
+      const { data } = await authService.login(username, password, company);
       if (data.mfa_required && data.mfa_token) {
         setMfaToken(data.mfa_token);
         return;

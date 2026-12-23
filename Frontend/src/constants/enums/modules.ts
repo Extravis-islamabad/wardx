@@ -11,4 +11,5 @@ export enum MODULES {
   SESSIONS = 'sessions',
   AUDIT = 'audit',
   IDENTITY = 'identity',
+  PLATFORM = 'platform',
 }

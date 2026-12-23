@@ -28,6 +28,7 @@ from src.core.security import (
     needs_rehash,
     verify_password,
 )
+from src.core.tenant import current_tenant
 from src.directory.ldap_client import DirectoryAuthFailed, normalise_dn
 from src.errors.exceptions import (
     AccountLockedError,
@@ -71,6 +72,7 @@ class AuthService:
                 user_id=user.id,
                 token_version=user.token_version,
                 token_type="access",
+                tenant_id=current_tenant().tenant_id,
                 ttl=access_ttl,
             ),
             refresh_token=create_token(
@@ -78,6 +80,7 @@ class AuthService:
                 user_id=user.id,
                 token_version=user.token_version,
                 token_type="refresh",
+                tenant_id=current_tenant().tenant_id,
                 ttl=timedelta(days=self._settings.jwt_refresh_days),
             ),
             expires_in=int(access_ttl.total_seconds()),
@@ -191,6 +194,20 @@ class AuthService:
         await self._users.commit()
         return user
 
+    async def refuse_company(
+        self, *, company: str, username: str, password: str, source_ip: str | None
+    ) -> None:
+        """No such company (or it is suspended): the same answer, after the same time, as a
+        wrong password. Audited in the default company, there being no other to audit it in."""
+        await burn_password_check(password)
+        await self._audit.record_alone(
+            Actor(id=None, username=username[:150], role=Role.USER, source_ip=source_ip),
+            "auth.login",
+            outcome="failure",
+            details={"reason": "unknown_company", "company": company[:40], "channel": "web"},
+        )
+        raise UnauthorizedError(_BAD_LOGIN)
+
     async def login(self, *, username: str, password: str, source_ip: str | None) -> LoginResultDTO:
         user = await self.authenticate(username=username, password=password, source_ip=source_ip)
         if await self._mfa.is_enabled(user.id):
@@ -199,6 +216,7 @@ class AuthService:
                 user_id=user.id,
                 token_version=user.token_version,
                 token_type="mfa",
+                tenant_id=current_tenant().tenant_id,
                 ttl=timedelta(minutes=self._settings.mfa_token_minutes),
             )
             return LoginResultDTO(mfa_required=True, mfa_token=token)

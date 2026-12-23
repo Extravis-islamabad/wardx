@@ -51,6 +51,9 @@ PROVIDER_FETCH = "provider.fetch"
 # Cluster health: scheduler leader, replication, DR lag, gateway nodes (HA_DR.md). Admin.
 CLUSTER_VIEW = "cluster.view"
 
+# Add, rename and suspend the companies of this installation. Default company's admins only.
+TENANTS_MANAGE = "tenants.manage"
+
 _EVERYONE = frozenset({INVENTORY_VIEW, ACCESS_USE, DASHBOARD_VIEW, PROFILE_SELF})
 
 ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
@@ -76,6 +79,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             APPS_MANAGE,
             CLUSTER_VIEW,
             ROLES_MANAGE,
+            TENANTS_MANAGE,
         }
     ),
     Role.APPROVER: _EVERYONE | {ACCESS_APPROVE},
@@ -88,7 +92,10 @@ ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
 DIRECT_GRANT_ONLY = frozenset({ACCESS_EMERGENCY})
 # Never in a custom role: a role editor, or whoever maps directory groups to roles, can
 # reach every other permission.
-ADMIN_ONLY = frozenset({ROLES_MANAGE, DIRECTORY_MANAGE})
+ADMIN_ONLY = frozenset({ROLES_MANAGE, DIRECTORY_MANAGE, TENANTS_MANAGE})
+# About the installation, not a company: held only in the default company, whatever the role
+# says (Actor.permissions).
+PLATFORM_ONLY = frozenset({TENANTS_MANAGE, CLUSTER_VIEW})
 # Codenames only application identities hold: no role or user grant ever includes them.
 APP_ONLY = frozenset({PROVIDER_FETCH})
 # Every codename that exists (routes may only gate on these).

@@ -7,6 +7,7 @@ it, so even a brief overlap during a leadership change does not double the work.
 
 from __future__ import annotations
 
+import asyncio
 import functools
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any
@@ -16,23 +17,25 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from src.contracts.dto.rotation.rotation_dto import AFTER_USE, SCHEDULE
 from src.core.config import Settings, get_settings
-from src.core.db import session_factory
-from src.core.tenant import current_tenant
+from src.core.tenant import DEFAULT_TENANT, TenantContext, current_tenant, tenant_scope
 from src.dependencies.access import build_checkout_service
 from src.dependencies.directory import build_directory_sync_service
 from src.dependencies.health import build_cluster_service
 from src.dependencies.rotation import build_rotation_scheduler_service, build_rotation_worker
 from src.errors.exceptions import ConflictError
+from src.services.platform.tenant_registry import registry
 
 if TYPE_CHECKING:
     from src.scheduler.leader import LeaderElector
 
 logger = structlog.get_logger(__name__)
 
+_TENANTS_AT_ONCE = 8
+
 
 async def cluster_check() -> dict[str, Any] | None:
     """Degraded synchronous replication and DR lag: conditions and alerts (HA_DR.md)."""
-    async with current_tenant().session_factory()() as session:
+    async with DEFAULT_TENANT.session_factory()() as session:
         try:
             return await build_cluster_service(session).check()
         except Exception:
@@ -42,7 +45,7 @@ async def cluster_check() -> dict[str, Any] | None:
 
 
 async def expiry_sweep() -> None:
-    async with session_factory()() as session:
+    async with current_tenant().session_factory()() as session:
         try:
             result = await build_checkout_service(session).sweep()
         except Exception:
@@ -58,7 +61,7 @@ async def expiry_sweep() -> None:
 
 async def directory_sync_tick() -> None:
     """Every minute: run the directory sync if its interval has passed."""
-    async with session_factory()() as session:
+    async with current_tenant().session_factory()() as session:
         try:
             service = build_directory_sync_service(session)
             if not await service.sync_due():
@@ -90,14 +93,16 @@ async def dr_rotation_paused(settings: Settings) -> bool:
     and say whether scheduled rotation must pause. Fails safe: an error pauses."""
     if not settings.dr_site_configured:
         return False
-    async with current_tenant().session_factory()() as session:
-        try:
-            service = build_cluster_service(session, settings)
-            return bool((await service.check())["rotation_paused"])
-        except Exception:
-            logger.exception("dr_lag_check_failed")
-            await session.rollback()
-            return True
+    # The replica carries every company's database; the alert goes to the default one.
+    with tenant_scope(DEFAULT_TENANT):
+        async with DEFAULT_TENANT.session_factory()() as session:
+            try:
+                service = build_cluster_service(session, settings)
+                return bool((await service.check())["rotation_paused"])
+            except Exception:
+                logger.exception("dr_lag_check_failed")
+                await session.rollback()
+                return True
 
 
 async def rotation_tick(settings: Settings | None = None) -> dict[str, int]:
@@ -168,6 +173,27 @@ async def gateway_sweep(settings: Settings | None = None) -> int:
     return ended
 
 
+def every_tenant(job: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[None]]:
+    """Run ``job`` once in each active company, a few at a time: one with a long rotation
+    queue or an unreachable database does not hold up the rest."""
+
+    @functools.wraps(job)
+    async def run(*args: Any, **kwargs: Any) -> None:
+        slots = asyncio.Semaphore(_TENANTS_AT_ONCE)
+
+        async def one(tenant: TenantContext) -> None:
+            async with slots:
+                with tenant_scope(tenant):
+                    try:
+                        await job(*args, **kwargs)
+                    except Exception:
+                        logger.exception("job_failed", job=job.__name__, tenant=tenant.slug)
+
+        await asyncio.gather(*(one(t) for t in await registry.contexts()))
+
+    return run
+
+
 def leader_only(
     elector: LeaderElector | None, job: Callable[..., Awaitable[Any]]
 ) -> Callable[..., Awaitable[Any]]:
@@ -193,7 +219,7 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         coalesce=True,
     )
     scheduler.add_job(
-        leader_only(elector, gateway_sweep),
+        leader_only(elector, every_tenant(gateway_sweep)),
         "interval",
         seconds=max(settings.gateway_heartbeat_seconds, 2),
         kwargs={"settings": settings},
@@ -202,7 +228,7 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         coalesce=True,
     )
     scheduler.add_job(
-        leader_only(elector, expiry_sweep),
+        leader_only(elector, every_tenant(expiry_sweep)),
         "interval",
         seconds=settings.expiry_sweep_seconds,
         id="expiry_sweep",
@@ -210,7 +236,7 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         coalesce=True,
     )
     scheduler.add_job(
-        leader_only(elector, directory_sync_tick),
+        leader_only(elector, every_tenant(directory_sync_tick)),
         "interval",
         seconds=60,
         id="directory_sync",
@@ -218,7 +244,7 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         coalesce=True,
     )
     scheduler.add_job(
-        leader_only(elector, rotation_tick),
+        leader_only(elector, every_tenant(rotation_tick)),
         "interval",
         seconds=settings.rotation_tick_seconds,
         # The settings this scheduler was built with, not whatever get_settings() returns

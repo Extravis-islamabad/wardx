@@ -31,7 +31,9 @@ from src.contracts.schemas.responses.identity.user_responses import MeResponse
 from src.core.permissions import PROFILE_SELF
 from src.dependencies.auth import ActorDep, CurrentUserDep, client_ip, require_permission
 from src.dependencies.identity import AuthServiceDep
+from src.dependencies.tenant import TenantDep
 from src.routers.v1.identity.mappers import login_response, token_response, user_response
+from src.services.platform.tenant_registry import registry
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -45,6 +47,13 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 async def login(
     request: LoginRequest, http_request: Request, service: AuthServiceDep
 ) -> APIResponse[LoginResultResponse]:
+    if http_request.state.unknown_company:
+        await service.refuse_company(
+            company=request.company or "",
+            username=request.username,
+            password=request.password,
+            source_ip=client_ip(http_request),
+        )
     result = await service.login(
         username=request.username,
         password=request.password,
@@ -84,13 +93,16 @@ async def logout(service: AuthServiceDep, actor: ActorDep) -> APIResponse[None]:
     summary="The signed-in user and their effective permissions",
     responses={**UNAUTHORIZED_RESPONSE},
 )
-async def me(user: CurrentUserDep, actor: ActorDep) -> APIResponse[MeResponse]:
+async def me(user: CurrentUserDep, actor: ActorDep, tenant: TenantDep) -> APIResponse[MeResponse]:
+    company = await registry.by_id(tenant.tenant_id)
     return ok(
         MeResponse(
             **{
                 **user_response(user).model_dump(),
                 "direct_permissions": sorted(actor.grants),
                 "permissions": sorted(actor.permissions),
+                "company_code": tenant.slug,
+                "company_name": company.name if company else tenant.slug,
             }
         )
     )

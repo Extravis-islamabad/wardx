@@ -12,6 +12,7 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import get_settings, resolve_audit_legacy_max_seq
+from src.core.tenant import current_tenant
 from src.dependencies.database import SQLSessionDep
 from src.dependencies.keys import build_tenant_key_service
 from src.repositories.audit.audit_event_repository import AuditEventRepository
@@ -22,7 +23,10 @@ def build_audit_service(session: AsyncSession) -> AuditService:
     return AuditService(
         AuditEventRepository(session),
         build_tenant_key_service(session),
-        legacy_max_seq=resolve_audit_legacy_max_seq(get_settings()),
+        # Only the main database is old enough to have unkeyed events.
+        legacy_max_seq=(
+            resolve_audit_legacy_max_seq(get_settings()) if current_tenant().is_default else 0
+        ),
     )
 
 

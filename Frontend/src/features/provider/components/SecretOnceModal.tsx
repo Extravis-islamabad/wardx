@@ -2,6 +2,7 @@ import { CopyOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/ico
 import { Alert, Button as AntdButton, Descriptions, Input, Modal, Space } from 'antd';
 import { useEffect, useState } from 'react';
 import { Box, Button, ModalFooter, ModalTitle } from '@/components';
+import { useFullClientId } from '@/features/provider/useFullClientId';
 import type { NewAppSecret } from '@/services/provider-services';
 import { notify } from '@/utils/notify';
 
@@ -9,6 +10,7 @@ const MASK = '•'.repeat(24);
 
 /** A new client secret, shown once: PAMX keeps only its hash and can never show it again. */
 export function SecretOnceModal({ created, onClose }: { created: NewAppSecret | null; onClose: () => void }) {
+  const fullClientId = useFullClientId();
   const [visible, setVisible] = useState(false);
   useEffect(() => setVisible(false), [created]);
 
@@ -39,11 +41,11 @@ export function SecretOnceModal({ created, onClose }: { created: NewAppSecret | 
           <Descriptions column={1} size="small" className="!mb-3">
             <Descriptions.Item label="client_id">
               <Space.Compact block>
-                <Input readOnly value={created.client_id} className="font-mono" />
+                <Input readOnly value={fullClientId(created.client_id)} className="font-mono" />
                 <AntdButton
                   aria-label="Copy client id"
                   icon={<CopyOutlined />}
-                  onClick={() => void copy(created.client_id, 'Client id')}
+                  onClick={() => void copy(fullClientId(created.client_id), 'Client id')}
                 />
               </Space.Compact>
             </Descriptions.Item>

@@ -31,4 +31,6 @@ export enum PERMISSIONS {
   APPS_MANAGE = 'apps.manage',
   /** Cluster health: scheduler leader, replication, DR lag, gateway nodes (admin). */
   CLUSTER_VIEW = 'cluster.view',
+  /** The installation's companies: administrators of the company that runs PAMX. */
+  TENANTS_MANAGE = 'tenants.manage',
 }

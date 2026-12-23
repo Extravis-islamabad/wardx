@@ -35,6 +35,9 @@ const Roles = lazy(() => import('@/pages/identity/Roles'));
 const Directory = lazy(() => import('@/pages/identity/Directory'));
 const AppIdentities = lazy(() => import('@/pages/identity/AppIdentities'));
 
+// Platform
+const Companies = lazy(() => import('@/pages/platform/Companies'));
+
 // Own account
 const Security = lazy(() => import('@/pages/auth/Security'));
 
@@ -74,6 +77,7 @@ const routes = createBrowserRouter([
       { path: ROUTES.USERS, element: guard(ROUTES.USERS, <Users />) },
       { path: ROUTES.ROLES, element: guard(ROUTES.ROLES, <Roles />) },
       { path: ROUTES.DIRECTORY, element: guard(ROUTES.DIRECTORY, <Directory />) },
+      { path: ROUTES.COMPANIES, element: guard(ROUTES.COMPANIES, <Companies />) },
       { path: ROUTES.APPS, element: guard(ROUTES.APPS, <AppIdentities />) },
     ],
   },

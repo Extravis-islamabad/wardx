@@ -10,6 +10,7 @@ from src.routers.v1.health import health
 from src.routers.v1.identity import auth, mfa, roles, users
 from src.routers.v1.inventory import accounts, targets
 from src.routers.v1.notify import notifications
+from src.routers.v1.platform import tenants
 from src.routers.v1.provider import apps, credentials, token
 from src.routers.v1.rotation import account_rotation, jobs, safe_policy
 from src.routers.v1.safes import app_fetch, members, policy, safes
@@ -25,6 +26,7 @@ for _module in (
     mfa,
     users,
     roles,
+    tenants,
     targets,
     accounts,
     account_rotation,

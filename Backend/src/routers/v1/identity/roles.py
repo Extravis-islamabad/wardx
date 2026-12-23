@@ -32,7 +32,7 @@ from src.contracts.schemas.responses.identity.role_responses import (
 from src.core.config import get_settings
 from src.core.enums import Role
 from src.core.permission_catalog import CATALOG
-from src.core.permissions import ROLE_PERMISSIONS, ROLES_MANAGE, USERS_MANAGE
+from src.core.permissions import PLATFORM_ONLY, ROLE_PERMISSIONS, ROLES_MANAGE, USERS_MANAGE
 from src.dependencies.auth import ActorDep, require_permission
 from src.dependencies.identity import RoleServiceDep
 
@@ -66,16 +66,17 @@ def _custom(dto: CustomRoleDTO) -> RoleResponse:
     summary="List built-in and custom roles",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
 )
-async def list_roles(service: RoleServiceDep) -> APIResponse[list[RoleResponse]]:
+async def list_roles(service: RoleServiceDep, actor: ActorDep) -> APIResponse[list[RoleResponse]]:
     custom, counts = await service.list()
     mfa_roles = get_settings().mfa_required_roles
+    hidden = frozenset() if actor.platform else PLATFORM_ONLY
     built_in = [
         RoleResponse(
             id=None,
             key=role,
             name=name,
             description=description,
-            permissions=sorted(ROLE_PERMISSIONS[role]),
+            permissions=sorted(ROLE_PERMISSIONS[role] - hidden),
             requires_mfa=role.value in mfa_roles,
             user_count=counts.get(role.value, 0),
             updated_at=None,
@@ -92,8 +93,14 @@ async def list_roles(service: RoleServiceDep) -> APIResponse[list[RoleResponse]]
     summary="Permissions a custom role can hold",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
 )
-async def permission_catalog() -> APIResponse[list[PermissionResponse]]:
-    return ok([PermissionResponse(**asdict(info)) for info in CATALOG])
+async def permission_catalog(actor: ActorDep) -> APIResponse[list[PermissionResponse]]:
+    return ok(
+        [
+            PermissionResponse(**asdict(info))
+            for info in CATALOG
+            if actor.platform or info.codename not in PLATFORM_ONLY
+        ]
+    )
 
 
 @router.post(

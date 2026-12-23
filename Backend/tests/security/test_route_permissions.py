@@ -29,6 +29,8 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/health"),  # liveness, no data
         ("GET", "/api/v1/health/ready"),  # readiness: database reachable, vault unsealed
         ("POST", "/api/v1/auth/login"),
+        # Whether the form asks for a company: a yes or no, never which companies exist.
+        ("GET", "/api/v1/auth/options"),
         ("POST", "/api/v1/auth/refresh"),  # proves possession of a refresh token instead
         ("POST", "/api/v1/auth/mfa/verify"),  # proves possession of an mfa token instead
         # Credential provider: authenticates by client credentials (client_id + secret),

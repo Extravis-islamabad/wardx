@@ -28,7 +28,7 @@ Reference module: **inventory** (targets, accounts). Copy it.
 - **Audit**: every state change calls `AuditService.record(actor, action, ...)` in
   the same transaction.
 - **DI**: `build_x_service(session)` is the single wiring. Request handlers use
-  `XServiceDep`; the gateway and scheduler open a session from `session_factory()`
+  `XServiceDep`; the gateway and scheduler open one from `current_tenant().session_factory()`
   and call `build_x_service(session)`. SQL lives only in repositories.
 - **Routers** gate with `dependencies=[Depends(require_permission(CODENAME))]`
   (codenames in `src/core/permissions.py`), take `ActorDep` when they need the actor,
@@ -39,16 +39,18 @@ Reference module: **inventory** (targets, accounts). Copy it.
   `actor.can(CODENAME)`, never with role names.
 - **Security tests** (`tests/security/`) gate every change: each route needs a codename or an
   entry in `PUBLIC_ROUTES` (reviewed); crypto refuses wrong keys and any tampered byte; the audit
-  table is append-only and edits or deletions break the chain; cross-tenant tests switch on with
-  the tenancy step.
-- **Tenancy seams** (multi-tenancy is deferred; `TENANCY_KEYS.md` is the approved design):
+  table is append-only and edits or deletions break the chain; one company can
+  never reach another's data (`test_cross_tenant.py`).
+- **Companies (tenants)** have a database each (`TENANCY.md`; keys: `TENANCY_KEYS.md`):
   - Take the DB session from `SQLSessionDep` (or `current_tenant().session_factory()` outside a
     request), never from `core.db` directly in new code.
   - Encrypt only through the vault service or `TenantKeyService`. Both go through the
     `KeyProvider` (`src/keys/`), and nothing else touches key-encryption keys.
     `tests/security/test_key_boundary.py` enforces this.
   - Per-tenant purpose keys (`KeyPurpose`) are created through `TenantKeyService` and stored
-    only wrapped in `keystore.tenant_keys`.
+    only wrapped in the main database's `keystore.tenant_keys`.
+  - A scheduler job is wrapped in `every_tenant(...)`; the gateway has one `Broker` per company.
+  - What concerns the installation, not a company, is gated by a codename in `PLATFORM_ONLY`.
 - **Device lab tests are opt-in.** Any test that talks to a device, lab VM or lab container
   checks `tests/lab_gate.py` (`WARDX_LAB`) **before** probing anything, and is skipped
   otherwise. A plain `pytest` run and CI never touch a device.

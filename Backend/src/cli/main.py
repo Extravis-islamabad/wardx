@@ -8,6 +8,7 @@
     wardx restore record-drill --result F                              (on production)
 
 Run as ``.venv/bin/python -m src.cli ...`` from Backend/ (the ``wardx`` wrapper does that).
+``--company CODE`` in front of the command runs it in another company than the main one.
 Each command starts like a node does (keys, migrations, canary check) and audits its work.
 """
 
@@ -19,10 +20,14 @@ from collections.abc import Callable
 from datetime import datetime
 
 from src.core.config import get_settings
+from src.core.tenant import DEFAULT_TENANT, TenantContext, current_tenant, tenant_scope
 
 
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="wardx", description=__doc__.split("\n")[0])
+    p.add_argument(
+        "--company", default="", help="run in this company (its code); default: the main one"
+    )
     sub = p.add_subparsers(dest="area", required=True)
 
     rec = sub.add_parser("recordings", help="session recordings").add_subparsers(
@@ -80,10 +85,9 @@ def _parser() -> argparse.ArgumentParser:
 
 
 async def _recordings_encrypt(args: argparse.Namespace, out: Callable[[str], None]) -> int:
-    from src.core.db import session_factory
     from src.dependencies.sessions import build_recording_migration_service
 
-    async with session_factory()() as session:
+    async with current_tenant().session_factory()() as session:
         service = build_recording_migration_service(session)
         if args.remove_verified_originals:
             report = await service.remove_verified_originals(limit=args.limit)
@@ -125,10 +129,9 @@ async def _restore(args: argparse.Namespace, out: Callable[[str], None]) -> int:
     import json
     from pathlib import Path
 
-    from src.core.db import session_factory
     from src.dependencies.health import build_restore_service
 
-    async with session_factory()() as session:
+    async with current_tenant().session_factory()() as session:
         service = build_restore_service(session)
         if args.command == "verify":
             result = await service.verify(sample=args.sample, restore_point=args.restore_point)
@@ -153,6 +156,17 @@ COMMANDS = {
 }
 
 
+async def _company(code: str) -> TenantContext:
+    if not code:
+        return DEFAULT_TENANT
+    from src.services.platform.tenant_registry import registry
+
+    tenant = await registry.by_code(code)
+    if tenant is None:
+        raise SystemExit(f"No active company has the code '{code}'")
+    return tenant.context()
+
+
 async def run(argv: list[str], *, init: bool = True, out: Callable[[str], None] = print) -> int:
     """``init``: start like a node (keys, migrations, canary). Tests pass False."""
     args = _parser().parse_args(argv)
@@ -166,7 +180,8 @@ async def run(argv: list[str], *, init: bool = True, out: Callable[[str], None] 
 
         await startup(get_settings())
     try:
-        return await COMMANDS[(args.area, args.command)](args, out)
+        with tenant_scope(await _company(args.company)):
+            return await COMMANDS[(args.area, args.command)](args, out)
     finally:
         if init and not keys_only:
             from src.core.db import dispose_engine

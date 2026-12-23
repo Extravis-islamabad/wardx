@@ -12,6 +12,7 @@ from src.core.activity import note_actor
 from src.core.client_ip import source_ip
 from src.core.config import get_settings
 from src.core.context import Actor
+from src.core.tenant import current_tenant
 from src.dependencies.identity import AuthServiceDep, MfaServiceDep, UserGrantServiceDep
 from src.errors.exceptions import ForbiddenError, MfaEnrollmentRequired, UnauthorizedError
 
@@ -51,6 +52,10 @@ CurrentUserDep = Annotated[UserDTO, Depends(get_current_user)]
 async def get_actor(user: CurrentUserDep, request: Request, grants: UserGrantServiceDep) -> Actor:
     actor = Actor.of(user, client_ip(request), await grants.codenames(user.id))
     note_actor(actor)
+    # A session belongs to one company. Nobody switches with a header, whatever their role.
+    asked = request.headers.get("X-Active-Tenant-Id")
+    if asked and asked != str(current_tenant().tenant_id):
+        raise ForbiddenError("You are not signed in to that company")
     return actor
 
 

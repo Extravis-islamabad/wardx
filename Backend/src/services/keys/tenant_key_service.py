@@ -11,11 +11,12 @@ from __future__ import annotations
 import uuid
 
 from src.contracts.dto.keys.tenant_key_dto import TenantKeyDTO
+from src.core.db import session_factory
 from src.core.enums import KeyPurpose
 from src.core.tenant import TenantContext
 from src.errors.exceptions import VaultError
 from src.keys.provider import KeyIntegrityError, KeyProvider, WrappedKey
-from src.repositories.keys.tenant_key_repository import TenantKeyRepository
+from src.repositories.keys.tenant_key_repository import ParentKeyRepository, TenantKeyRepository
 
 # (tenant_id, purpose, version) -> unwrapped key. Process memory only, never logged.
 _cache: dict[tuple[uuid.UUID, str, int], bytes] = {}
@@ -31,7 +32,10 @@ def key_aad(tenant_id: uuid.UUID, purpose: str, version: int) -> bytes:
 
 class TenantKeyService:
     def __init__(
-        self, repo: TenantKeyRepository, provider: KeyProvider, tenant: TenantContext
+        self,
+        repo: TenantKeyRepository | ParentKeyRepository,
+        provider: KeyProvider,
+        tenant: TenantContext,
     ) -> None:
         self._repo = repo
         self._provider = provider
@@ -73,7 +77,8 @@ class TenantKeyService:
 
     async def _create_first(self, purpose: KeyPurpose) -> None:
         _, wrapped = await self._provider.generate(key_aad(self._tenant.tenant_id, purpose, 1))
-        async with self._tenant.session_factory()() as own:
+        # The main database holds every company's keys (its own company's included).
+        async with session_factory()() as own:
             await TenantKeyRepository(own).insert_first(
                 tenant_id=self._tenant.tenant_id,
                 purpose=purpose,

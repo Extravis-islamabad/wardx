@@ -37,6 +37,8 @@ export const ROUTE_ACCESS: Partial<Record<string, RouteAccessConfig>> = {
   [ROUTES.DIRECTORY]: { module: MODULES.IDENTITY, permission: PERMISSIONS.DIRECTORY_MANAGE },
   [ROUTES.APPS]: { module: MODULES.IDENTITY, permission: PERMISSIONS.APPS_MANAGE },
 
+  [ROUTES.COMPANIES]: { module: MODULES.PLATFORM, permission: PERMISSIONS.TENANTS_MANAGE },
+
   // Every signed-in user must reach their own MFA settings, including mid-enrolment.
   [ROUTES.SECURITY]: {},
 };

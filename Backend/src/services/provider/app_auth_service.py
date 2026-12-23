@@ -32,6 +32,7 @@ from src.core.security import (
     decode_app_token,
     verify_password,
 )
+from src.core.tenant import current_tenant
 from src.errors.exceptions import AppError
 from src.models import utcnow
 from src.repositories.provider.app_repository import AppRepository
@@ -131,6 +132,7 @@ class AppAuthService:
             token_version=app.token_version,
             secret_id=secret_id,
             ttl=APP_TOKEN_TTL,
+            tenant_id=current_tenant().tenant_id,
         )
         return AppTokenDTO(access_token=token, expires_in=int(APP_TOKEN_TTL.total_seconds()))
 

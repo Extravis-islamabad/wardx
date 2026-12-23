@@ -13,7 +13,9 @@ An exclusive account held by someone else refuses the connection.
 
 from __future__ import annotations
 
+import contextlib
 import uuid
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -24,9 +26,9 @@ from src.contracts.dto.inventory.account_dto import AccountDTO
 from src.contracts.dto.sessions.command_rule_dto import RuleScopeDTO
 from src.core.config import Settings
 from src.core.context import Actor
-from src.core.db import session_factory
 from src.core.enums import CheckoutStatus, KeyPurpose, Protocol, SafePermission
 from src.core.permissions import ACCESS_USE
+from src.core.tenant import DEFAULT_TENANT, TenantContext, tenant_scope
 from src.dependencies.access import build_access_request_service, build_checkout_service
 from src.dependencies.identity import build_auth_service, build_mfa_service
 from src.dependencies.inventory import build_account_service, build_target_service
@@ -85,14 +87,25 @@ class CloseOrder:
 
 
 class Broker:
-    def __init__(self, settings: Settings, node: str) -> None:
+    """For one company: everything it reads and writes is in that company's database."""
+
+    def __init__(
+        self, settings: Settings, node: str, tenant: TenantContext = DEFAULT_TENANT
+    ) -> None:
         self.settings = settings
         self.node = node
+        self.tenant = tenant
+
+    @contextlib.asynccontextmanager
+    async def _session(self) -> AsyncIterator[AsyncSession]:
+        with tenant_scope(self.tenant):
+            async with self.tenant.session_factory()() as session:
+                yield session
 
     # ── Authentication ──
 
     async def authenticate(self, username: str, password: str, source_ip: str | None) -> Actor:
-        async with session_factory()() as session:
+        async with self._session() as session:
             user = await build_auth_service(session).authenticate(
                 username=username,
                 password=password,
@@ -102,11 +115,11 @@ class Broker:
             return Actor.of(user, source_ip)
 
     async def mfa_enabled(self, actor: Actor) -> bool:
-        async with session_factory()() as session:
+        async with self._session() as session:
             return await build_mfa_service(session).is_enabled(actor.id)
 
     async def verify_mfa(self, actor: Actor, code: str) -> bool:
-        async with session_factory()() as session:
+        async with self._session() as session:
             try:
                 await build_mfa_service(session).verify_login_code(
                     user_id=actor.id,
@@ -129,7 +142,7 @@ class Broker:
         mode: str,
         command: str | None,
     ) -> Grant:
-        async with session_factory()() as session:
+        async with self._session() as session:
             mfa = build_mfa_service(session)
             if mfa.is_required(actor) and not await mfa.is_enabled(actor.id):
                 raise GatewayDenied(
@@ -250,7 +263,7 @@ class Broker:
 
     async def pin_host_key(self, grant: Grant, key: str, fingerprint: str) -> bool:
         """Store a target's first-seen host key. False if another key got pinned first."""
-        async with session_factory()() as session:
+        async with self._session() as session:
             return await build_host_key_service(session).pin(
                 grant.actor,
                 grant.target.id,
@@ -260,7 +273,7 @@ class Broker:
             )
 
     async def host_key_mismatch(self, grant: Grant, presented: str | None) -> None:
-        async with session_factory()() as session:
+        async with self._session() as session:
             await build_host_key_service(session).record_mismatch(
                 grant.actor, grant.target.id, presented=presented, session_id=grant.session_id
             )
@@ -275,7 +288,7 @@ class Broker:
         blocked: bool,
         edited: bool,
     ) -> None:
-        async with session_factory()() as session:
+        async with self._session() as session:
             await build_gateway_session_service(session).record_command(
                 grant.actor,
                 grant.session_id,
@@ -291,7 +304,7 @@ class Broker:
         if not grants:
             return {}
         by_session = {g.session_id: g for g in grants}
-        async with session_factory()() as session:
+        async with self._session() as session:
             rows = await build_gateway_session_service(session).close_state(list(by_session))
         now = utcnow()
         orders: dict[uuid.UUID, CloseOrder] = {}
@@ -322,7 +335,7 @@ class Broker:
         bytes_from_user: int,
         recording: dict | None = None,
     ) -> None:
-        async with session_factory()() as session:
+        async with self._session() as session:
             await build_gateway_session_service(session).finish(
                 grant.actor,
                 grant.session_id,
@@ -339,7 +352,7 @@ class Broker:
             await self._close_checkout(grant.checkout_id, grant.actor)
 
     async def _close_checkout(self, checkout_id: uuid.UUID, actor: Actor) -> None:
-        async with session_factory()() as session:
+        async with self._session() as session:
             try:
                 await build_checkout_service(session).checkin(actor, checkout_id)
             except AppError:
@@ -350,7 +363,7 @@ class Broker:
 
     async def register_node(self, fingerprint: str) -> None:
         """Raises HostKeyConflict when this node's host key is not the cluster's."""
-        async with session_factory()() as session:
+        async with self._session() as session:
             await build_gateway_node_service(session).register(
                 self.node,
                 fingerprint,
@@ -359,20 +372,20 @@ class Broker:
             )
 
     async def heartbeat(self) -> None:
-        async with session_factory()() as session:
+        async with self._session() as session:
             await build_gateway_node_service(session).heartbeat(self.node)
 
     async def node_stopped(self) -> None:
-        async with session_factory()() as session:
+        async with self._session() as session:
             await build_gateway_node_service(session).stopped(self.node)
 
     async def recover_orphans(self, salvage) -> int:
         """Sessions left 'active' by a previous run of this gateway node: ended as failed,
         their partial recordings salvaged, their own check-outs closed."""
-        async with session_factory()() as session:
+        async with self._session() as session:
             return await build_gateway_node_service(session).recover_node(self.node, salvage)
 
     async def files_key(self) -> tuple[int, bytes]:
         """The tenant's active ``files`` key (version, key) for recording encryption."""
-        async with session_factory()() as session:
+        async with self._session() as session:
             return await build_tenant_key_service(session).active(KeyPurpose.FILES)

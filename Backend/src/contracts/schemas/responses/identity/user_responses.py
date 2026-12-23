@@ -33,3 +33,6 @@ class MeResponse(UserResponse):
     # Effective global permissions: the role's bundle plus direct grants. The console
     # gates on this list.
     permissions: list[str]
+    # The company they are signed in to.
+    company_code: str
+    company_name: str
