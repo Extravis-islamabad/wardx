@@ -43,6 +43,7 @@ def default_registry() -> DriverRegistry:
     global _default
     if _default is None:
         from src.rotation.drivers.cisco_ios import CiscoIosDriver
+        from src.rotation.drivers.huawei_vrp import HuaweiVrpDriver
         from src.rotation.drivers.linux import LinuxDriver
         from src.rotation.drivers.mikrotik import MikroTikDriver
 
@@ -50,6 +51,7 @@ def default_registry() -> DriverRegistry:
         _default.register(LinuxDriver())
         _default.register(MikroTikDriver())
         _default.register(CiscoIosDriver())
+        _default.register(HuaweiVrpDriver())
     return _default
 
 

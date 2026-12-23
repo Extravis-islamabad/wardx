@@ -29,7 +29,14 @@ from src.rotation.drivers.base import (
     StepResult,
     TargetRef,
 )
-from src.rotation.drivers.network_cli import CliSession, open_cli, reason, typeable
+from src.rotation.drivers.network_cli import (
+    CISCO_STYLE,
+    CliSession,
+    first_line,
+    open_cli,
+    reason,
+    typeable,
+)
 from src.rotation.drivers.ssh_login import ssh_login
 from src.rotation.policy import PasswordPolicy, platform_default
 
@@ -48,10 +55,6 @@ _UNSUPPORTED = re.compile(r"% ?(Invalid input|Ambiguous command)", re.IGNORECASE
 # Any other complaint: a line starting with % or ERROR that is not a syslog message.
 _COMPLAINT = re.compile(r"^\s*(%(?! ?[A-Z0-9_]+-\d-)|ERROR\b)", re.MULTILINE)
 _SAVE_SECONDS = 90.0
-
-
-def _first_line(text: str) -> str:
-    return next((line.strip() for line in text.splitlines() if line.strip()), "")[:200]
 
 
 def _aaa_server(config: str) -> str | None:
@@ -92,9 +95,9 @@ class CiscoIosDriver:
         """Log in, reach privileged mode and switch paging off."""
         if login.enable_secret:
             ctx.transcript.add_secret(login.enable_secret)
-        session = await open_cli(target, login, ctx)
+        session = await open_cli(target, login, ctx, CISCO_STYLE)
         try:
-            why = None if session.privileged else await self._enable(session, ctx)
+            why = None if session.landed.endswith("#") else await self._enable(session, ctx)
             if why is None:
                 await session.run("terminal length 0", timeout=ctx.command_timeout)
         except CliError as exc:
@@ -127,8 +130,9 @@ class CiscoIosDriver:
             )
             if which == 1:
                 return f"The device refused the enable password stored for {who}"
-        session.privileged = text.rstrip().endswith("#")
-        return None if session.privileged else f"The device refused privileged mode for {who}"
+        if text.rstrip().endswith("#"):
+            return None
+        return f"The device refused privileged mode for {who}"
 
     async def change(
         self,
@@ -167,7 +171,7 @@ class CiscoIosDriver:
                 # Another administrator holds the configuration lock: worth another try.
                 locked = "lock" in text.lower()
                 outcome = Outcome.UNREACHABLE if locked else Outcome.REJECTED_BY_DEVICE
-                detail = f"no configuration mode: {_first_line(text)}"
+                detail = f"no configuration mode: {first_line(text)}"
                 return self._done(session, ctx, outcome, detail)
             sent = True
             for form in ("algorithm-type scrypt secret", "secret"):
@@ -185,9 +189,9 @@ class CiscoIosDriver:
         except CliError:
             pass  # the device has already answered the change itself
         if refused:
-            return self._done(session, ctx, Outcome.REJECTED_BY_DEVICE, _first_line(text))
+            return self._done(session, ctx, Outcome.REJECTED_BY_DEVICE, first_line(text))
         if complaint:
-            return self._done(session, ctx, Outcome.AMBIGUOUS, _first_line(text))
+            return self._done(session, ctx, Outcome.AMBIGUOUS, first_line(text))
         return self._done(session, ctx, Outcome.OK, "password set")
 
     @staticmethod

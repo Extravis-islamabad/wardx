@@ -90,6 +90,12 @@ Device notes the drivers must handle:
   `archive` → `log config` → `hidekeys`, since IOS only takes the password in a command.
 - **Cisco:** the `?` key triggers help, and some IOS versions cap secret length. The policy
   below avoids `?`, and driver tests cover the length cap.
+- **Huawei (built, `drivers/huawei_vrp.py`, lab-unverified):** an account changes its own
+  password with `local-user change-password` and a reconcile account uses
+  `local-user X password`; both ask for the passwords, so none is in a command. Older software
+  gets the one-line form. A missing user is refused (the command would create it), and
+  two-stage configuration is committed. Saving needs privilege level 3. A reconcile cannot
+  tell that logins are checked by RADIUS or HWTACACS first; its verify then fails.
 - **Huawei:** VRP enforces password history and "can't contain the username". A
   `rejected_by_device` result maps to a clear message.
 - **MikroTik:** commands typed over SSH can land in `/system history`. The API avoids that,
