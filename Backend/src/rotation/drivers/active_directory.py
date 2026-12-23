@@ -101,7 +101,7 @@ class ActiveDirectoryDriver(PinnedTlsDriver):
         )
         conn = ldap3.Connection(
             server,
-            receive_timeout=ctx.command_timeout,
+            receive_timeout=max(1, int(ctx.command_timeout)),  # whole seconds on Linux
             auto_referrals=False,
             check_names=False,
         )

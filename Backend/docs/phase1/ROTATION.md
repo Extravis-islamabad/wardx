@@ -664,6 +664,9 @@ domain controller, port 636. This settles Q11 (§11).
 - **Not covered:** Windows services, scheduled tasks and IIS pools that run as the account.
   The controller cannot tell where it is used, so they stop until they get the new password.
   Check before allowing rotation; dependency changers come later.
+- After a change the domain may go on accepting the **old** password for up to an hour
+  (`OldPasswordAllowedPeriod`, seen on Samba too). To shut someone out at once, disable the
+  account in the domain.
 - Verify logs in to the same controller, so replication to the others does not delay it.
 - Tests: a fake controller everywhere, and a real Samba domain controller in GitHub's tests
   (`WARDX_TEST_AD`). Not yet tried on a Windows Server domain controller.

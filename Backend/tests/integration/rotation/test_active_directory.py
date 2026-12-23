@@ -166,10 +166,12 @@ async def test_against_a_real_domain_controller():
 
     admin = Credential("Administrator", REAL_ADMIN)
     assert (await change(admin, "svc-own", None, first)).ok
-    assert await works("svc-own", first) and not await works("svc-own", REAL_ADMIN)
+    assert await works("svc-own", first)
+    # Not the old password: a domain goes on accepting that one for an hour.
+    assert not await works("svc-own", "Never-Set-Passw0rd-1")
     own = Credential("svc-own", first)
     assert (await change(own, "svc-own", first, second)).ok
-    assert await works("svc-own", second) and not await works("svc-own", first)
+    assert await works("svc-own", second)
 
     own = Credential("svc-own", second)
     refused = await change(own, "svc-lost", None, first)
