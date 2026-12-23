@@ -35,6 +35,15 @@ export function SafeMembersDrawer({ safe, onClose }: { safe: Safe | null; onClos
     canAccess({ permission: PERMISSIONS.AUDIT_VIEW }) || !!safe?.my_permissions.includes(SafePermission.VIEW_AUDIT);
   // Inherited members are changed on the folder they come from.
   const inherited = !!safe?.inherit_permissions;
+  const canEditPolicy = !safe?.inherit_policy;
+  const inheritedPolicy = safe?.inherit_policy && (
+    <Alert
+      className="mb-3!"
+      type="info"
+      showIcon
+      title="These policies come from the folder above. Change them there, or stop using them in Setup, Folders, Move."
+    />
+  );
   const members = useSafeMembers(canSeeMembers ? safe?.id : undefined);
   const { mutateAsync: updateMember } = useUpdateSafeMember(safe?.id ?? '');
   const { mutateAsync: removeMember } = useRemoveSafeMember(safe?.id ?? '');
@@ -154,17 +163,32 @@ export function SafeMembersDrawer({ safe, onClose }: { safe: Safe | null; onClos
             {
               key: 'policy',
               label: 'Approval policy',
-              children: <ApprovalPolicyTab safe={safe} canEdit={canManageSafes} />,
+              children: (
+                <>
+                  {inheritedPolicy}
+                  <ApprovalPolicyTab safe={safe} canEdit={canManageSafes && canEditPolicy} />
+                </>
+              ),
             },
             {
               key: 'rotation',
               label: 'Rotation policy',
-              children: <SafeRotationPolicyTab safeId={safe.id} canEdit={canManageSafes} />,
+              children: (
+                <>
+                  {inheritedPolicy}
+                  <SafeRotationPolicyTab safeId={safe.id} canEdit={canManageSafes && canEditPolicy} />
+                </>
+              ),
             },
             {
               key: 'app-fetch',
               label: 'Application access',
-              children: <SafeAppFetchTab safeId={safe.id} canEdit={canSeeMembers} />,
+              children: (
+                <>
+                  {inheritedPolicy}
+                  <SafeAppFetchTab safeId={safe.id} canEdit={canSeeMembers && canEditPolicy} />
+                </>
+              ),
             },
             ...(canSeeAudit ? [{ key: 'audit', label: 'Audit', children: <SafeAuditTab safeId={safe.id} /> }] : []),
             {

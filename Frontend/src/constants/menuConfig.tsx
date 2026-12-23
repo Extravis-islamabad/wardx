@@ -10,6 +10,7 @@ import {
   HistoryOutlined,
   KeyOutlined,
   SafetyCertificateOutlined,
+  SafetyOutlined,
   SettingOutlined,
   SyncOutlined,
   TeamOutlined,
@@ -72,6 +73,7 @@ const sections: NavSection[] = [
     icon: <TeamOutlined />,
     items: [
       { key: ROUTES.USERS, label: 'Users', icon: <TeamOutlined /> },
+      { key: ROUTES.ROLES, label: 'Roles', icon: <SafetyOutlined /> },
       { key: ROUTES.DIRECTORY, label: 'Directory', icon: <ApartmentOutlined /> },
       { key: ROUTES.APPS, label: 'Applications', icon: <ApiOutlined /> },
     ],
@@ -97,6 +99,10 @@ export function getAccessibleSections(canAccess: CanAccess): NavSection[] {
     .map((s) => ({ ...s, items: s.items.filter((i) => canAccess(routeAccessOf(i.key))) }))
     .filter((s) => s.items.length > 0);
 }
+
+/** Where a signed-in user starts: the first page they can open, or their own security page. */
+export const landingRoute = (canAccess: CanAccess): ROUTES =>
+  getAccessibleSections(canAccess)[0]?.items[0]?.key ?? ROUTES.SECURITY;
 
 const covers = (item: NavItem, pathname: string) =>
   pathname === item.key || (item.key !== ROUTES.HOME && pathname.startsWith(`${item.key}/`));

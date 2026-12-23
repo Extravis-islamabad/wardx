@@ -18,6 +18,7 @@ from src.core.config import (
 )
 from src.core.db import dispose_engine, init_engine, session_factory
 from src.core.migration_runner import run_migrations
+from src.dependencies.activity import ActivityMiddleware
 from src.dependencies.identity import build_user_service
 from src.errors.handlers import register_exception_handlers
 from src.keys.file_provider import FileKeyProvider
@@ -95,6 +96,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
+
+    app.add_middleware(ActivityMiddleware, settings=settings)
 
     @app.middleware("http")
     async def security_headers(request, call_next):

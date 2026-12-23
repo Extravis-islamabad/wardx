@@ -70,6 +70,9 @@ export function VaultPanel() {
     if (above.length) setOpened((now) => [...new Set([...now, ...above.map((f) => f.id)])]);
   }, [all, folderId]);
 
+  const fold = (id: string, isOpen: boolean) =>
+    setOpened((now) => (isOpen ? now.filter((k) => k !== id) : [...new Set([...now, id])]));
+
   const open = (param?: VaultParam, value?: string) =>
     navigate(param && value ? `${ROUTES.ACCOUNTS}?${param}=${encodeURIComponent(value)}` : ROUTES.ACCOUNTS);
 
@@ -119,7 +122,13 @@ export function VaultPanel() {
           expandedKeys={expanded}
           autoExpandParent={false}
           onExpand={(keys) => setOpened(keys.map(String))}
-          onSelect={(_, { node }) => open(VaultParam.FOLDER, String(node.key))}
+          // The first click opens a folder; clicking it again folds and unfolds it.
+          onSelect={(_, { node }) => {
+            const id = String(node.key);
+            const again = id === folderId;
+            fold(id, again && opened.includes(id));
+            if (!again) open(VaultParam.FOLDER, id);
+          }}
         />
       )}
     </>

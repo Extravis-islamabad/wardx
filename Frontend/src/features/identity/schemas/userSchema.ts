@@ -18,7 +18,8 @@ export const userFormSchema = z.object({
     .regex(/^[A-Za-z0-9._@-]+$/, 'Letters, digits and . _ @ - only'),
   full_name: z.string().max(255).optional(),
   email: z.union([z.literal(''), z.email()]).optional(),
-  role: z.enum(Role),
+  /** A `roleChoice` value: built-in or custom. */
+  role: z.string().min(1),
   password: strongPassword,
 });
 

@@ -17,12 +17,17 @@ class SafeCreate(BaseModel):
     parent_id: uuid.UUID | None = None
     # Use the parent's members (the default inside a folder) or start with none of its own.
     inherit_permissions: bool | None = None
+    # Take approval, rotation and application-access policies from the parent (the default
+    # inside a folder).
+    inherit_policy: bool | None = None
 
 
 class FolderMove(BaseModel):
     # null: the top level.
     parent_id: uuid.UUID | None
     inherit_permissions: bool
+    # Omitted: as it is now (a top-level folder always has its own).
+    inherit_policy: bool | None = None
 
 
 class SafeUpdate(BaseModel):

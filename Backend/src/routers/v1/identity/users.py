@@ -37,7 +37,7 @@ from src.contracts.schemas.responses.common import (
 )
 from src.contracts.schemas.responses.dashboard.stats_responses import UserStatsResponse
 from src.contracts.schemas.responses.identity.user_responses import UserResponse
-from src.core.permissions import USERS_MANAGE
+from src.core.permissions import ROLES_MANAGE, USERS_MANAGE
 from src.dependencies.auth import ActorDep, require_permission
 from src.dependencies.identity import MfaServiceDep, UserGrantServiceDep, UserServiceDep
 from src.routers.v1.identity.mappers import user_response
@@ -103,6 +103,7 @@ async def create_user(
         email=request.email,
         full_name=request.full_name,
         role=request.role,
+        custom_role_id=request.custom_role_id,
     )
     return ok(user_response(user))
 
@@ -167,7 +168,7 @@ GrantableCodename = Literal["access.emergency"]
 @router.put(
     "/{user_id}/permissions/{codename}",
     response_model=APIResponse[None],
-    dependencies=[Depends(require_permission(USERS_MANAGE))],
+    dependencies=[Depends(require_permission(ROLES_MANAGE))],
     summary="Grant break-glass access to a local, MFA-enrolled user (never yourself)",
     responses={
         **UNAUTHORIZED_RESPONSE,
@@ -186,7 +187,7 @@ async def grant_permission(
 @router.delete(
     "/{user_id}/permissions/{codename}",
     response_model=APIResponse[None],
-    dependencies=[Depends(require_permission(USERS_MANAGE))],
+    dependencies=[Depends(require_permission(ROLES_MANAGE))],
     summary="Revoke break-glass access",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE, **NOT_FOUND_RESPONSE},
 )

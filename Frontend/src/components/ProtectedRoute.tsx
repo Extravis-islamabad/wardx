@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { landingRoute } from '@/constants/menuConfig';
 import { ROUTE_ACCESS } from '@/constants/routeAccess';
 import { ROUTES } from '@/constants/enums/routes';
 import { PageLoader } from '@/components/SuspenseBoundary';
@@ -27,7 +28,7 @@ const ProtectedRoute: React.FC<Props> = ({ children, module, permission }) => {
 
   const routeConfig = ROUTE_ACCESS[pathname];
   if (!canAccess({ module: module ?? routeConfig?.module, permission: permission ?? routeConfig?.permission })) {
-    return <Navigate to={ROUTES.HOME} replace />;
+    return <Navigate to={landingRoute(canAccess)} replace />;
   }
 
   return <>{children}</>;

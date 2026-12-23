@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     # database superuser must not be able to widen it. Development pins it once
     # in .wardx/audit-legacy-max-seq.
     audit_legacy_max_seq: int = 0
+    # A screen someone keeps open counts as one view until they leave it for this long.
+    audit_view_window_seconds: int = 300
 
     bootstrap_admin_username: str = "admin"
     bootstrap_admin_password: str = ""

@@ -24,7 +24,7 @@ export default function Security() {
         <Alert
           type="warning"
           showIcon
-          title={`Your role (${user?.role}) requires multi-factor authentication. Set it up to continue using PAMX.`}
+          title={`Your role (${user?.custom_role_name ?? user?.role}) requires multi-factor authentication. Set it up to continue using PAMX.`}
         />
       )}
       <SectionCard

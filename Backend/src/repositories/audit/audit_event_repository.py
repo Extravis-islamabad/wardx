@@ -4,13 +4,26 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from sqlalchemy import Row, and_, func, literal, or_, select, text, union
 
 from src.contracts.dto.audit.audit_event_dto import AuditEventDTO, AuditFilterDTO
 from src.contracts.dto.dashboard.stats_dto import AuditStatsDTO
-from src.models import AccessRequest, Account, AuditEvent, Checkout, GatewaySession, RotationJob
+from src.models import (
+    AccessRequest,
+    Account,
+    App,
+    AuditEvent,
+    Checkout,
+    CustomRole,
+    GatewaySession,
+    RotationJob,
+    Safe,
+    Target,
+    User,
+)
 from src.repositories.base import BaseRepository
 
 _AUDIT_LOCK_KEY = 0x5741_5244_00A1
@@ -56,7 +69,48 @@ def _safe_objects(safe_id):
     )
 
 
+# How each kind of object is called on the trail.
+_ACCOUNT_NAME = Account.username + " on " + Target.name
+_NAMES = {
+    "user": select(User.id, User.username),
+    "safe": select(Safe.id, Safe.name),
+    "target": select(Target.id, Target.name),
+    "app": select(App.id, App.name),
+    "role": select(CustomRole.id, CustomRole.name),
+    "account": select(Account.id, _ACCOUNT_NAME).join(Target, Target.id == Account.target_id),
+    **{
+        kind: select(model.id, _ACCOUNT_NAME)
+        .join(Account, Account.id == model.account_id)
+        .join(Target, Target.id == Account.target_id)
+        for kind, model in _VIA_ACCOUNT.items()
+    },
+}
+_NAME_BATCH = 5000
+
+
 class AuditEventRepository(BaseRepository):
+    async def _named(self, events: list[AuditEventDTO]) -> list[AuditEventDTO]:
+        """The events with the current name of what each is about, one query per kind."""
+        ids: dict[str, set[uuid.UUID]] = {}
+        for e in events:
+            if e.object_id and e.object_type in _NAMES:
+                ids.setdefault(e.object_type, set()).add(e.object_id)
+        names: dict[tuple[str, uuid.UUID], str] = {}
+        for kind, wanted in ids.items():
+            query = _NAMES[kind]
+            key = query.selected_columns[0]
+            todo = [*wanted]
+            for start in range(0, len(todo), _NAME_BATCH):
+                batch = todo[start : start + _NAME_BATCH]
+                rows = await self._session.execute(query.where(key.in_(batch)))
+                names.update({(kind, object_id): name for object_id, name in rows.all()})
+        return [
+            replace(e, object_name=names.get((e.object_type or "", e.object_id)))
+            if e.object_id
+            else e
+            for e in events
+        ]
+
     async def lock_chain(self) -> None:
         """Serialise appends until the transaction ends: each event needs the hash before it."""
         await self._session.execute(
@@ -135,6 +189,25 @@ class AuditEventRepository(BaseRepository):
         conditions = []
         if filters.action:
             conditions.append(AuditEvent.action == filters.action)
+        if filters.search:
+            term = filters.search.strip()
+            conditions.append(
+                or_(
+                    *(
+                        column.icontains(term, autoescape=True)
+                        for column in (
+                            AuditEvent.actor_name,
+                            AuditEvent.action,
+                            AuditEvent.object_type,
+                            AuditEvent.source_ip,
+                        )
+                    )
+                )
+            )
+        if filters.outcome:
+            conditions.append(AuditEvent.outcome == filters.outcome)
+        if filters.hide_views:
+            conditions.append(AuditEvent.action.not_like("%.view"))
         if filters.actor_id:
             conditions.append(AuditEvent.actor_id == filters.actor_id)
         if filters.object_id:
@@ -164,4 +237,4 @@ class AuditEventRepository(BaseRepository):
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
-        return [_to_dto(r) for r in rows], total or 0
+        return await self._named([_to_dto(r) for r in rows]), total or 0

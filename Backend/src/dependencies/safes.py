@@ -23,12 +23,14 @@ from src.repositories.identity.user_repository import UserRepository
 from src.repositories.provider.app_repository import AppRepository
 from src.repositories.safes.approval_policy_repository import ApprovalPolicyRepository
 from src.repositories.safes.folder_repository import FolderRepository
+from src.repositories.safes.policy_inheritance_repository import PolicyInheritanceRepository
 from src.repositories.safes.safe_health_repository import SafeHealthRepository
 from src.repositories.safes.safe_member_repository import SafeMemberRepository
 from src.repositories.safes.safe_repository import SafeRepository
 from src.services.directory.group_membership_service import GroupMembershipService
 from src.services.safes.approval_policy_service import ApprovalPolicyService
 from src.services.safes.folder_service import FolderService
+from src.services.safes.policy_inheritance import PolicyInheritance
 from src.services.safes.safe_access_service import SafeAccessService
 from src.services.safes.safe_app_fetch_service import SafeAppFetchService
 from src.services.safes.safe_audit_service import SafeAuditService
@@ -46,6 +48,10 @@ def build_group_membership_service(session: AsyncSession) -> GroupMembershipServ
     )
 
 
+def build_policy_inheritance(session: AsyncSession) -> PolicyInheritance:
+    return PolicyInheritance(FolderRepository(session), PolicyInheritanceRepository(session))
+
+
 def build_safe_access_service(session: AsyncSession) -> SafeAccessService:
     return SafeAccessService(
         SafeMemberRepository(session),
@@ -61,6 +67,7 @@ def build_safe_service(session: AsyncSession) -> SafeService:
         UserRepository(session),
         build_safe_access_service(session),
         build_audit_service(session),
+        build_policy_inheritance(session),
         AppRepository(session),
     )
 
@@ -71,6 +78,7 @@ def build_approval_policy_service(session: AsyncSession) -> ApprovalPolicyServic
         SafeMemberRepository(session),
         build_safe_access_service(session),
         build_audit_service(session),
+        build_policy_inheritance(session),
     )
 
 
@@ -102,7 +110,10 @@ async def get_safe_health_service(session: SQLSessionDep) -> SafeHealthService:
 
 def build_safe_app_fetch_service(session: AsyncSession) -> SafeAppFetchService:
     return SafeAppFetchService(
-        SafeRepository(session), build_safe_access_service(session), build_audit_service(session)
+        SafeRepository(session),
+        build_safe_access_service(session),
+        build_audit_service(session),
+        build_policy_inheritance(session),
     )
 
 
@@ -120,6 +131,7 @@ def build_folder_service(session: AsyncSession) -> FolderService:
         SafeMemberRepository(session),
         build_safe_access_service(session),
         build_audit_service(session),
+        build_policy_inheritance(session),
     )
 
 

@@ -70,7 +70,7 @@ export const PageShell = ({
   );
 
   return (
-    <>
+    <div className="wx-page-enter min-w-0">
       {inHeader && headingSlot
         ? createPortal(<PageHeader title={title} description={description} actions={actions} />, headingSlot)
         : null}
@@ -80,7 +80,7 @@ export const PageShell = ({
       ) : (
         <Card className={`wx-surface min-w-0 ${className}`}>{body}</Card>
       )}
-    </>
+    </div>
   );
 };
 

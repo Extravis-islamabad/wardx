@@ -28,6 +28,7 @@ export function SafesTable({ query, pagination, canManage, onEdit, onMembers, on
         <Space size={4} wrap>
           <Typography.Text strong className="whitespace-nowrap">{s?.name}</Typography.Text>
           {s?.inherit_permissions && <StatusTag label="shares members" variant={StatusVariant.OUTLINE} />}
+          {s?.inherit_policy && <StatusTag label="shares policies" variant={StatusVariant.OUTLINE} />}
           {!s?.is_active && <StatusTag label="inactive" variant={StatusVariant.NEUTRAL} />}
         </Space>
       ),

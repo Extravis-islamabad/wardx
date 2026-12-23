@@ -7,19 +7,21 @@ import type { Folder } from '@/services/safes-services';
 import { notify } from '@/utils/notify';
 import { FolderSelect } from './FolderSelect';
 
-type MovableFolder = Pick<Folder, 'id' | 'name' | 'parent_id' | 'inherit_permissions'>;
+type MovableFolder = Pick<Folder, 'id' | 'name' | 'parent_id' | 'inherit_permissions' | 'inherit_policy'>;
 
-/** Moves a folder, or changes whether it takes its members from the folder above. */
+/** Moves a folder, or changes what it takes from the folder above: members, policies. */
 export function MoveFolderModal({ folder, onClose }: { folder: MovableFolder | null; onClose: () => void }) {
   const folders = useFolders();
   const { mutateAsync: move, isPending } = useMoveFolder();
   const [parentId, setParentId] = useState<string | null>(null);
   const [inherit, setInherit] = useState(false);
+  const [inheritPolicy, setInheritPolicy] = useState(false);
 
   useEffect(() => {
     if (folder) {
       setParentId(folder.parent_id);
       setInherit(folder.inherit_permissions);
+      setInheritPolicy(folder.inherit_policy);
     }
   }, [folder]);
 
@@ -29,11 +31,15 @@ export function MoveFolderModal({ folder, onClose }: { folder: MovableFolder | n
   );
   const allowed = useCallback((f: Folder) => !inside.has(f.id), [inside]);
   const inheriting = !!parentId && inherit;
+  const inheritingPolicy = !!parentId && inheritPolicy;
 
   const save = async () => {
     if (!folder) return;
     try {
-      await move({ id: folder.id, payload: { parent_id: parentId, inherit_permissions: inheriting } });
+      await move({
+        id: folder.id,
+        payload: { parent_id: parentId, inherit_permissions: inheriting, inherit_policy: inheritingPolicy },
+      });
       notify.success('Folder updated');
       onClose();
     } catch {
@@ -63,6 +69,26 @@ export function MoveFolderModal({ folder, onClose }: { folder: MovableFolder | n
         <FormField label="Share members with the folder above" htmlFor="move-inherit">
           <Switch id="move-inherit" checked={inheriting} disabled={!parentId} onChange={setInherit} />
         </FormField>
+        <FormField
+          label="Use the policies of the folder above"
+          htmlFor="move-inherit-policy"
+          hint="Approval, rotation and application access."
+        >
+          <Switch
+            id="move-inherit-policy"
+            checked={inheritingPolicy}
+            disabled={!parentId}
+            onChange={setInheritPolicy}
+          />
+        </FormField>
+        {inheritingPolicy && !folder?.inherit_policy && (
+          <Alert
+            className="mb-3!"
+            type="warning"
+            showIcon
+            title="This folder's own policies will be replaced, and so will those of the folders below that follow it."
+          />
+        )}
         {inheriting && !folder?.inherit_permissions && (
           <Alert
             className="mb-3!"

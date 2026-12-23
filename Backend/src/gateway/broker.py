@@ -25,7 +25,8 @@ from src.contracts.dto.sessions.command_rule_dto import RuleScopeDTO
 from src.core.config import Settings
 from src.core.context import Actor
 from src.core.db import session_factory
-from src.core.enums import CheckoutStatus, KeyPurpose, Protocol, Role, SafePermission
+from src.core.enums import CheckoutStatus, KeyPurpose, Protocol, SafePermission
+from src.core.permissions import ACCESS_USE
 from src.dependencies.access import build_access_request_service, build_checkout_service
 from src.dependencies.identity import build_auth_service, build_mfa_service
 from src.dependencies.inventory import build_account_service, build_target_service
@@ -98,9 +99,7 @@ class Broker:
                 source_ip=source_ip,
                 channel="ssh_gateway",
             )
-            return Actor(
-                id=user.id, username=user.username, role=Role(user.role), source_ip=source_ip
-            )
+            return Actor.of(user, source_ip)
 
     async def mfa_enabled(self, actor: Actor) -> bool:
         async with session_factory()() as session:
@@ -132,10 +131,12 @@ class Broker:
     ) -> Grant:
         async with session_factory()() as session:
             mfa = build_mfa_service(session)
-            if mfa.is_required(actor.role) and not await mfa.is_enabled(actor.id):
+            if mfa.is_required(actor) and not await mfa.is_enabled(actor.id):
                 raise GatewayDenied(
                     "Your role requires MFA. Set it up in the PAMX console, then reconnect."
                 )
+            if not actor.can(ACCESS_USE):
+                raise GatewayDenied("Your role does not allow using accounts")
             target = await build_target_service(session).find_by_name(target_name)
             if target is None or not target.is_active:
                 raise GatewayDenied(f"No active target named '{target_name}'")

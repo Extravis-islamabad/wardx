@@ -3,6 +3,7 @@ import { Button, Drawer, Grid } from 'antd';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import SuspenseBoundary from '@/components/SuspenseBoundary';
+import { LocationTrail } from './LocationTrail';
 import { Logo } from './Logo';
 import { PageHeadingSlotContext } from './PageHeadingSlot';
 import { Sidebar } from './Sidebar';
@@ -65,13 +66,16 @@ export function BaseLayout() {
           </header>
         )}
         <main className="mx-auto max-w-[1680px] px-4 pt-5 pb-8 md:px-8 md:pt-7">
-          <div className="mb-5 flex items-start gap-3">
+          <div className="flex items-start gap-3">
             {wide && hidden && (
               <Button aria-label="Show menu" icon={<MenuOutlined />} onClick={() => setHidden(false)} />
             )}
-            {/* The current page's heading and actions land here (PageShell portals them in). */}
-            <div ref={setHeadingSlot} className="min-w-0 flex-1" />
+            <div className="min-w-0 flex-1">
+              <LocationTrail />
+            </div>
           </div>
+          {/* The current page's heading and actions land here (PageShell portals them in). */}
+          <div ref={setHeadingSlot} className="mb-5 min-w-0" />
           <PageHeadingSlotContext.Provider value={headingSlot}>
             <SuspenseBoundary>
               <Outlet />

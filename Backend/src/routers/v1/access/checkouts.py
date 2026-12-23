@@ -33,7 +33,7 @@ from src.contracts.schemas.responses.common import (
 )
 from src.contracts.schemas.responses.dashboard.stats_responses import CheckoutStatsResponse
 from src.core.enums import CheckoutStatus
-from src.core.permissions import ACCESS_USE
+from src.core.permissions import ACCESS_REVOKE, ACCESS_USE, ACCESS_VIEW_ALL
 from src.dependencies.access import CheckoutServiceDep
 from src.dependencies.auth import ActorDep, require_permission
 from src.routers.v1.access.briefs import account_brief_response, user_brief_response
@@ -59,7 +59,7 @@ def _to_response(dto: CheckoutDTO) -> CheckoutResponse:
 @router.get(
     "",
     response_model=PaginatedAPIResponse[CheckoutResponse],
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, ACCESS_VIEW_ALL))],
     summary="List check-outs",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
 )
@@ -140,7 +140,7 @@ async def reveal(
 @router.post(
     "/{checkout_id}/checkin",
     response_model=APIResponse[CheckoutResponse],
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, ACCESS_REVOKE))],
     summary="Check in (holder) or revoke (admin) a check-out",
     responses={
         **UNAUTHORIZED_RESPONSE,
@@ -158,7 +158,7 @@ async def checkin(
 @router.get(
     "/stats",
     response_model=APIResponse[CheckoutStatsResponse],
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, ACCESS_VIEW_ALL))],
     summary="KPI counts over the check-outs you can see",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
 )

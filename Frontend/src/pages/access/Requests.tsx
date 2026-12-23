@@ -18,8 +18,11 @@ export default function Requests() {
   // Who decides is per safe and level, so every user has a queue (often empty); role
   // approvers start on it.
   const startOnQueue = canAccess({ permission: PERMISSIONS.REQUESTS_DECIDE });
+  const canUse = canAccess({ permission: PERMISSIONS.ACCESS_USE });
   const navigate = useNavigate();
-  const [scope, setScope] = useState<RequestScope>(startOnQueue ? RequestScope.QUEUE : RequestScope.MINE);
+  const [scope, setScope] = useState<RequestScope>(
+    startOnQueue ? RequestScope.QUEUE : canUse ? RequestScope.MINE : RequestScope.ALL,
+  );
   const [deciding, setDeciding] = useState<PendingDecision | null>(null);
   const [checkingOutId, setCheckingOutId] = useState<string | null>(null);
   const { page, page_size, setPage, paginationFor } = usePagination();
@@ -54,8 +57,12 @@ export default function Requests() {
   };
 
   const scopes = [
-    { value: RequestScope.QUEUE, label: 'Awaiting my decision' },
-    { value: RequestScope.MINE, label: 'My requests' },
+    ...(canUse
+      ? [
+          { value: RequestScope.QUEUE, label: 'Awaiting my decision' },
+          { value: RequestScope.MINE, label: 'My requests' },
+        ]
+      : []),
     { value: RequestScope.ALL, label: 'All I can see' },
   ];
 

@@ -1,25 +1,27 @@
 import { Select, Space, Switch, Tooltip, type TablePaginationConfig, type TableProps } from 'antd';
 import { Button, DataTable, StatusTag } from '@/components';
-import { AuthSource, type Role } from '@/constants/enums/auth';
+import { AuthSource } from '@/constants/enums/auth';
 import { DisabledReason } from '@/constants/enums/identity';
 import { PERMISSIONS } from '@/constants/enums/permissions';
 import { StatusVariant } from '@/constants/enums/status';
-import { ROLE_SHORT_OPTIONS } from '@/features/identity/constants';
+import { roleChoice, roleChoiceOptions } from '@/features/identity/roleChoice';
 import { tableStateProps } from '@/lib/tableStateProps';
 import type { User } from '@/services/auth-services';
 import { fmtTime, isFuture } from '@/utils/format';
-import type { useUsers } from '@/features/identity/hooks';
+import { useRoles, type useUsers } from '@/features/identity/hooks';
 
 interface UsersTableProps {
   query: ReturnType<typeof useUsers>;
   pagination: TablePaginationConfig;
-  onChangeRole: (user: User, role: Role) => void;
+  /** `choice` is a `roleChoice` value. */
+  onChangeRole: (user: User, choice: string) => void;
   onToggleActive: (user: User, isActive: boolean) => void;
   onResetMfa: (user: User) => void;
   /** Grant (true) or revoke (false) break-glass access. */
   onEmergency: (user: User, grant: boolean) => void;
   /** The signed-in user's id: nobody grants break-glass to themselves. */
   selfId?: string;
+  canGrantEmergency: boolean;
 }
 
 /** Why a user can't be granted break-glass, or null when they can. */
@@ -39,7 +41,10 @@ export function UsersTable({
   onResetMfa,
   onEmergency,
   selfId,
+  canGrantEmergency,
 }: UsersTableProps) {
+  const roles = useRoles();
+  const roleOptions = roleChoiceOptions(roles.data);
   const columns: TableProps<User>['columns'] = [
     {
       title: 'Username',
@@ -58,11 +63,11 @@ export function UsersTable({
       render: (_, u) => (
         <Select
           size="small"
-          className="w-32"
+          className="w-44"
           aria-label="Role"
-          value={u?.role}
-          options={ROLE_SHORT_OPTIONS}
-          onChange={(role) => onChangeRole(u, role)}
+          value={roles.data ? roleChoice(u) : (u.custom_role_name ?? u.role)}
+          options={roleOptions}
+          onChange={(choice) => onChangeRole(u, choice)}
         />
       ),
     },
@@ -102,11 +107,14 @@ export function UsersTable({
           return (
             <Space size={4}>
               <StatusTag label="holder" variant={StatusVariant.DANGER} />
-              <Button variant="admin" size="small" onClick={() => onEmergency(u, false)}>
-                Revoke
-              </Button>
+              {canGrantEmergency && (
+                <Button variant="admin" size="small" onClick={() => onEmergency(u, false)}>
+                  Revoke
+                </Button>
+              )}
             </Space>
           );
+        if (!canGrantEmergency) return '—';
         const blocker = emergencyBlocker(u, selfId);
         return (
           <Tooltip title={blocker ?? 'Reveal any account in an emergency (audited and alerted)'}>

@@ -3,7 +3,6 @@ import { Checkbox, Input } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, PageShell } from '@/components';
-import { FolderTrail } from '@/components/layout/FolderTrail';
 import { PERMISSIONS } from '@/constants/enums/permissions';
 import { Shelf, SHELF_LABEL, VaultParam } from '@/constants/enums/vault';
 import { useAuth } from '@/context/AuthContext';
@@ -75,9 +74,6 @@ export default function Accounts() {
       kpis={!shelf && !folderId ? <AccountKpis /> : undefined}
       actions={
         <>
-          <div className="mr-auto">
-            <FolderTrail folderId={folderId} />
-          </div>
           {folderId && (
             <Checkbox
               checked={deep}

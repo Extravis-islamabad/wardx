@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from src.core.enums import Role
+
+if TYPE_CHECKING:
+    from src.contracts.dto.identity.user_dto import UserDTO
 
 
 @dataclass(frozen=True)
@@ -14,17 +18,38 @@ class Actor:
     username: str
     role: Role
     source_ip: str | None = None
-    # Direct per-user grants (iam.user_permissions), on top of the role's bundle.
+    # Direct per-user grants (iam.user_permissions), on top of the role's permissions.
     grants: frozenset[str] = frozenset()
+    # A custom role's permissions, in place of the built-in role's bundle.
+    custom: frozenset[str] | None = None
+    role_requires_mfa: bool = False
+
+    @classmethod
+    def of(
+        cls, user: UserDTO, source_ip: str | None = None, grants: frozenset[str] = frozenset()
+    ) -> Actor:
+        return cls(
+            id=user.id,
+            username=user.username,
+            role=Role(user.role),
+            source_ip=source_ip,
+            grants=grants,
+            custom=user.role_permissions if user.custom_role_id else None,
+            role_requires_mfa=user.role_requires_mfa,
+        )
+
+    @property
+    def permissions(self) -> frozenset[str]:
+        """Everything the actor may do: their role's permissions plus their direct grants
+        (never a codename only application identities hold)."""
+        from src.core.permissions import APP_ONLY, role_permissions
+
+        held = self.custom if self.custom is not None else role_permissions(self.role)
+        return (held | self.grants) - APP_ONLY
 
     def can(self, codename: str) -> bool:
-        """Whether the actor holds a permission codename (see src/core/permissions.py):
-        through their role, or a direct grant."""
-        from src.core.permissions import APP_ONLY, role_has
-
-        if codename in APP_ONLY:
-            return False  # held only by application identities, never by a user
-        return role_has(self.role, codename) or codename in self.grants
+        """Whether the actor holds a permission codename (see src/core/permissions.py)."""
+        return codename in self.permissions
 
 
 # Background jobs act as the system: no user id, audited under this name.

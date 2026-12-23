@@ -25,6 +25,8 @@ class Safe(Base):
     parent_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     inherit_permissions: Mapped[bool] = mapped_column(Boolean, default=False)
     permission_source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    # Every policy below is a copy of the parent's (policy_inheritance.py).
+    inherit_policy: Mapped[bool] = mapped_column(Boolean, default=False)
     # Approval policy (section (b)); levels live in safe_approval_levels.
     approval_required: Mapped[bool] = mapped_column(Boolean, default=False)
     ticket_mode: Mapped[str] = mapped_column(String(10), default="off")

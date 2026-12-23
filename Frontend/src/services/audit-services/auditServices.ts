@@ -11,6 +11,8 @@ export interface AuditEvent {
   action: string;
   object_type: string | null;
   object_id: string | null;
+  /** What the object is called now; null when it is gone. */
+  object_name: string | null;
   outcome: string;
   source_ip: string | null;
   details: Record<string, unknown>;
@@ -24,11 +26,26 @@ export interface ChainVerification {
   reason: string | null;
 }
 
+/** ISO times; `until` is exclusive. */
+export interface AuditFilters {
+  search?: string;
+  outcome?: string;
+  hide_views?: true;
+  since?: string;
+  until?: string;
+}
+
 const BASE = 'audit';
 
 export const auditService = {
   async list(params: PageQuery): Promise<Paginated<AuditEvent>> {
     const { data } = await apiClient.get<Paginated<AuditEvent>>(`${BASE}/events`, { params });
+    return data;
+  },
+
+  /** The newest 50,000 matching events as CSV. The export is audited too. */
+  async export(filters: AuditFilters): Promise<Blob> {
+    const { data } = await apiClient.get<Blob>(`${BASE}/export`, { params: filters, responseType: 'blob' });
     return data;
   },
 

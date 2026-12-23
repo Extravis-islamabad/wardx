@@ -34,10 +34,11 @@ export function useSessionRecording(sessionId: string) {
   });
 }
 
-export function useGatewayInfo() {
+export function useGatewayInfo(enabled = true) {
   return useQuery({
     queryKey: sessionsKeys.gateway(),
     queryFn: async () => (await gatewayService.info()).data,
+    enabled,
   });
 }
 

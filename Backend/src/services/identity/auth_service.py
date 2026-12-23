@@ -12,6 +12,7 @@ Rules:
 from __future__ import annotations
 
 import uuid
+from dataclasses import replace
 from datetime import timedelta
 
 from src.contracts.dto.identity.token_dto import LoginResultDTO, TokenPairDTO
@@ -95,11 +96,11 @@ class AuthService:
         """Check a password with lockout and auditing; commits, returns the user or raises."""
         # The row lock makes the failure counter exact under parallel guessing.
         user = await self._users.find_by_username(username, lock=True)
-        actor = Actor(
-            id=user.id if user else None,
-            username=username[:150],
-            role=Role(user.role) if user else Role.USER,
-            source_ip=source_ip,
+        actor = replace(
+            Actor.of(user, source_ip)
+            if user
+            else Actor(id=None, username="", role=Role.USER, source_ip=source_ip),
+            username=username[:150],  # as typed
         )
         now = utcnow()
 
@@ -151,9 +152,7 @@ class AuthService:
                 user = await self._directory.upsert_user(user, found)
                 # Safe memberships by directory group read this cache.
                 await self._group_cache.store(user.id, (normalise_dn(g) for g in found.groups), now)
-                actor = Actor(
-                    id=user.id, username=user.username, role=Role(user.role), source_ip=source_ip
-                )
+                actor = Actor.of(user, source_ip)
                 password_ok = True
         elif user.auth_source == "ldap":
             # Directory switched off: directory users cannot sign in with anything.
@@ -205,7 +204,7 @@ class AuthService:
             return LoginResultDTO(mfa_required=True, mfa_token=token)
         return LoginResultDTO(
             tokens=self.issue_tokens(user),
-            mfa_enrollment_required=self._mfa.is_required(user.role),
+            mfa_enrollment_required=self._mfa.is_required(user),
         )
 
     async def complete_mfa(

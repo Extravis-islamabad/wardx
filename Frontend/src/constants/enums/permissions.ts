@@ -4,7 +4,10 @@
  * list (role bundle plus direct grants such as break-glass), and `canAccess` checks it.
  */
 export enum PERMISSIONS {
+  DASHBOARD_VIEW = 'dashboard.view',
   INVENTORY_VIEW = 'inventory.view',
+  /** Request, check out and connect. */
+  ACCESS_USE = 'access.use',
   TARGETS_MANAGE = 'inventory.manage',
   ACCOUNTS_MANAGE = 'inventory.manage',
   SAFES_MANAGE = 'safes.manage',
@@ -21,6 +24,8 @@ export enum PERMISSIONS {
   AUDIT_VIEW = 'audit.view',
   ALERTS_ACKNOWLEDGE = 'alerts.acknowledge',
   USERS_MANAGE = 'users.manage',
+  /** Define custom roles and grant break-glass (administrators). */
+  ROLES_MANAGE = 'roles.manage',
   DIRECTORY_MANAGE = 'directory.manage',
   /** Application identities for the credential provider (admin). */
   APPS_MANAGE = 'apps.manage',

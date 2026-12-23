@@ -33,6 +33,7 @@ def _to_dto(row: Safe, accounts: int = 0, members: int = 0) -> SafeDTO:
         parent_id=row.parent_id,
         inherit_permissions=row.inherit_permissions,
         permission_source_id=row.permission_source_id,
+        inherit_policy=row.inherit_policy,
     )
 
 
@@ -107,7 +108,11 @@ class SafeRepository(BaseRepository):
 
     async def get(self, safe_id: uuid.UUID, *, lock: bool = False) -> SafeDTO | None:
         accounts, members = _counts()
-        stmt = select(Safe, accounts, members).where(Safe.id == safe_id)
+        stmt = (
+            select(Safe, accounts, members)
+            .where(Safe.id == safe_id)
+            .execution_options(populate_existing=True)
+        )
         if lock:
             stmt = stmt.with_for_update(of=Safe)
         row = (await self._session.execute(stmt)).one_or_none()

@@ -1,8 +1,9 @@
 """Permission codenames and which role holds which.
 
 Routers gate on codenames (``require_permission("inventory.manage")``), never on
-roles, the same way MonetX does. Roles are fixed bundles of codenames for now;
-custom roles and per-safe grants plug in here later without touching routers.
+roles, the same way MonetX does. The four built-in roles are fixed bundles of
+codenames; custom roles (iam.roles, src/core/permission_catalog.py) are sets an
+administrator picks.
 """
 
 from __future__ import annotations
@@ -42,6 +43,8 @@ ACCESS_EMERGENCY = "access.emergency"
 PROFILE_SELF = "profile.self"
 # Create and manage application identities (the credential provider's clients).
 APPS_MANAGE = "apps.manage"
+# Define custom roles, manage people whatever they hold, and grant break-glass.
+ROLES_MANAGE = "roles.manage"
 # Fetch a credential through the provider API. Held only by application identities
 # (through a token from /provider/token), never by a user, role or grant.
 PROVIDER_FETCH = "provider.fetch"
@@ -72,6 +75,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             PROFILE_SELF,
             APPS_MANAGE,
             CLUSTER_VIEW,
+            ROLES_MANAGE,
         }
     ),
     Role.APPROVER: _EVERYONE | {ACCESS_APPROVE},
@@ -80,12 +84,11 @@ ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
 }
 
 
-def role_has(role: Role | str, codename: str) -> bool:
-    return codename in ROLE_PERMISSIONS.get(Role(role), frozenset())
-
-
 # Codenames only ever held through a direct user grant, never through a role.
 DIRECT_GRANT_ONLY = frozenset({ACCESS_EMERGENCY})
+# Never in a custom role: a role editor, or whoever maps directory groups to roles, can
+# reach every other permission.
+ADMIN_ONLY = frozenset({ROLES_MANAGE, DIRECTORY_MANAGE})
 # Codenames only application identities hold: no role or user grant ever includes them.
 APP_ONLY = frozenset({PROVIDER_FETCH})
 # Every codename that exists (routes may only gate on these).
@@ -94,6 +97,5 @@ ALL_PERMISSIONS: frozenset[str] = ROLE_PERMISSIONS[Role.ADMIN] | DIRECT_GRANT_ON
 USER_PERMISSIONS: frozenset[str] = ALL_PERMISSIONS - APP_ONLY
 
 
-def effective_permissions(role: Role | str, grants: frozenset[str] = frozenset()) -> frozenset[str]:
-    """The role's bundle plus the user's direct grants (never an app-only codename)."""
-    return ROLE_PERMISSIONS.get(Role(role), frozenset()) | (grants & USER_PERMISSIONS)
+def role_permissions(role: Role | str) -> frozenset[str]:
+    return ROLE_PERMISSIONS.get(Role(role), frozenset())

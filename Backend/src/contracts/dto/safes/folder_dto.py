@@ -16,10 +16,12 @@ class FolderDTO:
     permission_source_id: uuid.UUID
     is_active: bool
     account_count: int = 0
+    inherit_policy: bool = False
 
     def location_view(self) -> dict:
         return {
             "parent_id": str(self.parent_id) if self.parent_id else None,
             "inherit_permissions": self.inherit_permissions,
             "permission_source_id": str(self.permission_source_id),
+            "inherit_policy": self.inherit_policy,
         }

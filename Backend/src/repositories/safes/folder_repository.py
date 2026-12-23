@@ -27,6 +27,7 @@ def _to_dto(row: Safe, accounts: int = 0) -> FolderDTO:
         permission_source_id=row.permission_source_id,
         is_active=row.is_active,
         account_count=accounts,
+        inherit_policy=row.inherit_policy,
     )
 
 
@@ -106,6 +107,8 @@ class FolderRepository(BaseRepository):
                     parent_id=parent_id,
                     inherit_permissions=inherit_permissions,
                     permission_source_id=source_id,
+                    # The constraint holds a top-level folder to its own policies.
+                    **({} if parent_id else {"inherit_policy": False}),
                     updated_at=utcnow(),
                 )
             )

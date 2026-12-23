@@ -27,6 +27,7 @@ class SafeResponse(BaseModel):
     # The folder tree. Members apply from permission_source_id (itself unless it inherits).
     parent_id: uuid.UUID | None = None
     inherit_permissions: bool = False
+    inherit_policy: bool = False
     permission_source_id: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
@@ -38,6 +39,7 @@ class FolderResponse(BaseModel):
     # null at the top level, and when the caller cannot see the parent.
     parent_id: uuid.UUID | None
     inherit_permissions: bool
+    inherit_policy: bool
     is_active: bool
     # Accounts directly in this folder.
     account_count: int

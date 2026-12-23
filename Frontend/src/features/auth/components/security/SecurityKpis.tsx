@@ -30,7 +30,7 @@ export function SecurityKpis() {
           loading,
           tone: s?.enabled && codes <= LOW_RECOVERY_CODES ? KpiTone.WARNING : KpiTone.DEFAULT,
         },
-        { label: 'Role', value: user?.role },
+        { label: 'Role', value: user?.custom_role_name ?? user?.role },
         { label: 'Signs in with', value: user?.auth_source === AuthSource.LDAP ? 'Directory' : 'Local' },
         {
           label: 'Last sign-in',

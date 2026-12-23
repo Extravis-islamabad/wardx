@@ -23,7 +23,6 @@ from src.contracts.dto.identity.user_dto import UserDTO
 from src.core import totp
 from src.core.config import Settings
 from src.core.context import Actor
-from src.core.enums import Role
 from src.core.permissions import DIRECT_GRANT_ONLY
 from src.errors.exceptions import (
     AccountLockedError,
@@ -35,6 +34,7 @@ from src.models import utcnow
 from src.repositories.identity.mfa_repository import MfaRepository
 from src.repositories.identity.user_repository import UserRepository
 from src.services.audit.audit_service import AuditService
+from src.services.identity.role_guard import ensure_may_manage
 from src.services.identity.user_grant_service import UserGrantService
 from src.services.vault.vault_service import VaultService
 
@@ -58,20 +58,20 @@ class MfaService:
         self._settings = settings
         self._grants = grants
 
-    def is_required(self, role: str) -> bool:
-        return role in self._settings.mfa_required_roles
+    def is_required(self, who: UserDTO | Actor) -> bool:
+        return who.role_requires_mfa or who.role in self._settings.mfa_required_roles
 
     async def is_enabled(self, user_id: uuid.UUID) -> bool:
         row = await self._mfa.get(user_id)
         return bool(row and row.enabled)
 
-    async def status(self, user_id: uuid.UUID, role: str) -> MfaStatusDTO:
-        row = await self._mfa.get(user_id)
+    async def status(self, user: UserDTO) -> MfaStatusDTO:
+        row = await self._mfa.get(user.id)
         return MfaStatusDTO(
             enabled=bool(row and row.enabled),
             pending=bool(row and not row.enabled),
-            required=self.is_required(role),
-            recovery_codes_left=await self._mfa.unused_code_count(user_id),
+            required=self.is_required(user),
+            recovery_codes_left=await self._mfa.unused_code_count(user.id),
         )
 
     # ── Enrolment ──
@@ -137,7 +137,7 @@ class MfaService:
         user = await self._users.get(user_id, lock=True)
         if user is None or not user.is_active:
             raise UnauthorizedError("Session is no longer valid")
-        actor = Actor(id=user.id, username=user.username, role=Role(user.role), source_ip=source_ip)
+        actor = Actor.of(user, source_ip)
         now = utcnow()
         if user.locked_until and user.locked_until > now:
             raise AccountLockedError(
@@ -179,7 +179,7 @@ class MfaService:
 
     async def disable_self(self, actor: Actor, code: str) -> None:
         user = await self._users.get(actor.id, lock=True)
-        if self.is_required(user.role):
+        if self.is_required(user):
             raise ConflictError("Your role requires MFA; it cannot be turned off")
         if await self._grants.codenames(actor.id) & DIRECT_GRANT_ONLY:
             raise ConflictError(
@@ -197,6 +197,7 @@ class MfaService:
         user = await self._users.get(user_id, lock=True)
         if user is None:
             raise NotFoundError("User not found")
+        ensure_may_manage(actor, user, await self._grants.codenames(user_id))
         await self._remove(user_id)
         await self._users.update(user_id, {"token_version": user.token_version + 1})
         await self._audit.record(

@@ -8,8 +8,10 @@ from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from src.contracts.dto.identity.user_dto import UserDTO
+from src.core.activity import note_actor
+from src.core.client_ip import source_ip
+from src.core.config import get_settings
 from src.core.context import Actor
-from src.core.enums import Role
 from src.dependencies.identity import AuthServiceDep, MfaServiceDep, UserGrantServiceDep
 from src.errors.exceptions import ForbiddenError, MfaEnrollmentRequired, UnauthorizedError
 
@@ -17,7 +19,8 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 def client_ip(request: Request) -> str | None:
-    return request.client.host if request.client else None
+    """The person's address: the connection's, or the one a trusted proxy forwards."""
+    return source_ip(request, get_settings().trusted_proxies)
 
 
 # What a user whose role requires MFA may still reach before enrolling.
@@ -34,7 +37,7 @@ async def get_current_user(
         raise UnauthorizedError("Not authenticated")
     user = await auth.current_user(credentials.credentials)
     if (
-        mfa.is_required(user.role)
+        mfa.is_required(user)
         and not request.url.path.startswith(_MFA_ENROLMENT_PATHS)
         and not await mfa.is_enabled(user.id)
     ):
@@ -46,13 +49,9 @@ CurrentUserDep = Annotated[UserDTO, Depends(get_current_user)]
 
 
 async def get_actor(user: CurrentUserDep, request: Request, grants: UserGrantServiceDep) -> Actor:
-    return Actor(
-        id=user.id,
-        username=user.username,
-        role=Role(user.role),
-        source_ip=client_ip(request),
-        grants=await grants.codenames(user.id),
-    )
+    actor = Actor.of(user, client_ip(request), await grants.codenames(user.id))
+    note_actor(actor)
+    return actor
 
 
 ActorDep = Annotated[Actor, Depends(get_actor)]

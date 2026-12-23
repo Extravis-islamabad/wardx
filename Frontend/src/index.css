@@ -142,12 +142,98 @@ a.ant-typography:hover,
   color: var(--primary-hover);
 }
 
-/* The path beside a heading stays quiet. */
-.ant-app .ant-breadcrumb a:not([class*='ant-']) {
-  color: var(--muted-foreground);
+/* ── Where you are ────────────────────────────────────────────────────
+   Connected arrows above the page: the sidebar's purple, and amber for this screen. */
+.wx-trail {
+  --tip: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.ant-app .ant-breadcrumb a:not([class*='ant-']):hover {
-  color: var(--foreground);
+.wx-trail > li {
+  min-width: 0;
+  max-width: 100%;
+}
+.wx-trail > li + li {
+  margin-left: calc(4px - var(--tip));
+}
+.ant-app .wx-trail .wx-trail-step {
+  display: flex;
+  align-items: center;
+  max-width: 260px;
+  height: 34px;
+  padding: 0 calc(var(--tip) + 8px);
+  background: var(--nav-background);
+  color: var(--nav-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--tip)) 0,
+    100% 50%,
+    calc(100% - var(--tip)) 100%,
+    0 100%,
+    var(--tip) 50%
+  );
+  transition: background-color 0.15s ease;
+}
+.ant-app .wx-trail > li:first-child .wx-trail-step {
+  clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+}
+.ant-app .wx-trail a.wx-trail-step:hover {
+  background: var(--nav-selected-bg);
+  color: var(--nav-foreground);
+}
+/* The arrow shape clips an outer outline, so focus shows as an underline. */
+.ant-app .wx-trail a.wx-trail-step:focus-visible {
+  outline: none;
+  background: var(--nav-selected-bg);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ant-app .wx-trail .wx-trail-here {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+/* A sidebar area folding open and shut. Closed content leaves the tab order. */
+.wx-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.22s ease,
+    visibility 0.22s;
+}
+.wx-fold[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+.wx-fold > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.wx-page-enter {
+  animation: wx-page-enter 0.18s ease-out;
+}
+@keyframes wx-page-enter {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wx-fold,
+  .wx-trail-step {
+    transition: none;
+  }
+  .wx-page-enter {
+    animation: none;
+  }
 }
 
 /* Cards lift off the ground instead of wearing an outline. */

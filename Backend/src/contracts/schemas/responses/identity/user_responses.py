@@ -16,6 +16,8 @@ class UserResponse(BaseModel):
     email: str | None
     full_name: str | None
     role: Role
+    custom_role_id: uuid.UUID | None = None
+    custom_role_name: str | None = None
     is_active: bool
     locked_until: datetime | None
     last_login_at: datetime | None

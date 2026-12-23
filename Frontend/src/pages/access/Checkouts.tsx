@@ -16,7 +16,8 @@ export default function Checkouts() {
   const { user, canAccess } = useAuth();
   const canSeeAll = canAccess({ permission: PERMISSIONS.CHECKOUTS_VIEW_ALL });
   const canRevoke = canAccess({ permission: PERMISSIONS.CHECKOUTS_REVOKE });
-  const [scope, setScope] = useState<CheckoutScope>(CheckoutScope.MINE_ACTIVE);
+  const canUse = canAccess({ permission: PERMISSIONS.ACCESS_USE });
+  const [scope, setScope] = useState<CheckoutScope>(canUse ? CheckoutScope.MINE_ACTIVE : CheckoutScope.ALL_ACTIVE);
   const [revealing, setRevealing] = useState<Checkout | null>(null);
   const [checkingIn, setCheckingIn] = useState<Checkout | null>(null);
   const { page, page_size, setPage, paginationFor } = usePagination();
@@ -29,8 +30,12 @@ export default function Checkouts() {
   const { mutateAsync: checkin } = useCheckin();
 
   const scopes = [
-    { value: CheckoutScope.MINE_ACTIVE, label: 'My active' },
-    { value: CheckoutScope.MINE, label: 'My history' },
+    ...(canUse
+      ? [
+          { value: CheckoutScope.MINE_ACTIVE, label: 'My active' },
+          { value: CheckoutScope.MINE, label: 'My history' },
+        ]
+      : []),
     ...(canSeeAll
       ? [
           { value: CheckoutScope.ALL_ACTIVE, label: 'All active' },

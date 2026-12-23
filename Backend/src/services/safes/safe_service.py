@@ -39,6 +39,7 @@ from src.repositories.provider.app_repository import AppRepository
 from src.repositories.safes.safe_member_repository import SafeMemberRepository
 from src.repositories.safes.safe_repository import SafeRepository
 from src.services.audit.audit_service import AuditService
+from src.services.safes.policy_inheritance import PolicyInheritance
 from src.services.safes.safe_access_service import SafeAccessService
 
 
@@ -54,6 +55,7 @@ def _safe_view(s: SafeDTO) -> dict:
         "is_active": s.is_active,
         "parent_id": str(s.parent_id) if s.parent_id else None,
         "inherit_permissions": s.inherit_permissions,
+        "inherit_policy": s.inherit_policy,
     }
 
 
@@ -65,6 +67,7 @@ class SafeService:
         users: UserRepository,
         access: SafeAccessService,
         audit: AuditService,
+        policies: PolicyInheritance,
         apps: AppRepository | None = None,
     ) -> None:
         self._safes = safes
@@ -72,6 +75,7 @@ class SafeService:
         self._users = users
         self._access = access
         self._audit = audit
+        self._policies = policies
         self._apps = apps
 
     # ── Safes ──
@@ -104,6 +108,7 @@ class SafeService:
     async def create(self, actor: Actor, values: dict) -> SafeDTO:
         parent_id = values.pop("parent_id", None)
         inherit = values.pop("inherit_permissions", None)
+        inherit_policy = values.pop("inherit_policy", None)
         placement: dict = {}
         if parent_id is not None:
             # Locked: the parent's own place cannot change under the new folder.
@@ -113,9 +118,11 @@ class SafeService:
             placement = {"parent_id": parent_id, "inherit_permissions": inherit is not False}
             if placement["inherit_permissions"]:
                 placement["permission_source_id"] = parent.permission_source_id
-        elif inherit:
+        elif inherit or inherit_policy:
             raise ConflictError("A top-level folder has no parent to inherit from")
         safe_id = await self._safes.create({**values, **placement, "created_by": actor.id})
+        if parent_id is not None and inherit_policy is not False:
+            await self._policies.place(safe_id, parent_id, True)
         safe = await self._safes.get(safe_id)
         await self._audit.record(
             actor,

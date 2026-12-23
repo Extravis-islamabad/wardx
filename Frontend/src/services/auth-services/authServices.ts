@@ -15,7 +15,10 @@ export interface User {
   username: string;
   email: string | null;
   full_name: string | null;
+  /** The built-in role; 'user' when a custom role is set. */
   role: Role;
+  custom_role_id: string | null;
+  custom_role_name: string | null;
   is_active: boolean;
   locked_until: string | null;
   last_login_at: string | null;

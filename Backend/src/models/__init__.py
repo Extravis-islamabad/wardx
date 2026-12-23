@@ -7,6 +7,7 @@ from src.models.access.rotation_job import RotationJob
 from src.models.access.rotation_job_step import RotationJobStep
 from src.models.audit.audit_event import AuditEvent
 from src.models.base import TZ, Base, utcnow
+from src.models.identity.custom_role import CustomRole
 from src.models.identity.directory_config import DirectoryConfig
 from src.models.identity.user import User
 from src.models.identity.user_group_cache import UserGroupCache
@@ -41,6 +42,7 @@ __all__ = [
     "Base",
     "Checkout",
     "CommandRule",
+    "CustomRole",
     "DirectoryConfig",
     "GatewaySession",
     "MfaRecoveryCode",

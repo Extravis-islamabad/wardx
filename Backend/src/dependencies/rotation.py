@@ -122,12 +122,13 @@ def build_rotation_review_service(session: AsyncSession) -> RotationReviewServic
 
 
 def build_safe_rotation_policy_service(session: AsyncSession) -> SafeRotationPolicyService:
-    from src.dependencies.safes import build_safe_access_service
+    from src.dependencies.safes import build_policy_inheritance, build_safe_access_service
 
     return SafeRotationPolicyService(
         RotationAccountRepository(session),
         build_safe_access_service(session),
         build_audit_service(session),
+        build_policy_inheritance(session),
     )
 
 

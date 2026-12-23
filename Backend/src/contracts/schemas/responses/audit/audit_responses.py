@@ -18,6 +18,7 @@ class AuditEventResponse(BaseModel):
     action: str
     object_type: str | None
     object_id: uuid.UUID | None
+    object_name: str | None = None
     outcome: str
     source_ip: str | None
     details: dict[str, Any]

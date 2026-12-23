@@ -28,7 +28,7 @@ from src.contracts.schemas.responses.identity.auth_responses import (
     TokenPairResponse,
 )
 from src.contracts.schemas.responses.identity.user_responses import MeResponse
-from src.core.permissions import PROFILE_SELF, effective_permissions
+from src.core.permissions import PROFILE_SELF
 from src.dependencies.auth import ActorDep, CurrentUserDep, client_ip, require_permission
 from src.dependencies.identity import AuthServiceDep
 from src.routers.v1.identity.mappers import login_response, token_response, user_response
@@ -85,13 +85,12 @@ async def logout(service: AuthServiceDep, actor: ActorDep) -> APIResponse[None]:
     responses={**UNAUTHORIZED_RESPONSE},
 )
 async def me(user: CurrentUserDep, actor: ActorDep) -> APIResponse[MeResponse]:
-    perms = sorted(effective_permissions(actor.role, actor.grants))
     return ok(
         MeResponse(
             **{
                 **user_response(user).model_dump(),
                 "direct_permissions": sorted(actor.grants),
-                "permissions": perms,
+                "permissions": sorted(actor.permissions),
             }
         )
     )

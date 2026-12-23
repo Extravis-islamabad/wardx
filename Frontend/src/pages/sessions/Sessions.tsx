@@ -28,7 +28,8 @@ export default function Sessions() {
     mine: scope === SessionScope.MINE,
     search: search || undefined,
   });
-  const gateway = useGatewayInfo();
+  const canUse = canAccess({ permission: PERMISSIONS.ACCESS_USE });
+  const gateway = useGatewayInfo(canUse);
   const { mutateAsync: terminate } = useTerminateSession();
 
   return (
@@ -67,7 +68,7 @@ export default function Sessions() {
                     { value: SessionScope.ACTIVE, label: 'Live' },
                   ]
                 : []),
-              { value: SessionScope.MINE, label: 'Mine' },
+              ...(canUse ? [{ value: SessionScope.MINE, label: 'Mine' }] : []),
             ]}
           />
         </>

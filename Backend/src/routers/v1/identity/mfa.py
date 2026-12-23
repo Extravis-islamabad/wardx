@@ -59,7 +59,7 @@ async def mfa_verify(
 async def mfa_status(
     user: CurrentUserDep, service: MfaServiceDep
 ) -> APIResponse[MfaStatusResponse]:
-    s = await service.status(user.id, user.role)
+    s = await service.status(user)
     return ok(
         MfaStatusResponse(
             enabled=s.enabled,

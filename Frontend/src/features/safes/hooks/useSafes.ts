@@ -11,6 +11,7 @@ import { inventoryKeys } from '@/features/inventory/hooks/inventoryKeys';
 import type { SafePermission } from '@/constants/enums/safes';
 import type { PageQuery } from '@/types/api';
 import { dashboardKeys } from '@/features/dashboard/hooks/dashboardKeys';
+import { rotationKeys } from '@/features/rotation/hooks/rotationKeys';
 import { safesKeys } from './safesKeys';
 
 export function useSafes(params: PageQuery, options: { enabled?: boolean } = {}) {
@@ -50,6 +51,8 @@ function useInvalidateSafes() {
   const qc = useQueryClient();
   return () => {
     void qc.invalidateQueries({ queryKey: safesKeys.all });
+    // A folder placed under another can take its rotation policy.
+    void qc.invalidateQueries({ queryKey: rotationKeys.all });
     void qc.invalidateQueries({ queryKey: dashboardKeys.all });
   };
 }
@@ -122,7 +125,8 @@ export function useSaveSafePolicy(safeId: string) {
   return useMutation({
     mutationFn: (payload: ApprovalPolicy) => safesService.savePolicy(safeId, payload),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: safesKeys.policy(safeId) });
+      // Folders below may follow this one's policies.
+      void qc.invalidateQueries({ queryKey: safesKeys.all });
       // Accounts show their safe's approval need.
       void qc.invalidateQueries({ queryKey: inventoryKeys.accountsAll() });
     },

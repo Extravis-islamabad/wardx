@@ -36,7 +36,7 @@ from src.contracts.schemas.responses.common import (
 )
 from src.contracts.schemas.responses.dashboard.stats_responses import RequestStatsResponse
 from src.core.enums import RequestStatus
-from src.core.permissions import ACCESS_USE
+from src.core.permissions import ACCESS_USE, ACCESS_VIEW_ALL
 from src.dependencies.access import AccessRequestServiceDep
 from src.dependencies.auth import ActorDep, require_permission
 from src.routers.v1.access.request_mappers import request_response
@@ -47,7 +47,7 @@ router = APIRouter(prefix="/requests", tags=["access"])
 @router.get(
     "",
     response_model=PaginatedAPIResponse[AccessRequestResponse],
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, ACCESS_VIEW_ALL))],
     summary="List access requests",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
 )
@@ -148,7 +148,7 @@ async def cancel_request(
 @router.get(
     "/stats",
     response_model=APIResponse[RequestStatsResponse],
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, ACCESS_VIEW_ALL))],
     summary="KPI counts over the requests you can see, and your approval queue",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
 )

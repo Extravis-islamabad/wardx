@@ -1,2 +1,2 @@
 export { auditKeys } from './auditKeys';
-export { useAuditEvents, useVerifyAuditChain } from './useAudit';
+export { useAuditEvents, useVerifyAuditChain, useExportAudit } from './useAudit';

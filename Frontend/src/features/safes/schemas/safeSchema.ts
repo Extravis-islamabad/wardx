@@ -8,6 +8,7 @@ export const safeFormSchema = z.object({
   is_active: z.boolean(),
   parent_id: z.string().nullable(),
   inherit_permissions: z.boolean(),
+  inherit_policy: z.boolean(),
 });
 
 export type SafeFormValues = z.infer<typeof safeFormSchema>;
@@ -21,6 +22,7 @@ export const safeFormValuesFrom = (
   is_active: safe?.is_active ?? true,
   parent_id: safe ? safe.parent_id : (parentId ?? null),
   inherit_permissions: safe?.inherit_permissions ?? true,
+  inherit_policy: safe?.inherit_policy ?? true,
 });
 
 /** The console adds users, directory groups and applications; roles exist only for migrated members. */

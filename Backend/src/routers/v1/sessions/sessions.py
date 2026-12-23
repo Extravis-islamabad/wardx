@@ -33,7 +33,7 @@ from src.contracts.schemas.responses.sessions.session_responses import (
     SessionCommandResponse,
     SessionResponse,
 )
-from src.core.permissions import ACCESS_USE, SESSIONS_TERMINATE
+from src.core.permissions import ACCESS_USE, SESSIONS_TERMINATE, SESSIONS_VIEW_ALL
 from src.dependencies.auth import ActorDep, require_permission
 from src.dependencies.sessions import SessionServiceDep
 
@@ -85,7 +85,7 @@ def _command_response(dto: SessionCommandDTO) -> SessionCommandResponse:
 @router.get(
     "",
     response_model=PaginatedAPIResponse[SessionResponse],
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, SESSIONS_VIEW_ALL))],
     summary="List gateway sessions",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
 )
@@ -116,7 +116,7 @@ async def list_sessions(
 @router.get(
     "/stats",
     response_model=APIResponse[SessionStatsResponse],
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, SESSIONS_VIEW_ALL))],
     summary="KPI counts over the sessions you can see",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
 )
@@ -129,7 +129,7 @@ async def session_stats(
 @router.get(
     "/{session_id}",
     response_model=APIResponse[SessionResponse],
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, SESSIONS_VIEW_ALL))],
     summary="Get a gateway session",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE, **NOT_FOUND_RESPONSE},
 )
@@ -142,7 +142,7 @@ async def get_session(
 @router.get(
     "/{session_id}/commands",
     response_model=APIResponse[list[SessionCommandResponse]],
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, SESSIONS_VIEW_ALL))],
     summary="List the commands typed in a session",
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE, **NOT_FOUND_RESPONSE},
 )
@@ -155,7 +155,7 @@ async def session_commands(
 
 @router.get(
     "/{session_id}/recording",
-    dependencies=[Depends(require_permission(ACCESS_USE))],
+    dependencies=[Depends(require_permission(ACCESS_USE, SESSIONS_VIEW_ALL))],
     summary="Download a session recording (asciicast)",
     responses={
         **UNAUTHORIZED_RESPONSE,

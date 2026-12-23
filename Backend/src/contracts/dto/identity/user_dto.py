@@ -26,6 +26,11 @@ class UserDTO:
     directory_synced_at: datetime | None
     disabled_reason: str | None
     created_at: datetime
+    # What the role allows: a custom role's set, or the built-in bundle.
+    role_permissions: frozenset[str]
+    custom_role_id: uuid.UUID | None = None
+    custom_role_name: str | None = None
+    role_requires_mfa: bool = False
 
 
 @dataclass(frozen=True)

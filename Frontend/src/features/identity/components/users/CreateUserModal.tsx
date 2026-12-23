@@ -3,13 +3,14 @@ import { Input, Modal, Select } from 'antd';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
-import { ROLE_OPTIONS } from '@/features/identity/constants';
-import { useCreateUser } from '@/features/identity/hooks';
+import { useCreateUser, useRoles } from '@/features/identity/hooks';
+import { roleChoiceOptions, rolePayload } from '@/features/identity/roleChoice';
 import { userFormDefaults, userFormSchema, type UserFormValues } from '@/features/identity/schemas/userSchema';
 import { notify } from '@/utils/notify';
 
 export function CreateUserModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { mutateAsync: createUser, isPending } = useCreateUser();
+  const roles = useRoles();
   const {
     control,
     handleSubmit,
@@ -24,9 +25,9 @@ export function CreateUserModal({ open, onClose }: { open: boolean; onClose: () 
     if (open) reset(userFormDefaults);
   }, [open, reset]);
 
-  const onSubmit = async (values: UserFormValues) => {
+  const onSubmit = async ({ role, ...values }: UserFormValues) => {
     try {
-      await createUser({ ...values, email: values.email || undefined });
+      await createUser({ ...values, ...rolePayload(role), email: values.email || undefined });
       notify.success('User created');
       onClose();
     } catch {
@@ -68,7 +69,7 @@ export function CreateUserModal({ open, onClose }: { open: boolean; onClose: () 
           <Controller
             control={control}
             name="role"
-            render={({ field }) => <Select {...field} id="user-role" className="w-full" options={ROLE_OPTIONS} />}
+            render={({ field }) => <Select {...field} id="user-role" className="w-full" loading={roles.isLoading} options={roleChoiceOptions(roles.data)} />}
           />
         </FormField>
         <FormField label="Initial password" htmlFor="user-password" required error={errors.password?.message}>

@@ -35,7 +35,7 @@ async def test_round_trip(size):
     data = os.urandom(size)
     blob = await _enc(data)
     assert await _dec(blob) == data
-    if size:
+    if size > 1:  # one byte turns up in the ciphertext by chance
         assert data[:64] not in blob
 
 

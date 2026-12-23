@@ -12,6 +12,7 @@ from typing import Any
 
 from src.contracts.dto.audit.audit_event_dto import AuditEventDTO, AuditFilterDTO
 from src.contracts.dto.dashboard.stats_dto import AuditStatsDTO
+from src.core.activity import note_event
 from src.core.context import Actor
 from src.core.enums import KeyPurpose
 from src.models import AuditEvent, utcnow
@@ -26,6 +27,7 @@ from src.services.audit.audit_chain import (
 from src.services.keys.tenant_key_service import TenantKeyService
 
 _VERIFY_BATCH = 2000
+EXPORT_LIMIT = 50_000
 
 
 class AuditService:
@@ -49,6 +51,7 @@ class AuditService:
         safe_id: uuid.UUID | None = None,
     ) -> AuditEventDTO:
         details = details or {}
+        note_event(outcome)
         if safe_id is None:
             safe_id = await self._resolve_safe(object_type, object_id, details)
         key_version, key = await self._tenant_keys.active(KeyPurpose.AUDIT)
@@ -88,6 +91,11 @@ class AuditService:
                 safe_id=safe_id,
             )
         )
+
+    async def record_alone(self, actor: Actor, action: str, **event: Any) -> None:
+        """Record an event that belongs to no other change, and commit it."""
+        await self.record(actor, action, **event)
+        await self._repo.commit()
 
     async def _resolve_safe(
         self, object_type: str | None, object_id: uuid.UUID | None, details: dict[str, Any]
@@ -141,6 +149,14 @@ class AuditService:
 
     async def stats(self) -> AuditStatsDTO:
         return await self._repo.stats(utcnow())
+
+    async def export(self, actor: Actor, filters: AuditFilterDTO) -> list[AuditEventDTO]:
+        """The newest events matching the filters, up to EXPORT_LIMIT. Audited itself."""
+        rows, total = await self._repo.list(filters, page=1, page_size=EXPORT_LIMIT)
+        await self.record_alone(
+            actor, "audit.export", details={"events": len(rows), "matching": total}
+        )
+        return rows
 
     async def list_events(
         self, filters: AuditFilterDTO, *, page: int, page_size: int

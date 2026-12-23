@@ -19,16 +19,22 @@ from src.core.permissions import SAFES_MANAGE
 from src.errors.exceptions import NotFoundError
 from src.repositories.safes.safe_repository import SafeRepository
 from src.services.audit.audit_service import AuditService
+from src.services.safes.policy_inheritance import PolicyInheritance
 from src.services.safes.safe_access_service import SafeAccessService
 
 
 class SafeAppFetchService:
     def __init__(
-        self, safes: SafeRepository, access: SafeAccessService, audit: AuditService
+        self,
+        safes: SafeRepository,
+        access: SafeAccessService,
+        audit: AuditService,
+        inheritance: PolicyInheritance,
     ) -> None:
         self._safes = safes
         self._access = access
         self._audit = audit
+        self._inheritance = inheritance
 
     async def get(self, actor: Actor, safe_id: uuid.UUID) -> SafeDTO:
         if not actor.can(SAFES_MANAGE):
@@ -41,10 +47,12 @@ class SafeAppFetchService:
     async def save(self, actor: Actor, safe_id: uuid.UUID, values: dict[str, Any]) -> SafeDTO:
         if not actor.can(SAFES_MANAGE):
             await self._access.require(actor, safe_id, SafePermission.MANAGE_MEMBERS, what="Safe")
+        await self._inheritance.begin_change(safe_id)
         before = await self._safes.get(safe_id, lock=True)
         if before is None:
             raise NotFoundError("Safe not found")
         await self._safes.update(safe_id, values)
+        applied_to = await self._inheritance.pass_down(safe_id)
         after = await self._safes.get(safe_id)
         await self._audit.record(
             actor,
@@ -52,7 +60,11 @@ class SafeAppFetchService:
             object_type="safe",
             object_id=safe_id,
             safe_id=safe_id,
-            details={"before": before.app_fetch_view(), "after": after.app_fetch_view()},
+            details={
+                "before": before.app_fetch_view(),
+                "after": after.app_fetch_view(),
+                "applied_to": applied_to,
+            },
         )
         await self._safes.commit()
         return after

@@ -2,14 +2,7 @@ import { Role } from '@/constants/enums/auth';
 import { StatusVariant } from '@/constants/enums/status';
 import { SyncStatus } from '@/constants/enums/identity';
 
-export const ROLE_OPTIONS = [
-  { value: Role.USER, label: 'User — checks out credentials' },
-  { value: Role.APPROVER, label: 'Approver — decides requests' },
-  { value: Role.AUDITOR, label: 'Auditor — reads the audit trail' },
-  { value: Role.ADMIN, label: 'Administrator' },
-];
-
-/** Bare role names, for compact pickers (table cells, group mappings). */
+/** Built-in roles a directory group can map to. */
 export const ROLE_SHORT_OPTIONS = [Role.ADMIN, Role.APPROVER, Role.AUDITOR, Role.USER].map((r) => ({ value: r, label: r }));
 
 export enum DirectoryPreset {

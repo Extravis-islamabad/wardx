@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from src.core.enums import Role
@@ -31,6 +33,8 @@ class UserCreate(BaseModel):
     email: EmailStr | None = None
     full_name: str | None = Field(None, max_length=255)
     role: Role = Role.USER
+    # In place of a built-in role.
+    custom_role_id: uuid.UUID | None = None
 
     _strength = field_validator("password")(check_password_strength)
 
@@ -39,6 +43,7 @@ class UserUpdate(BaseModel):
     email: EmailStr | None = None
     full_name: str | None = Field(None, max_length=255)
     role: Role | None = None
+    custom_role_id: uuid.UUID | None = None
     is_active: bool | None = None
 
 

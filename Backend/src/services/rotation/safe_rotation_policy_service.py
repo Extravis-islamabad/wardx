@@ -11,6 +11,7 @@ from src.core.permissions import SAFES_MANAGE
 from src.errors.exceptions import AppError, NotFoundError
 from src.repositories.rotation.rotation_account_repository import RotationAccountRepository
 from src.services.audit.audit_service import AuditService
+from src.services.safes.policy_inheritance import PolicyInheritance
 from src.services.safes.safe_access_service import SafeAccessService
 
 
@@ -38,10 +39,12 @@ class SafeRotationPolicyService:
         accounts: RotationAccountRepository,
         access: SafeAccessService,
         audit: AuditService,
+        inheritance: PolicyInheritance,
     ) -> None:
         self._accounts = accounts
         self._access = access
         self._audit = audit
+        self._inheritance = inheritance
 
     async def get(self, actor: Actor, safe_id: uuid.UUID) -> SafeRotationPolicyDTO:
         if not actor.can(SAFES_MANAGE):
@@ -54,11 +57,13 @@ class SafeRotationPolicyService:
     async def save(
         self, actor: Actor, safe_id: uuid.UUID, values: dict[str, Any]
     ) -> SafeRotationPolicyDTO:
+        await self._inheritance.begin_change(safe_id)
         before = await self._accounts.safe_policy(safe_id)
         if before is None:
             raise NotFoundError("Safe not found")
         values = {**values, "maintenance_window": check_window(values.get("maintenance_window"))}
         await self._accounts.save_safe_policy(safe_id, values)
+        applied_to = await self._inheritance.pass_down(safe_id)
         after = await self._accounts.safe_policy(safe_id)
         await self._audit.record(
             actor,
@@ -66,7 +71,11 @@ class SafeRotationPolicyService:
             object_type="safe",
             object_id=safe_id,
             safe_id=safe_id,
-            details={"before": before.audit_view(), "after": after.audit_view()},
+            details={
+                "before": before.audit_view(),
+                "after": after.audit_view(),
+                "applied_to": applied_to,
+            },
         )
         await self._accounts.commit()
         return after

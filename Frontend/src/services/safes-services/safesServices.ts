@@ -29,6 +29,8 @@ export interface Safe {
   parent_id: string | null;
   /** Its members are the parent folder's, not its own. */
   inherit_permissions: boolean;
+  /** Its approval, rotation and application-access policies are the parent folder's. */
+  inherit_policy: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -36,12 +38,13 @@ export interface Safe {
 /** A folder in the tree (GET /safes/tree): just enough to draw and pick from it. */
 export type Folder = Pick<
   Safe,
-  'id' | 'name' | 'parent_id' | 'inherit_permissions' | 'is_active' | 'account_count' | 'my_permissions'
+  'id' | 'name' | 'parent_id' | 'inherit_permissions' | 'inherit_policy' | 'is_active' | 'account_count' | 'my_permissions'
 >;
 
 export interface FolderLocation {
   parent_id: string | null;
   inherit_permissions: boolean;
+  inherit_policy: boolean;
 }
 
 export interface SafeInput {
@@ -49,6 +52,7 @@ export interface SafeInput {
   /** On create only; moving is `move`. */
   parent_id?: string | null;
   inherit_permissions?: boolean;
+  inherit_policy?: boolean;
   description?: string | null;
   is_active?: boolean;
 }

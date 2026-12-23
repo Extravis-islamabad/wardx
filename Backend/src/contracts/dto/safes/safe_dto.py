@@ -25,6 +25,7 @@ class SafeDTO:
     parent_id: uuid.UUID | None = None
     inherit_permissions: bool = False
     permission_source_id: uuid.UUID | None = None
+    inherit_policy: bool = False
 
     def app_fetch_view(self) -> dict:
         return {

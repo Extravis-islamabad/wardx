@@ -24,6 +24,7 @@ from src.repositories.safes.approval_policy_repository import ApprovalPolicyRepo
 from src.repositories.safes.safe_member_repository import SafeMemberRepository
 from src.services.access.ticket_validator import check_pattern
 from src.services.audit.audit_service import AuditService
+from src.services.safes.policy_inheritance import PolicyInheritance
 from src.services.safes.safe_access_service import SafeAccessService
 
 MAX_LEVELS = 5
@@ -41,11 +42,13 @@ class ApprovalPolicyService:
         members: SafeMemberRepository,
         access: SafeAccessService,
         audit: AuditService,
+        inheritance: PolicyInheritance,
     ) -> None:
         self._policies = policies
         self._members = members
         self._access = access
         self._audit = audit
+        self._inheritance = inheritance
 
     async def policy(self, safe_id: uuid.UUID) -> ApprovalPolicyDTO:
         found = await self._policies.get(safe_id)
@@ -99,6 +102,7 @@ class ApprovalPolicyService:
     async def save(
         self, actor: Actor, safe_id: uuid.UUID, values: dict, levels: list[dict]
     ) -> ApprovalPolicyDTO:
+        await self._inheritance.begin_change(safe_id)
         before = await self.policy(safe_id)
         if values["approval_required"] and not levels:
             raise InvalidPolicy("A safe that requires approval needs at least one level")
@@ -117,6 +121,7 @@ class ApprovalPolicyService:
             "ticket_pattern": pattern,
         }
         await self._policies.save(safe_id, stored, checked)
+        applied_to = await self._inheritance.pass_down(safe_id)
         after = await self.policy(safe_id)
         await self._audit.record(
             actor,
@@ -124,7 +129,11 @@ class ApprovalPolicyService:
             object_type="safe",
             object_id=safe_id,
             safe_id=safe_id,
-            details={"before": before.audit_view(), "after": after.audit_view()},
+            details={
+                "before": before.audit_view(),
+                "after": after.audit_view(),
+                "applied_to": applied_to,
+            },
         )
         await self._policies.commit()
         return after

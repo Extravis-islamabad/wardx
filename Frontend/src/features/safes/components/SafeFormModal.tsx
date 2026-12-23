@@ -34,12 +34,19 @@ export function SafeFormModal({ open, safe, parentId, onClose }: SafeFormModalPr
 
   const onSubmit = async (values: SafeFormValues) => {
     try {
-      const { parent_id, inherit_permissions, ...rest } = values;
+      const { parent_id, inherit_permissions, inherit_policy, ...rest } = values;
       const payload = { ...rest, description: values.description || null };
       // Editing never moves a folder; that has its own dialog and checks.
       await saveSafe({
         id: safe?.id,
-        payload: safe ? payload : { ...payload, parent_id, inherit_permissions: !!parent_id && inherit_permissions },
+        payload: safe
+          ? payload
+          : {
+              ...payload,
+              parent_id,
+              inherit_permissions: !!parent_id && inherit_permissions,
+              inherit_policy: !!parent_id && inherit_policy,
+            },
       });
       notify.success(safe ? 'Folder updated' : 'Folder created');
       onClose();
@@ -84,17 +91,28 @@ export function SafeFormModal({ open, safe, parentId, onClose }: SafeFormModalPr
               />
             </FormField>
             {inside && (
-              <FormField
-                label="Share members with the folder above"
-                htmlFor="safe-inherit"
-                hint="Members only: approval and rotation policies are set on each folder."
-              >
-                <Controller
-                  control={control}
-                  name="inherit_permissions"
-                  render={({ field }) => <Switch id="safe-inherit" checked={field.value} onChange={field.onChange} />}
-                />
-              </FormField>
+              <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
+                <FormField label="Share members with the folder above" htmlFor="safe-inherit">
+                  <Controller
+                    control={control}
+                    name="inherit_permissions"
+                    render={({ field }) => <Switch id="safe-inherit" checked={field.value} onChange={field.onChange} />}
+                  />
+                </FormField>
+                <FormField
+                  label="Use the policies of the folder above"
+                  htmlFor="safe-inherit-policy"
+                  hint="Approval, rotation and application access."
+                >
+                  <Controller
+                    control={control}
+                    name="inherit_policy"
+                    render={({ field }) => (
+                      <Switch id="safe-inherit-policy" checked={field.value} onChange={field.onChange} />
+                    )}
+                  />
+                </FormField>
+              </div>
             )}
           </>
         )}

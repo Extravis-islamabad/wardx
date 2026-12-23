@@ -19,6 +19,8 @@ def user_response(dto: UserDTO) -> UserResponse:
         email=dto.email,
         full_name=dto.full_name,
         role=Role(dto.role),
+        custom_role_id=dto.custom_role_id,
+        custom_role_name=dto.custom_role_name,
         is_active=dto.is_active,
         locked_until=dto.locked_until,
         last_login_at=dto.last_login_at,

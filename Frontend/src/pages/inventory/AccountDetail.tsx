@@ -2,7 +2,6 @@ import { Descriptions, Skeleton } from 'antd';
 import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ErrorState, PageShell, SectionCard } from '@/components';
-import { FolderTrail } from '@/components/layout/FolderTrail';
 import { platformLabel, SECRET_TYPES } from '@/constants/enums/inventory';
 import { ROUTES } from '@/constants/enums/routes';
 import { AccountActions } from '@/features/inventory/components/accounts/AccountActions';
@@ -55,10 +54,7 @@ export default function AccountDetail() {
       description={account.description ?? undefined}
       actions={
         <>
-          <div className="mr-auto flex items-center gap-1">
-            <StarButton account={account} />
-            <FolderTrail folderId={account.safe.id} leaf={account.username} />
-          </div>
+          <StarButton account={account} />
           <AccountActions account={account} permissions={permissions} {...actions} />
         </>
       }

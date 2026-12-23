@@ -18,18 +18,29 @@ from src.dependencies.directory import build_directory_service
 from src.dependencies.vault import build_vault_service
 from src.repositories.identity.group_cache_repository import GroupCacheRepository
 from src.repositories.identity.mfa_repository import MfaRepository
+from src.repositories.identity.role_repository import RoleRepository
 from src.repositories.identity.user_permission_repository import UserPermissionRepository
 from src.repositories.identity.user_repository import UserRepository
 from src.repositories.security.alert_repository import AlertRepository
 from src.services.identity.auth_service import AuthService
 from src.services.identity.mfa_service import MfaService
+from src.services.identity.role_service import RoleService
 from src.services.identity.user_grant_service import UserGrantService
 from src.services.identity.user_service import UserService
 from src.services.security.alert_service import AlertService
 
 
 def build_user_service(session: AsyncSession) -> UserService:
-    return UserService(UserRepository(session), build_audit_service(session))
+    return UserService(
+        UserRepository(session),
+        build_audit_service(session),
+        RoleRepository(session),
+        UserPermissionRepository(session),
+    )
+
+
+def build_role_service(session: AsyncSession) -> RoleService:
+    return RoleService(RoleRepository(session), build_audit_service(session))
 
 
 def build_alert_service(session: AsyncSession) -> AlertService:
@@ -72,6 +83,10 @@ async def get_user_service(session: SQLSessionDep) -> UserService:
     return build_user_service(session)
 
 
+async def get_role_service(session: SQLSessionDep) -> RoleService:
+    return build_role_service(session)
+
+
 async def get_mfa_service(session: SQLSessionDep) -> MfaService:
     return build_mfa_service(session)
 
@@ -88,6 +103,7 @@ async def get_auth_service(session: SQLSessionDep) -> AuthService:
     return build_auth_service(session)
 
 
+RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 MfaServiceDep = Annotated[MfaService, Depends(get_mfa_service)]
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]

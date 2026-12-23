@@ -8,10 +8,11 @@ export interface UserCreatePayload {
   password: string;
   email?: string;
   full_name?: string;
-  role: string;
+  role?: string;
+  custom_role_id?: string;
 }
 
-export type UserUpdatePayload = Partial<Pick<User, 'role' | 'is_active' | 'email' | 'full_name'>>;
+export type UserUpdatePayload = Partial<Pick<User, 'role' | 'custom_role_id' | 'is_active' | 'email' | 'full_name'>>;
 
 const BASE = 'users';
 

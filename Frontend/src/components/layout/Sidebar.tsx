@@ -1,4 +1,5 @@
 import {
+  DownOutlined,
   LockOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
@@ -6,7 +7,7 @@ import {
   SunOutlined,
 } from '@ant-design/icons';
 import { Button, Dropdown, Tooltip } from 'antd';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/constants/enums/routes';
 import { ThemeMode } from '@/constants/enums/theme';
@@ -31,7 +32,10 @@ const initials = (name: string): string =>
     .map((w) => w.charAt(0).toUpperCase())
     .join('');
 
-/** Logo, who is signed in, then the areas; the open area lists its pages (or the vault's folders). */
+/**
+ * Logo, who is signed in, then the areas. Clicking an area with several pages opens it, and
+ * clicking it again folds it; one area is open at a time.
+ */
 export function Sidebar({ onHide }: { onHide?: () => void }) {
   const { user, logout, canAccess } = useAuth();
   const { mode, toggle } = useTheme();
@@ -40,6 +44,17 @@ export function Sidebar({ onHide }: { onHide?: () => void }) {
   const sections = useMemo(() => getAccessibleSections(canAccess), [canAccess]);
   const { section, item } = locate(sections, pathname);
   const name = user?.full_name || user?.username || '';
+
+  const here = section?.key ?? null;
+  const [openKey, setOpenKey] = useState<string | null>(here);
+  // An area's content is built the first time it opens, then kept so it folds smoothly.
+  const [built, setBuilt] = useState<string[]>(here ? [here] : []);
+  const show = (key: string | null) => {
+    setOpenKey(key);
+    if (key) setBuilt((now) => (now.includes(key) ? now : [...now, key]));
+  };
+  // Arriving in another area (a link, the trail) opens it.
+  useEffect(() => show(here), [here]);
 
   return (
     <div className="wx-sidebar flex min-h-full flex-col bg-(--nav-background) pb-4">
@@ -66,7 +81,7 @@ export function Sidebar({ onHide }: { onHide?: () => void }) {
               {initials(name)}
             </span>
             <span className="max-w-full truncate text-[15px] font-semibold text-(--nav-foreground)">{name}</span>
-            <span className="text-[13px] text-(--nav-item-color) capitalize">{user?.role}</span>
+            <span className="text-[13px] text-(--nav-item-color) capitalize">{user?.custom_role_name ?? user?.role}</span>
           </button>
         </Dropdown>
         <div className="wx-nav-tools mt-1 flex items-center gap-1">
@@ -90,37 +105,48 @@ export function Sidebar({ onHide }: { onHide?: () => void }) {
         {sections.map((s) => {
           const active = s.key === section?.key;
           const isVault = s.key === VAULT_SECTION;
+          const folds = isVault || s.items.length > 1;
+          const open = folds && s.key === openKey;
           return (
             <div key={s.key} className="flex flex-col">
               <button
                 type="button"
                 aria-current={active ? 'true' : undefined}
-                aria-expanded={isVault || s.items.length > 1 ? active : undefined}
-                onClick={() => navigate(s.items[0]?.key ?? ROUTES.HOME)}
-                className={`mx-4 flex h-11 cursor-pointer items-center gap-3 border-0 border-l-3 px-3 text-left text-[15px] hover:bg-(--nav-hover-bg) hover:text-(--nav-foreground) ${
+                aria-expanded={folds ? open : undefined}
+                onClick={() => (folds ? show(open ? null : s.key) : navigate(s.items[0]?.key ?? ROUTES.HOME))}
+                className={`mx-4 flex h-11 cursor-pointer items-center gap-3 border-0 border-l-3 px-3 text-left text-[15px] transition-colors hover:bg-(--nav-hover-bg) hover:text-(--nav-foreground) ${
                   active
                     ? 'border-(--nav-accent) bg-(--nav-selected-bg) font-semibold text-(--nav-foreground)'
                     : 'border-transparent bg-transparent text-(--nav-item-color)'
                 }`}
               >
                 <span className="text-lg leading-none">{s.icon}</span>
-                {s.label}
+                <span className="flex-1">{s.label}</span>
+                {folds && (
+                  <DownOutlined className={`text-[11px] transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+                )}
               </button>
-              {active && (isVault || s.items.length > 1) && (
-                <div className="flex flex-col pt-1.5 pb-2">
-                  {isVault ? (
-                    <VaultPanel />
-                  ) : (
-                    s.items.map((i) => (
-                      <PanelLink
-                        key={i.key}
-                        icon={i.icon}
-                        label={i.label}
-                        active={i.key === item?.key}
-                        onClick={() => navigate(i.key)}
-                      />
-                    ))
-                  )}
+              {folds && (
+                <div className="wx-fold" data-open={open}>
+                  <div className="flex flex-col">
+                    {built.includes(s.key) && (
+                      <div className="flex flex-col pt-1.5 pb-2">
+                        {isVault ? (
+                          <VaultPanel />
+                        ) : (
+                          s.items.map((i) => (
+                            <PanelLink
+                              key={i.key}
+                              icon={i.icon}
+                              label={i.label}
+                              active={i.key === item?.key}
+                              onClick={() => navigate(i.key)}
+                            />
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

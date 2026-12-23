@@ -5,6 +5,8 @@ import { Button, ConfirmModal, PageShell } from '@/components';
 import { usePagination } from '@/hooks';
 import { CreateUserModal, UsersTable } from '@/features/identity/components';
 import { useResetUserMfa, useSetEmergencyAccess, useUpdateUser, useUsers } from '@/features/identity/hooks';
+import { rolePayload } from '@/features/identity/roleChoice';
+import { PERMISSIONS } from '@/constants/enums/permissions';
 import { useAuth } from '@/context/AuthContext';
 import type { UserUpdatePayload } from '@/services/identity-services';
 import type { User } from '@/services/auth-services';
@@ -16,7 +18,7 @@ export default function Users() {
   const [search, setSearch] = useState('');
   const [resettingMfa, setResettingMfa] = useState<User | null>(null);
   const [emergency, setEmergency] = useState<{ user: User; grant: boolean } | null>(null);
-  const { user: me } = useAuth();
+  const { user: me, canAccess } = useAuth();
   const { mutateAsync: setEmergencyAccess } = useSetEmergencyAccess();
   const { page, page_size, setPage, paginationFor } = usePagination();
   const users = useUsers({ page, page_size, search: search || undefined });
@@ -51,11 +53,12 @@ export default function Users() {
       <UsersTable
         query={users}
         pagination={paginationFor(users.data?.total)}
-        onChangeRole={(u, role) => update(u, { role })}
+        onChangeRole={(u, choice) => update(u, rolePayload(choice))}
         onToggleActive={(u, is_active) => update(u, { is_active })}
         onResetMfa={setResettingMfa}
         onEmergency={(user, grant) => setEmergency({ user, grant })}
         selfId={me?.id}
+        canGrantEmergency={canAccess({ permission: PERMISSIONS.ROLES_MANAGE })}
       />
       <ConfirmModal
         open={emergency !== null}

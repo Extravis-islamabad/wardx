@@ -11,10 +11,17 @@ import pytest
 from sqlalchemy import text
 
 from src.core.db import session_factory
+from src.dependencies.audit import build_audit_service
 
 
 async def _verify(client, admin) -> dict:
     return (await client.post("/audit/verify", headers=admin)).json()["data"]
+
+
+async def _verify_quietly(session):
+    """Without the API, where the check is an audited action: its event would link to the
+    altered end of the chain, and stay broken once the real rows are back."""
+    return await build_audit_service(session).verify_chain()
 
 
 async def _ensure_events(client, admin, n: int = 12) -> None:
@@ -154,7 +161,7 @@ async def test_truncated_tail_is_detected(client, admin):
                 text("DELETE FROM audit.events WHERE seq = :s"), {"s": last["seq"]}
             )
         try:
-            assert (await _verify(client, admin))["ok"] is False
+            assert (await _verify_quietly(session)).ok is False
         finally:
             async with _TriggersOff(session):
                 cols = ", ".join(last.keys())
@@ -211,8 +218,8 @@ async def test_chain_rewritten_without_the_key_is_detected(client, admin):
                     {"p": prev, "h": h, "s": r["seq"]},
                 )
                 prev = h
-        result = await _verify(client, admin)
-        assert result["ok"] is False and result["broken_at_seq"] == rows[0]["seq"]
+        result = await _verify_quietly(session)
+        assert result.ok is False and result.broken_at_seq == rows[0]["seq"]
         async with _TriggersOff(session):
             for seq, actor, p, h, kv in original:
                 await session.execute(
