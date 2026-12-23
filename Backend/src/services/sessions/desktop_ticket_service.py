@@ -1,4 +1,4 @@
-"""Opening a remote desktop from the browser: who may, and the ticket that proves it.
+"""Opening a remote desktop or a web site from the browser: who may, and the ticket that proves it.
 
 The API issues a ticket to a signed-in person; the gateway takes it when the browser
 connects. It names the company, works once, for seconds, and only from the address it was
@@ -23,6 +23,7 @@ from src.services.inventory.target_service import TargetService
 
 TICKET_SECONDS = 30
 _SEPARATOR = "."
+_OPENED = {Protocol.RDP: "Remote desktop", Protocol.HTTPS: "Opening web sites"}
 
 
 def ticket_tenant(ticket: str) -> uuid.UUID | None:
@@ -44,7 +45,7 @@ class DesktopTicketService:
         accounts: AccountService,
         targets: TargetService,
         actor_for: Callable[[uuid.UUID, str | None], Awaitable[Actor | None]],
-        available: bool,
+        available: frozenset[str],
     ) -> None:
         self._tickets = tickets
         self._accounts = accounts
@@ -53,15 +54,15 @@ class DesktopTicketService:
         self._available = available
 
     async def issue(self, actor: Actor, account_id: uuid.UUID) -> str:
-        if not self._available:
-            raise ConflictError("Remote desktop is not set up on this server")
         account = await self._accounts.get(account_id)
         await self._accounts.authorise(actor, account, SafePermission.USE, SafePermission.RETRIEVE)
         target = await self._targets.get(account.target_id)
-        if target.protocol != Protocol.RDP:
-            raise ConflictError(f"{target.name} is not a remote desktop target")
+        if target.protocol not in _OPENED:
+            raise ConflictError(f"{target.name} is not a remote desktop or web site")
+        if target.protocol not in self._available:
+            raise ConflictError(f"{_OPENED[target.protocol]} is not set up on this server")
         if account.secret_type != SecretType.PASSWORD:
-            raise ConflictError("Remote desktop needs an account with a password")
+            raise ConflictError("This needs an account with a password")
         ticket = f"{current_tenant().tenant_id}{_SEPARATOR}{secrets.token_urlsafe(32)}"
         await self._tickets.add(
             _hash(ticket),

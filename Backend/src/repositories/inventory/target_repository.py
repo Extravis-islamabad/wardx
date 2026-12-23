@@ -45,6 +45,7 @@ def _to_dto(row: Target) -> TargetDTO:
         updated_at=row.updated_at,
         rotation_allowed=row.rotation_allowed,
         policy_overrides=dict(row.policy_overrides or {}),
+        web_login=dict(row.web_login or {}),
     )
 
 

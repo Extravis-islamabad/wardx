@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 
@@ -39,6 +39,8 @@ class TargetDTO:
     tls_cert_learned_at: datetime | None = None
     tls_cert_mismatch_at: datetime | None = None
     tls_cert_mismatch_fingerprint: str | None = None
+    # How to sign in to a web site (docs/phase1/WEB_LAUNCHER.md).
+    web_login: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

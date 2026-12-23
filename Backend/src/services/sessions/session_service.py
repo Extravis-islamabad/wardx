@@ -162,7 +162,9 @@ class SessionService:
             and row.recording_sha256 is not None
             and hashlib.sha256(out.plaintext).hexdigest() == row.recording_sha256
         )
-        return RecordingView(out.plaintext, verified, incomplete, True, row.mode == "desktop")
+        return RecordingView(
+            out.plaintext, verified, incomplete, True, row.mode in ("desktop", "web")
+        )
 
     async def _legacy(self, row: GatewaySessionDTO) -> RecordingView:
         """A plaintext recording from before encryption (until `wardx recordings encrypt`)."""

@@ -1,4 +1,4 @@
-"""The WebSocket browsers open a remote desktop on, served by the gateway process.
+"""The WebSocket browsers open a remote desktop or a web session on, served by the gateway process.
 
 It listens on the private network; the web server forwards one path to it. A connection
 needs a ticket from the API (src/services/sessions/desktop_ticket_service.py).
@@ -17,8 +17,10 @@ from starlette.routing import WebSocketRoute
 from starlette.websockets import WebSocket
 
 from src.core.client_ip import source_ip
+from src.core.enums import Protocol
 from src.gateway.broker import Broker, GatewayDenied
 from src.gateway.desktop import DENIED, DesktopSession, say_goodbye
+from src.gateway.web import WebSession
 from src.services.platform.tenant_registry import registry
 from src.services.sessions.desktop_ticket_service import ticket_tenant
 
@@ -108,7 +110,8 @@ class DesktopListener:
         except GatewayDenied as exc:
             await say_goodbye(ws, str(exc), DENIED)
             return
-        session = DesktopSession(
+        kind = WebSession if grant.target.protocol == Protocol.HTTPS else DesktopSession
+        session = kind(
             grant,
             ws,
             broker,

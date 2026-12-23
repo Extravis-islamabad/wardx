@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ConfirmModal } from '@/components';
-import { Protocol } from '@/constants/enums/inventory';
+import { SCREEN_PROTOCOLS } from '@/constants/enums/inventory';
 import { desktopPath } from '@/constants/enums/routes';
 import { PERMISSIONS } from '@/constants/enums/permissions';
 import { useAuth } from '@/context/AuthContext';
@@ -94,7 +94,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
     actions: {
       onAccess: setAccessing,
       onConnect: (a: Account) => {
-        if (a.target?.protocol === Protocol.RDP) window.open(desktopPath(a.id), '_blank', 'noopener');
+        if (a.target && SCREEN_PROTOCOLS.includes(a.target.protocol)) window.open(desktopPath(a.id), '_blank', 'noopener');
         else setConnecting(a);
       },
       onRotation: setRotationOf,

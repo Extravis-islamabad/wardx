@@ -52,6 +52,8 @@ class GatewayInfoResponse(BaseModel):
     login_format: str
     # Remote desktop sessions can be opened in the browser.
     desktop: bool
+    # Web sites can be opened, signed in, in a browser on the server.
+    web: bool
 
 
 class DesktopTicketResponse(BaseModel):

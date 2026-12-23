@@ -1,7 +1,7 @@
 import { Descriptions, Drawer, Table, Tabs, Typography, type TableProps } from 'antd';
 import { useState } from 'react';
 import { StatusTag } from '@/components';
-import { SessionMode, SessionStatus } from '@/constants/enums/sessions';
+import { SCREEN_MODES, SessionStatus } from '@/constants/enums/sessions';
 import { StatusVariant } from '@/constants/enums/status';
 import { SessionDrawerTab, sessionDuration } from '@/features/sessions/constants';
 import { useSessionCommands } from '@/features/sessions/hooks';
@@ -20,7 +20,7 @@ const commandColumns: TableProps<SessionCommand>['columns'] = [
 
 export function SessionDrawer({ session, onClose }: { session: GatewaySession | null; onClose: () => void }) {
   const [verified, setVerified] = useState<boolean | null>(null);
-  const desktop = session?.mode === SessionMode.DESKTOP;
+  const desktop = !!session && SCREEN_MODES.includes(session.mode);
   const Player = desktop ? DesktopPlayer : RecordingPlayer;
   const commands = useSessionCommands(desktop ? undefined : session?.id, session?.status === SessionStatus.ACTIVE);
 

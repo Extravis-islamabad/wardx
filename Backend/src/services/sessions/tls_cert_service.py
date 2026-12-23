@@ -38,6 +38,7 @@ from src.rotation.drivers.registry import (
 )
 from src.services.sessions.target_identity import TargetIdentityService
 from src.transport import rdp_tls
+from src.transport.db_tls import fetch_certificate as fetch_certificate_plain
 from src.transport.routeros_api import Unavailable, fetch_certificate, normalise_fingerprint
 
 MISMATCH_ALERT = "target.tls_cert_changed"
@@ -64,10 +65,17 @@ class TlsCertService(TargetIdentityService):
                     f"Could not read the certificate of {target.name}: {exc}"
                 ) from exc
             return found.pem, found.fingerprint
+        if target.protocol == Protocol.HTTPS:
+            try:
+                return await fetch_certificate_plain(None, target.address, target.port, timeout)
+            except Unavailable as exc:
+                raise ConflictError(
+                    f"Could not read the certificate of {target.name}: {exc}"
+                ) from exc
         if not uses_tls_identity(target.platform):
             raise ConflictError(
-                "Only MikroTik (API-SSL), database, Active Directory and remote desktop "
-                "targets have a certificate pin"
+                "Only MikroTik (API-SSL), database, Active Directory, remote desktop and "
+                "web targets have a certificate pin"
             )
         driver = default_registry().get(target.platform)
         if not uses_api_ssl(driver):
@@ -160,7 +168,7 @@ class TlsCertService(TargetIdentityService):
         fingerprint: str,
         session_id: uuid.UUID,
     ) -> bool:
-        """Trust on first use (gateway, remote desktop only): pin a first-seen certificate,
+        """Trust on first use (gateway: desktops and web sites): pin a first-seen certificate,
         as an SSH host key is. False if one is already pinned."""
         if not await self._targets.pin_tls_cert(
             target_id, pem=pem, fingerprint=fingerprint, learned_at=utcnow()
@@ -222,9 +230,9 @@ class TlsCertService(TargetIdentityService):
             outcome="failure",
         )
         if new:
-            desktop = target.protocol == Protocol.RDP
+            opened = {Protocol.RDP: "Remote desktop is", Protocol.HTTPS: "Opening the site is"}
             name = certificate_name(default_registry().get(target.platform))
-            blocked = "Remote desktop is" if desktop else "Rotation and verify are"
+            blocked = opened.get(target.protocol, "Rotation and verify are")
             await self._alerts.raise_alert(
                 actor,
                 kind=MISMATCH_ALERT,

@@ -11,6 +11,8 @@ from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from src.core.enums import Protocol
+
 # Development-only keys are generated here on first start; never used in production.
 DEV_STATE_DIR = Path(".wardx")
 
@@ -76,6 +78,10 @@ class Settings(BaseSettings):
     # the clear, so it belongs on a private network with the gateway and nowhere else.
     guacd_host: str = ""
     guacd_port: int = 4822
+    # The browser service of the web launcher (docs/phase1/WEB_LAUNCHER.md). Empty: off. It is
+    # also handed passwords in the clear: the same private network rule.
+    browser_host: str = ""
+    browser_port: int = 4823
     # The gateway's WebSocket listener; the web server forwards browsers to it.
     desktop_port: int = 8742
     desktop_max_sessions: int = 15
@@ -136,6 +142,13 @@ class Settings(BaseSettings):
         import socket
 
         return self.node_name or f"{socket.gethostname()}:{os.getpid()}"
+
+    @property
+    def screen_protocols(self) -> frozenset[str]:
+        """What the browser can open a live screen of; both kinds are drawn by guacd."""
+        if not self.guacd_host:
+            return frozenset()
+        return frozenset({Protocol.RDP, Protocol.HTTPS} if self.browser_host else {Protocol.RDP})
 
     @property
     def is_production(self) -> bool:

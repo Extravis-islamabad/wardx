@@ -1,6 +1,6 @@
 import { Descriptions, Modal } from 'antd';
 import { Box, Button, ModalFooter, ModalTitle } from '@/components';
-import { Protocol, certificateName, usesTlsApi } from '@/constants/enums/inventory';
+import { Protocol, SCREEN_PROTOCOLS, certificateName, usesTlsApi } from '@/constants/enums/inventory';
 import {
   useAcceptTargetHostKey,
   useAcceptTargetTlsCert,
@@ -90,6 +90,11 @@ export function HostKeyModal({ target, onClose }: HostKeyModalProps) {
                         certificate (as DER) and run <code>certutil -hashfile &lt;file.cer&gt; SHA256</code>. Windows
                         replaces its own certificate about every six months; accept the new one here when it does.
                       </>
+                    ) : target.protocol === Protocol.HTTPS ? (
+                      <>
+                        On the site&apos;s own server or console, look up the SHA-256 fingerprint of its certificate. A
+                        site whose certificate comes from a known authority needs no pin.
+                      </>
                     ) : target.protocol === Protocol.LDAPS ? (
                       <>
                         On the domain controller, export its certificate from <code>certlm.msc</code> (Personal) and run{' '}
@@ -102,7 +107,7 @@ export function HostKeyModal({ target, onClose }: HostKeyModalProps) {
                       </>
                     )}{' '}
                     Check it is the fingerprint presented above.{' '}
-                    {target.protocol === Protocol.RDP
+                    {SCREEN_PROTOCOLS.includes(target.protocol)
                       ? 'The first session pins it by itself; a different one later is refused.'
                       : 'Rotation is refused until the certificate is pinned.'}
                   </>

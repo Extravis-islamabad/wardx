@@ -36,6 +36,7 @@ export const usesTlsApi = (platform: string | null | undefined) => !!platform &&
 /** The certificate a target has to pin before its passwords change (or its desktop opens), or null when it has none. */
 export const certificateName = (t: { platform: string; protocol: string; api_tls?: boolean }): string | null => {
   if (t.protocol === Protocol.RDP) return 'remote desktop certificate';
+  if (t.protocol === Protocol.HTTPS) return 'web site certificate';
   if (usesTlsApi(t.platform)) return t.api_tls === false ? null : 'API-SSL certificate';
   return PINNED_BY_CERTIFICATE.includes(t.platform) && t.protocol === ONLY_PROTOCOL[t.platform]
     ? 'TLS certificate'
@@ -51,6 +52,16 @@ export enum Protocol {
   DB = 'db',
   LDAPS = 'ldaps',
 }
+
+/** Opened on a screen of its own in a new tab. */
+export const SCREEN_PROTOCOLS: readonly string[] = [Protocol.RDP, Protocol.HTTPS];
+/** What stops while a target shows another certificate than the pinned one. */
+export const blockedByCertificate = (protocol: string) =>
+  protocol === Protocol.RDP
+    ? 'Remote desktop is'
+    : protocol === Protocol.HTTPS
+      ? 'Opening the site is'
+      : 'Rotation and verify are';
 
 export const SECRET_TYPES: { value: string; label: string }[] = [
   { value: 'password', label: 'Password' },

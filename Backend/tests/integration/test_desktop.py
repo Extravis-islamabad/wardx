@@ -293,6 +293,29 @@ async def test_a_refused_login_is_shown_and_recorded_as_failed(make_desk, guacd)
     assert (row["status"], row["close_reason"]) == ("failed", "Invalid login.")
 
 
+async def test_a_browser_that_fell_silent_is_no_failure(make_desk, guacd):
+    d = await make_desk()
+    guacd.after_ready, guacd.hang_up = encode("error", "Aborted. See logs.", 776), True
+    await _refusal(d, await d.ticket())
+    row = await d.session()
+    assert (row["status"], row["close_reason"]) == (
+        "closed",
+        "The user's browser stopped answering",
+    )
+
+
+async def test_a_replay_lasts_as_long_as_the_session(make_desk):
+    d = await make_desk()
+    async with d.connect(await d.ticket()) as ws:
+        await _until(ws, "sync")
+        await asyncio.sleep(1.2)  # nothing changes on the screen
+    row = await d.session()
+    rec = await d.client.get(f"/sessions/{row['id']}/recording", headers=d.admin)
+    assert rec.headers["x-wardx-recording-verified"] == "true"
+    last = [i for i in InstructionParser().feed(rec.text) if i.opcode == "sync"][-1]
+    assert 1100 <= int(last.args[0]) - 1000 < 6000  # a coarse clock may round down
+
+
 async def test_a_guacd_that_ignores_the_certificate_pin_is_not_used(make_desk, guacd):
     d = await make_desk()
     guacd.args = tuple(a for a in guacd.args if a != "cert-fingerprints")

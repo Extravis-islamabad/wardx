@@ -78,6 +78,20 @@ class GatewaySessionService:
         await self._sessions.commit()
         return session_id
 
+    async def web_sign_in(
+        self, actor: Actor, session_id: uuid.UUID, *, target: str, worked: bool
+    ) -> None:
+        """Whether a site took the stored password, as far as its page tells."""
+        await self._audit.record(
+            actor,
+            "session.web_sign_in",
+            object_type="session",
+            object_id=session_id,
+            outcome="success" if worked else "failure",
+            details={"target": target},
+        )
+        await self._sessions.commit()
+
     async def record_command(
         self,
         actor: Actor,

@@ -88,9 +88,20 @@ jobs:
           echo "WARDX_TEST_GUACD=127.0.0.1:4822" >> "$GITHUB_ENV"
           echo "WARDX_TEST_RDP=tls=127.0.0.1:3389,nla=127.0.0.1:3390" >> "$GITHUB_ENV"
           echo "WARDX_TEST_RDP_PASSWORD=$DESKTOP_PASSWORD" >> "$GITHUB_ENV"
+      # The web launcher's own browser, with the limits it has in docker-compose.yml.
+      - if: matrix.name == 'integration'
+        run: |
+          sudo sysctl -q kernel.apparmor_restrict_unprivileged_userns=0
+          docker build -q -t pamx-browser ../Browser
+          docker run -d --name browser --network host --init --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true --security-opt seccomp=../Browser/seccomp.json \
+            --shm-size 256m --memory 1536m --tmpfs /tmp:mode=1777 --tmpfs /home/browser:mode=1777 pamx-browser
+          timeout 30 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/4823) 2>/dev/null; do sleep 1; done'
+          echo "WARDX_TEST_BROWSER=127.0.0.1:4823" >> "$GITHUB_ENV"
+          echo "WARDX_TEST_WEB_HOST=$(hostname -I | awk '{print $1}')" >> "$GITHUB_ENV"
       - run: .venv/bin/python -m pytest -q -p no:cacheprovider ${{ matrix.paths }}
       - if: failure() && matrix.name == 'integration'
-        run: docker logs guacd 2>&1 | tail -60; tail -40 "$RUNNER_TEMP/shadow.log"
+        run: docker logs guacd 2>&1 | tail -60; docker logs browser 2>&1 | tail -30; tail -40 "$RUNNER_TEMP/shadow.log"
 
   frontend:
     runs-on: ubuntu-latest

@@ -6,6 +6,8 @@ import { Guacamole, type GuacRecording } from '@/lib/guacamole';
 import { useSessionRecording } from '@/features/sessions/hooks';
 import { errorMessage } from '@/utils/notifyApiError';
 
+const FIRST_PICTURE_MS = 1000;
+
 const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -41,8 +43,8 @@ export function DesktopPlayer({ sessionId, onVerified }: { sessionId: string; on
     rec.onpause = () => setPlaying(false);
     rec.onseek = setPosition;
     rec.onerror = setBroken;
-    // The first picture, instead of an empty box.
-    rec.onload = () => rec.seek(0);
+    // The first picture, instead of an empty box: it is drawn a moment after the start.
+    rec.onload = () => rec.seek(Math.min(FIRST_PICTURE_MS, rec.getDuration()));
     return () => {
       watcher.disconnect();
       rec.pause();

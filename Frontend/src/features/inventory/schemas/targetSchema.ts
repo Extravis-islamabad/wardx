@@ -2,6 +2,22 @@ import { z } from 'zod';
 import { DEFAULT_PLATFORM, Protocol } from '@/constants/enums/inventory';
 import type { Target } from '@/services/inventory-services';
 
+const HOST = /^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+
+const webLoginSchema = z.object({
+  path: z
+    .string()
+    .trim()
+    .max(1000)
+    .regex(/^(\/[!-~]*)?$/, 'Starts with / and has no spaces'),
+  username_field: z.string().trim(),
+  password_field: z.string().trim(),
+  submit_button: z.string().trim(),
+  hosts: z.array(z.string().regex(HOST, 'Host names only, like login.example.com')).max(30),
+});
+
+const NO_WEB_LOGIN = { path: '', username_field: '', password_field: '', submit_button: '', hosts: [] };
+
 export const targetFormSchema = z.object({
   name: z.string().trim().min(1, 'Required').max(255),
   address: z.string().trim().min(1, 'Required').max(255),
@@ -17,6 +33,7 @@ export const targetFormSchema = z.object({
   // MikroTik: the API-SSL port (null = 8729) and whether the device's API is TLS at all.
   api_port: z.number().int().min(1).max(65535).nullable(),
   api_tls: z.boolean(),
+  web_login: webLoginSchema,
 });
 
 export type TargetFormValues = z.infer<typeof targetFormSchema>;
@@ -34,6 +51,7 @@ export const targetFormDefaults: TargetFormValues = {
   max_length: null,
   api_port: null,
   api_tls: true,
+  web_login: NO_WEB_LOGIN,
 };
 
 export const targetFormValuesFrom = (target: Target | null | undefined): TargetFormValues =>
@@ -51,16 +69,34 @@ export const targetFormValuesFrom = (target: Target | null | undefined): TargetF
         max_length: (target.policy_overrides?.max_length as number | undefined) ?? null,
         api_port: target.api_port ?? null,
         api_tls: target.api_tls !== false,
+        web_login: {
+          path: target.web_login?.path ?? '',
+          username_field: target.web_login?.username_field ?? '',
+          password_field: target.web_login?.password_field ?? '',
+          submit_button: target.web_login?.submit_button ?? '',
+          hosts: target.web_login?.hosts ?? [],
+        },
       }
     : targetFormDefaults;
 
 /** The API body: length caps travel as policy_overrides (other override keys are kept). */
 export const targetPayloadFrom = (values: TargetFormValues, target?: Target | null) => {
-  const { min_length, max_length, ...rest } = values;
+  const { min_length, max_length, web_login, ...rest } = values;
   const overrides: Target['policy_overrides'] = { ...(target?.policy_overrides ?? {}) };
   delete overrides.min_length;
   delete overrides.max_length;
   if (min_length) overrides.min_length = min_length;
   if (max_length) overrides.max_length = max_length;
-  return { ...rest, port: values.port ?? undefined, policy_overrides: overrides };
+  return {
+    ...rest,
+    port: values.port ?? undefined,
+    policy_overrides: overrides,
+    web_login: {
+      path: web_login.path || null,
+      username_field: web_login.username_field || null,
+      password_field: web_login.password_field || null,
+      submit_button: web_login.submit_button || null,
+      hosts: web_login.hosts,
+    },
+  };
 };

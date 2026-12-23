@@ -87,6 +87,8 @@ class TargetService:
     async def update(self, actor: Actor, target_id: uuid.UUID, changes: dict) -> TargetDTO:
         if "api_tls" in changes and changes["api_tls"] is None:
             changes.pop("api_tls")  # NOT NULL: an explicit null means "unchanged"
+        if "web_login" in changes and changes["web_login"] is None:
+            changes.pop("web_login")
         if "protocol" in changes and "port" not in changes:
             platform = changes.get("platform") or (await self.get(target_id)).platform
             changes["port"] = default_port(changes["protocol"], platform)

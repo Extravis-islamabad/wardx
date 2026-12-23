@@ -8,6 +8,7 @@ One Compose file runs the whole product:
 | `api`     | `Backend/`       | FastAPI + scheduler (`WARDX_APP_ROLE=api`); runs migrations and creates the first admin on start | internal only |
 | `gateway` | `Backend/`       | SSH sessions, and remote desktops on 8742 (internal) (`WARDX_APP_ROLE=gateway`) | `2222`           |
 | `guacd`   | guacamole/guacd  | Speaks RDP for the gateway; receives passwords, so never publish it | internal only |
+| `browser` | Browser/Dockerfile | Chromium for the web launcher; receives passwords, so never publish it | internal only |
 | `web`     | `Frontend/`      | nginx serving the console, proxying `/api/` to `api`      | `3741`           |
 
 `api` and `gateway` share the `wardx-data` volume (`/data`): recordings the gateway writes are

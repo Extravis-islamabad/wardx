@@ -1,0 +1,23 @@
+{
+  "AllowFileSelectionDialogs": false,
+  "AutofillAddressEnabled": false,
+  "AutofillCreditCardEnabled": false,
+  "BackgroundModeEnabled": false,
+  "BrowserSignin": 0,
+  "DefaultGeolocationSetting": 2,
+  "DefaultNotificationsSetting": 2,
+  "DownloadRestrictions": 3,
+  "EditBookmarksEnabled": false,
+  "ExtensionInstallBlocklist": ["*"],
+  "MetricsReportingEnabled": false,
+  "PasswordLeakDetectionEnabled": false,
+  "PasswordManagerEnabled": false,
+  "PrintingEnabled": false,
+  "SafeBrowsingProtectionLevel": 0,
+  "SearchSuggestEnabled": false,
+  "SyncDisabled": true,
+  "TaskManagerEndProcessEnabled": false,
+  "TranslateEnabled": false,
+  "URLBlocklist": ["chrome://*", "devtools://*", "file://*", "javascript://*", "view-source:*"],
+  "WebRtcIPHandling": "disable_non_proxied_udp"
+}

@@ -48,5 +48,7 @@ class Target(Base):
     tls_cert_learned_at: Mapped[datetime | None] = mapped_column(TZ)
     tls_cert_mismatch_at: Mapped[datetime | None] = mapped_column(TZ)
     tls_cert_mismatch_fingerprint: Mapped[str | None] = mapped_column(String(128))
+    # Web sites: path, username_field, password_field, submit_button, hosts.
+    web_login: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(TZ, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TZ, default=utcnow, onupdate=utcnow)

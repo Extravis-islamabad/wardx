@@ -54,6 +54,8 @@ export interface GatewayInfo {
   login_format: string;
   /** Remote desktops can be opened in the browser. */
   desktop: boolean;
+  /** Web sites can be opened, signed in, in a browser on the server. */
+  web: boolean;
 }
 
 export interface SessionRecording {

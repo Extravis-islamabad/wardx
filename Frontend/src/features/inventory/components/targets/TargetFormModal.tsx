@@ -5,6 +5,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
 import { API_SSL_DEFAULT_PORT, PLATFORMS, Protocol, onlyProtocol, usesTlsApi } from '@/constants/enums/inventory';
 import { useSaveTarget } from '@/features/inventory/hooks';
+import { WebLoginFields } from '@/features/inventory/components/targets/WebLoginFields';
 import {
   targetFormSchema,
   targetFormValuesFrom,
@@ -37,6 +38,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
   });
 
   const platform = useWatch({ control, name: 'platform' });
+  const protocol = useWatch({ control, name: 'protocol' });
 
   useEffect(() => {
     if (open) reset(targetFormValuesFrom(target));
@@ -120,6 +122,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
             />
           </FormField>
         </div>
+        {protocol === Protocol.HTTPS && <WebLoginFields control={control} errors={errors} />}
         {usesTlsApi(platform) && (
           <div className="grid grid-cols-2 gap-x-3">
             <FormField

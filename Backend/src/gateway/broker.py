@@ -16,7 +16,7 @@ from __future__ import annotations
 import contextlib
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,7 +51,8 @@ from src.models import utcnow
 from src.services.inventory.account_service import ACCOUNT_SECRET
 
 GATEWAY_REASON = "Interactive session via PAMX gateway"
-DESKTOP = "desktop"
+# What the browser can open, and how the session is recorded.
+SCREEN_MODES = {Protocol.RDP: "desktop", Protocol.HTTPS: "web"}
 
 
 class GatewayDenied(Exception):
@@ -68,6 +69,8 @@ class TargetInfo:
     ssh_host_key: str | None
     tls_cert_fingerprint: str | None = None
     tls_cert_mismatch: bool = False
+    protocol: str = Protocol.SSH
+    web_login: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -185,7 +188,7 @@ class Broker:
             return await build_desktop_ticket_service(session).take(ticket, source_ip)
 
     async def open_desktop(self, actor: Actor, account_id: uuid.UUID) -> Grant:
-        """The same rules as ``open``, for one account of a remote desktop target."""
+        """The same rules as ``open``, for one account of a remote desktop or web site."""
         async with self._session() as session:
             await self._may_use_accounts(session, actor)
             try:
@@ -193,9 +196,10 @@ class Broker:
                 target = await build_target_service(session).get(account.target_id)
             except AppError as exc:
                 raise GatewayDenied(exc.message) from exc
-            if not target.is_active or target.protocol != Protocol.RDP:
-                raise GatewayDenied(f"{target.name} is not an active remote desktop target")
-            return await self._grant(session, actor, target, account, DESKTOP, None)
+            mode = SCREEN_MODES.get(target.protocol)
+            if not target.is_active or mode is None:
+                raise GatewayDenied(f"{target.name} is not an active remote desktop or web site")
+            return await self._grant(session, actor, target, account, mode, None)
 
     async def _may_use_accounts(self, session: AsyncSession, actor: Actor) -> None:
         mfa = build_mfa_service(session)
@@ -267,6 +271,8 @@ class Broker:
                 target.ssh_host_key,
                 target.tls_cert_fingerprint,
                 target.tls_cert_mismatch_at is not None,
+                target.protocol,
+                target.web_login,
             ),
             checkout_id=checkout.id,
             owns_checkout=owns,
@@ -333,6 +339,12 @@ class Broker:
         async with self._session() as session:
             await build_tls_cert_service(session).record_mismatch(
                 grant.actor, grant.target.id, presented=presented, source="gateway"
+            )
+
+    async def web_sign_in(self, grant: Grant, *, worked: bool) -> None:
+        async with self._session() as session:
+            await build_gateway_session_service(session).web_sign_in(
+                grant.actor, grant.session_id, target=grant.target.name, worked=worked
             )
 
     async def record_command(

@@ -30,6 +30,7 @@ from src.contracts.schemas.responses.sessions.session_responses import (
     HostKeyProbeResponse,
 )
 from src.core.config import get_settings
+from src.core.enums import Protocol
 from src.core.permissions import ACCESS_USE, INVENTORY_MANAGE
 from src.dependencies.auth import ActorDep, require_permission
 from src.dependencies.sessions import DesktopTicketServiceDep, HostKeyServiceDep
@@ -53,7 +54,8 @@ async def gateway_info(tenant: TenantDep) -> APIResponse[GatewayInfoResponse]:
     return ok(
         GatewayInfoResponse(
             host=s.gateway_public_host,
-            desktop=bool(s.guacd_host),
+            desktop=Protocol.RDP in s.screen_protocols,
+            web=Protocol.HTTPS in s.screen_protocols,
             port=s.gateway_port,
             login_format=f"{prefix}<you>{SEPARATOR}<account>{SEPARATOR}<target>",
         )
@@ -64,7 +66,7 @@ async def gateway_info(tenant: TenantDep) -> APIResponse[GatewayInfoResponse]:
     "/accounts/{account_id}/desktop",
     response_model=APIResponse[DesktopTicketResponse],
     dependencies=[Depends(require_permission(ACCESS_USE))],
-    summary="A one-use ticket to open this account's remote desktop in the browser",
+    summary="A one-use ticket to open this account's remote desktop or web site in the browser",
     responses={
         **UNAUTHORIZED_RESPONSE,
         **FORBIDDEN_RESPONSE,

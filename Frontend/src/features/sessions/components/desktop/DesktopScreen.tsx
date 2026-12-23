@@ -3,7 +3,14 @@ import { Button } from '@/components';
 import { DesktopState, useDesktop } from '@/features/sessions/hooks';
 
 /** The remote desktop, filling its parent under a thin bar with what a browser cannot send. */
-export function DesktopScreen({ accountId, title }: { accountId: string; title: string }) {
+interface DesktopScreenProps {
+  accountId: string;
+  title: string;
+  /** A web site instead of a desktop: it signs in first, and has no use for Ctrl+Alt+Del. */
+  web?: boolean;
+}
+
+export function DesktopScreen({ accountId, title, web }: DesktopScreenProps) {
   const { box, state, reason, sendCtrlAltDelete, disconnect, reconnect } = useDesktop(accountId);
   const open = state === DesktopState.OPEN;
 
@@ -15,9 +22,11 @@ export function DesktopScreen({ accountId, title }: { accountId: string; title: 
       >
         <strong className="mr-auto truncate">{title}</strong>
         {open && <span className="text-xs">This session is recorded</span>}
-        <Button variant="admin" size="small" disabled={!open} onClick={sendCtrlAltDelete}>
-          Ctrl + Alt + Del
-        </Button>
+        {!web && (
+          <Button variant="admin" size="small" disabled={!open} onClick={sendCtrlAltDelete}>
+            Ctrl + Alt + Del
+          </Button>
+        )}
         <Button
           variant="admin"
           size="small"
@@ -39,8 +48,9 @@ export function DesktopScreen({ accountId, title }: { accountId: string; title: 
           className="flex h-full w-full items-center justify-center overflow-hidden outline-none"
         />
         {state === DesktopState.CONNECTING && (
-          <div className="absolute inset-0 flex items-center justify-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
             <Spin size="large" />
+            {web && <span>Signing in…</span>}
           </div>
         )}
         {state === DesktopState.ENDED && (

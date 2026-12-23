@@ -133,7 +133,7 @@ def build_desktop_ticket_service(session: AsyncSession) -> DesktopTicketService:
         build_account_service(session),
         build_target_service(session),
         actor_for,
-        available=bool(get_settings().guacd_host),
+        available=get_settings().screen_protocols,
     )
 
 

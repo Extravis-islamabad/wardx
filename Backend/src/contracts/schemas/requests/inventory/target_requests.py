@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.core.enums import Platform, Protocol
@@ -23,6 +25,25 @@ class PolicyOverrides(BaseModel):
     forbid_username_substring: bool | None = None
 
 
+HostName = Annotated[
+    str, Field(max_length=253, pattern=r"^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$")
+]
+
+
+class WebLogin(BaseModel):
+    """How to sign in to a web site (docs/phase1/WEB_LAUNCHER.md)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    path: str | None = Field(None, max_length=1000, pattern=r"^/[!-~]*$")
+    # CSS selectors, for a form whose fields are not found by themselves.
+    username_field: str | None = Field(None, max_length=300)
+    password_field: str | None = Field(None, max_length=300)
+    submit_button: str | None = Field(None, max_length=300)
+    # Other hosts the site needs, for example its sign-in or its images.
+    hosts: list[HostName] = Field(default_factory=list, max_length=30)
+
+
 class TargetCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     address: str = Field(min_length=1, max_length=255)
@@ -39,6 +60,7 @@ class TargetCreate(BaseModel):
     # offers only the cleartext API, which is never used for rotation.
     api_port: int | None = Field(None, ge=1, le=65535)
     api_tls: bool = True
+    web_login: WebLogin = Field(default_factory=WebLogin)
 
 
 class TargetUpdate(BaseModel):
@@ -55,3 +77,4 @@ class TargetUpdate(BaseModel):
     policy_overrides: PolicyOverrides | None = None
     api_port: int | None = Field(None, ge=1, le=65535)
     api_tls: bool | None = None
+    web_login: WebLogin | None = None

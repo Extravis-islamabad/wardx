@@ -1,7 +1,7 @@
 import { MoreOutlined } from '@ant-design/icons';
 import { Dropdown, Space, Tooltip, type MenuProps } from 'antd';
 import { Button } from '@/components';
-import { Protocol } from '@/constants/enums/inventory';
+import { Protocol, SCREEN_PROTOCOLS } from '@/constants/enums/inventory';
 import { SafePermission } from '@/constants/enums/safes';
 import type { Account } from '@/services/inventory-services';
 
@@ -38,6 +38,7 @@ export function AccountActions({
   onEmergency,
 }: AccountActionsProps) {
   const holds = (...any: SafePermission[]) => !permissions || any.some((p) => permissions.includes(p));
+  const screen = !!account.target && SCREEN_PROTOCOLS.includes(account.target.protocol);
   const managed = holds(SafePermission.MANAGE_ACCOUNTS);
   const extra: { key: string; label: string; run?: Handler; danger?: boolean; disabled?: boolean }[] = [
     { key: 'rotation', label: 'Rotation and verify', run: onRotation },
@@ -53,11 +54,11 @@ export function AccountActions({
 
   return (
     <Space size={4}>
-      {(account.target?.protocol === Protocol.SSH || account.target?.protocol === Protocol.RDP) && (
+      {account.target && (account.target.protocol === Protocol.SSH || screen) && (
         <Tooltip
           title={
-            account.target.protocol === Protocol.RDP
-              ? 'Open the desktop in a new tab; the password is never shown'
+            screen
+              ? 'Opens in a new tab, already signed in; the password is never shown'
               : 'Connect through the gateway; the password is never shown'
           }
         >

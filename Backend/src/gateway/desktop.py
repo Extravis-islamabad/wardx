@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import hashlib
+import time
 from collections.abc import Awaitable, Callable
 
 import structlog
@@ -30,6 +31,7 @@ ALLOWED = frozenset({"sync", "key", "mouse", "touch", "size", "ack", "nop", "dis
 INTERNAL = ""  # the tunnel's own messages: its id and pings
 # Guacamole status codes: what the browser shows, and what the session is recorded as.
 SERVER_ERROR, SESSION_CLOSED, DENIED = 0x0200, 0x020B, 0x0303
+_CLIENT_TIMEOUT = 0x0308  # the browser fell silent: a closed laptop, a lost network
 _ENDED = {0x0000, 0x0209, 0x020A, SESSION_CLOSED}
 _SEND_SECONDS = 5
 _PROBE_SECONDS = 8
@@ -41,7 +43,7 @@ def split_domain(username: str) -> tuple[str, str]:
     return (domain, user) if separator else ("", username)
 
 
-class _Failed(Exception):
+class SessionFailed(Exception):
     """Ends the session; the message is shown to the user."""
 
 
@@ -50,6 +52,12 @@ class _Recording:
         self._writer = writer
         self._hash = hashlib.sha256()
         self.size = 0
+        self._last_sync: tuple[int, float] | None = None
+
+    def synced(self, timestamp: str) -> None:
+        """guacd's clock, which a replay goes by."""
+        if timestamp.isdigit():
+            self._last_sync = int(timestamp), time.monotonic()
 
     def add(self, text: str) -> None:
         data = text.encode()
@@ -58,6 +66,11 @@ class _Recording:
         self.size += len(data)
 
     async def close(self) -> dict:
+        if self._last_sync is not None:
+            # Nothing is sent while a screen stands still: without this, the replay would
+            # end at the last change instead of at the end of the session.
+            timestamp, seen = self._last_sync
+            self.add(encode("sync", timestamp + int((time.monotonic() - seen) * 1000)))
         stored = await self._writer.close()
         return {
             "recording_sha256": self._hash.hexdigest(),
@@ -110,16 +123,19 @@ class DesktopSession:
             self._recording = _Recording(await self._open_recording(self.grant))
             # First, so the browser's own 15-second timer starts over.
             await self._send(encode(INTERNAL, str(self.grant.session_id)))
-            security, pin = await self._check_certificate()
-            self._guacd = await self._connect(security, pin)
+            self._guacd = await self._open_screen()
             await self._run_pumps()
             if self._order is not None:
                 status, reason = self._order.status, self._order.reason
             elif self._error is not None:
                 reason, code = self._error
                 status = "closed" if code in _ENDED else "failed"
-        except (_Failed, GuacError) as exc:
+                if code == _CLIENT_TIMEOUT:
+                    status, reason = "closed", "The user's browser stopped answering"
+        except (SessionFailed, GuacError) as exc:
             status, reason, code = "failed", str(exc), SERVER_ERROR
+            if self._order is not None:  # ended while it was still opening
+                status, reason = self._order.status, self._order.reason
         except Exception:
             logger.exception("desktop_session_error", session_id=str(self.grant.session_id))
             status, reason, code = "failed", "Gateway error", SERVER_ERROR
@@ -127,6 +143,9 @@ class DesktopSession:
             await self._close(status, reason, code)
 
     # ── Opening ──
+
+    async def _open_screen(self) -> GuacdConnection:
+        return await self._connect(*await self._check_certificate())
 
     async def _check_certificate(self) -> tuple[str, str]:
         """(security to sign in with, the certificate guacd must meet). The first
@@ -139,22 +158,29 @@ class DesktopSession:
                 min(_PROBE_SECONDS, self._settings.target_connect_timeout_seconds),
             )
         except Unavailable as exc:
-            raise _Failed(f"Could not reach {target.name}: {exc}") from exc
+            raise SessionFailed(f"Could not reach {target.name}: {exc}") from exc
+        await self._require_pin(found.pem, found.fingerprint)
+        return found.security, found.fingerprint
+
+    async def _require_pin(self, pem: str, fingerprint: str) -> None:
+        """The certificate is the pinned one, or the first ever seen, which gets pinned."""
+        target = self.grant.target
         if target.tls_cert_fingerprint is None and not target.tls_cert_mismatch:
-            if not await self.broker.pin_certificate(self.grant, found.pem, found.fingerprint):
-                raise _Failed(f"The certificate of {target.name} was just pinned. Connect again.")
-        elif found.fingerprint != target.tls_cert_fingerprint:
-            await self.broker.certificate_mismatch(self.grant, found.fingerprint)
-            raise _Failed(
+            if not await self.broker.pin_certificate(self.grant, pem, fingerprint):
+                raise SessionFailed(
+                    f"The certificate of {target.name} was just pinned. Connect again."
+                )
+        elif fingerprint != target.tls_cert_fingerprint:
+            await self.broker.certificate_mismatch(self.grant, fingerprint)
+            raise SessionFailed(
                 f"{target.name} shows another certificate than the one pinned. Nothing was "
                 "sent to it. An administrator can compare and accept it under Targets."
             )
         elif target.tls_cert_mismatch:
-            raise _Failed(
+            raise SessionFailed(
                 f"{target.name} recently showed another certificate. An administrator has to "
                 "compare and accept it under Targets first."
             )
-        return found.security, found.fingerprint
 
     async def _connect(self, security: str, pin: str) -> GuacdConnection:
         target, timeout = self.grant.target, self._settings.target_connect_timeout_seconds
@@ -210,11 +236,13 @@ class DesktopSession:
                     return
                 if instruction.opcode == "disconnect":
                     return
+                if instruction.opcode == "sync" and instruction.args:
+                    self._recording.synced(instruction.args[0])
             text = "".join(i.raw for i in found)
             self._from_target += len(text)
             self._recording.add(text)
             if self._recording.size > limit:
-                raise _Failed("The recording reached its size limit. Connect again to go on.")
+                raise SessionFailed("The recording reached its size limit. Connect again to go on.")
             await self._ws.send_text(text)
 
     async def _to_target(self) -> None:

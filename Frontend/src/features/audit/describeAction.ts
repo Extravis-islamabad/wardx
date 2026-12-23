@@ -16,6 +16,7 @@ const LABEL: Record<string, string> = {
   'secret.inject': 'Password used by the gateway',
   'secret.set': 'Stored a password',
   'session.start': 'Started a session',
+  'session.web_sign_in': 'Signed in to a web site',
   'session.end': 'Session ended',
   'session.terminate': 'Ended a live session',
   'session.command_blocked': 'Ran a blocked command',

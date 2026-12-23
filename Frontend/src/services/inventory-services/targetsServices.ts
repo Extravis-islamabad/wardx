@@ -24,6 +24,16 @@ export interface TlsCertProbe {
   mismatch_fingerprint: string | null;
 }
 
+/** How PAMX signs in to a web site. Fields are CSS selectors; null: found by themselves. */
+export interface WebLogin {
+  path?: string | null;
+  username_field?: string | null;
+  password_field?: string | null;
+  submit_button?: string | null;
+  /** Other hosts the site needs; everything else is blocked. */
+  hosts?: string[];
+}
+
 export interface Target {
   id: string;
   name: string;
@@ -55,6 +65,7 @@ export interface Target {
   rotation_allowed: boolean;
   /** Device-specific password policy caps, e.g. {max_length: 16}. */
   policy_overrides: Record<string, number | string | boolean | string[]>;
+  web_login?: WebLogin;
   /** Set when the target can never be rotated, e.g. "non-rotatable (Telnet)". */
   non_rotatable_reason: string | null;
 }

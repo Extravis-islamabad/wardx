@@ -36,5 +36,6 @@ class TargetResponse(BaseModel):
     updated_at: datetime
     rotation_allowed: bool = False
     policy_overrides: dict[str, Any] = {}
+    web_login: dict[str, Any] = {}
     # Set when the target can never be rotated, e.g. "non-rotatable (Telnet)".
     non_rotatable_reason: str | None = None

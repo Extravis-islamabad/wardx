@@ -10,7 +10,12 @@ export enum SessionMode {
   EXEC = 'exec',
   /** A remote desktop in the browser. */
   DESKTOP = 'desktop',
+  /** A web site in a browser on the server. */
+  WEB = 'web',
 }
+
+/** Sessions recorded as a picture, not as text. */
+export const SCREEN_MODES: readonly string[] = [SessionMode.DESKTOP, SessionMode.WEB];
 
 export enum CommandVerdict {
   ALLOWED = 'allowed',

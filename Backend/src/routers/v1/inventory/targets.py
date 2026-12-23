@@ -66,6 +66,7 @@ def target_response(dto: TargetDTO) -> TargetResponse:
         updated_at=dto.updated_at,
         rotation_allowed=dto.rotation_allowed,
         policy_overrides=dto.policy_overrides or {},
+        web_login=dto.web_login,
         non_rotatable_reason=non_rotatable_reason(dto.protocol, dto.platform, api_tls=dto.api_tls),
     )
 
