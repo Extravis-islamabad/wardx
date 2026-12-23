@@ -42,6 +42,7 @@ from src.repositories.identity.user_repository import UserRepository
 from src.services.audit.audit_service import AuditService
 from src.services.directory.directory_service import DirectoryService
 from src.services.identity.mfa_service import MfaService
+from src.services.identity.sign_in_network_service import SignInNetworkService
 
 _BAD_LOGIN = "Invalid username or password"
 
@@ -55,6 +56,7 @@ class AuthService:
         audit: AuditService,
         settings: Settings,
         group_cache: GroupCacheRepository,
+        networks: SignInNetworkService,
     ) -> None:
         self._users = users
         self._mfa = mfa
@@ -62,6 +64,7 @@ class AuthService:
         self._audit = audit
         self._settings = settings
         self._group_cache = group_cache
+        self._networks = networks
 
     def issue_tokens(self, user: UserDTO) -> TokenPairDTO:
         secret = resolve_jwt_secret(self._settings)
@@ -180,6 +183,11 @@ class AuthService:
             await _fail(reason)
             raise UnauthorizedError(_BAD_LOGIN)
 
+        if not await self._networks.allows(user, source_ip):
+            # The same answer as a wrong password, so it does not confirm a stolen one.
+            await _fail("address_not_allowed")
+            raise UnauthorizedError(_BAD_LOGIN)
+
         success: dict = {"failed_logins": 0, "locked_until": None, "last_login_at": now}
         if user.auth_source == "local" and needs_rehash(user.password_hash):
             success["password_hash"] = await hash_password(password)
@@ -238,12 +246,13 @@ class AuthService:
         current = await self._users.get(user_id)
         if current is None or current.token_version != claims["tv"]:
             raise UnauthorizedError("Sign in again")
+        await self._check_address(current, source_ip)
         user = await self._mfa.verify_login_code(
             user_id=user_id, code=code, source_ip=source_ip, channel="web"
         )
         return LoginResultDTO(tokens=self.issue_tokens(user))
 
-    async def refresh(self, refresh_token: str) -> TokenPairDTO:
+    async def refresh(self, refresh_token: str, source_ip: str | None) -> TokenPairDTO:
         claims = decode_token(
             refresh_token, secret=resolve_jwt_secret(self._settings), expected_type="refresh"
         )
@@ -253,9 +262,14 @@ class AuthService:
             raise UnauthorizedError("Invalid token") from exc
         if user is None or not user.is_active or user.token_version != claims["tv"]:
             raise UnauthorizedError("Session is no longer valid")
+        await self._check_address(user, source_ip)
         return self.issue_tokens(user)
 
-    async def current_user(self, access_token: str) -> UserDTO:
+    async def _check_address(self, user: UserDTO, source_ip: str | None) -> None:
+        if not await self._networks.allows(user, source_ip):
+            raise UnauthorizedError("Your account cannot be used from this address")
+
+    async def current_user(self, access_token: str, source_ip: str | None) -> UserDTO:
         """The active user an access token belongs to, or UnauthorizedError."""
         claims = decode_token(
             access_token, secret=resolve_jwt_secret(self._settings), expected_type="access"
@@ -267,6 +281,7 @@ class AuthService:
         user = await self._users.get(user_id)
         if user is None or not user.is_active or user.token_version != claims["tv"]:
             raise UnauthorizedError("Session is no longer valid")
+        await self._check_address(user, source_ip)
         return user
 
     async def logout_everywhere(self, actor: Actor) -> None:

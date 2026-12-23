@@ -36,7 +36,7 @@ async def get_current_user(
 ) -> UserDTO:
     if credentials is None:
         raise UnauthorizedError("Not authenticated")
-    user = await auth.current_user(credentials.credentials)
+    user = await auth.current_user(credentials.credentials, client_ip(request))
     if (
         mfa.is_required(user)
         and not request.url.path.startswith(_MFA_ENROLMENT_PATHS)

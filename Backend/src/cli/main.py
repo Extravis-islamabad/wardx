@@ -61,6 +61,11 @@ def _parser() -> argparse.ArgumentParser:
     rec = res.add_parser("record-drill", help="record a drill result on this database")
     rec.add_argument("--result", required=True, help="the JSON written by restore verify")
 
+    net = sub.add_parser("networks", help="sign-in networks").add_subparsers(
+        dest="command", required=True
+    )
+    net.add_parser("clear", help="remove every sign-in network: people may sign in from anywhere")
+
     dr = sub.add_parser("dr", help="disaster recovery").add_subparsers(
         dest="command", required=True
     )
@@ -96,6 +101,15 @@ async def _recordings_encrypt(args: argparse.Namespace, out: Callable[[str], Non
     for line in report.lines():
         out(line)
     return 1 if report.failed else 0
+
+
+async def _networks_clear(args: argparse.Namespace, out: Callable[[str], None]) -> int:
+    from src.dependencies.identity import build_sign_in_network_service
+
+    async with current_tenant().session_factory()() as session:
+        removed = await build_sign_in_network_service(session).clear()
+    out(f"Removed {removed} sign-in network(s); people may sign in from anywhere")
+    return 0
 
 
 async def _dr_post_failover_check(args: argparse.Namespace, out: Callable[[str], None]) -> int:
@@ -153,6 +167,7 @@ COMMANDS = {
     ("backup", "decrypt"): _backup,
     ("restore", "verify"): _restore,
     ("restore", "record-drill"): _restore,
+    ("networks", "clear"): _networks_clear,
 }
 
 

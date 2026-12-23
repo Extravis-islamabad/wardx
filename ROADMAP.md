@@ -18,7 +18,7 @@ was planned then.
 | Personal folders | | ⬜ |
 | Secret policy inherited down folders | Approval, rotation and application access (`030_folder_policy_inheritance.sql`) | ✅ |
 | Custom roles | Roles built from a permission catalog, never above the grantor's own (`029_custom_roles.sql`); not yet for directory users | ✅ |
-| IP address restrictions | | ⬜ |
+| IP address restrictions | Sign-in networks: roles, custom roles or people limited to addresses, on the console, the API and the SSH gateway (`032_sign_in_networks.sql`); `wardx networks clear` on the server is the way back in | ✅ |
 | Heartbeat and remote password changing | Verify and rotation: Linux, MikroTik, Cisco IOS/IOS-XE and Huawei VRP (Cisco and Huawei tested on simulators only); other network vendors, Windows/AD and databases next | 🟡 |
 | Dependency changers | | ⬜ |
 | Launchers: SSH, RDP, web | SSH gateway with recording and command rules | 🟡 |

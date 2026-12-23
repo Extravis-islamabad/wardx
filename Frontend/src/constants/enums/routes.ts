@@ -27,6 +27,8 @@ export enum ROUTES {
   // Identity
   USERS = '/users',
   ROLES = '/roles',
+  /** Where people may sign in from. */
+  NETWORKS = '/networks',
   DIRECTORY = '/directory',
   /** Application identities: the credential provider's clients (MonetX collectors). */
   APPS = '/apps',

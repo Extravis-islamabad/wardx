@@ -7,7 +7,7 @@ from src.routers.v1.audit import audit_events
 from src.routers.v1.dashboard import dashboard
 from src.routers.v1.directory import directory
 from src.routers.v1.health import health
-from src.routers.v1.identity import auth, mfa, roles, users
+from src.routers.v1.identity import auth, mfa, roles, sign_in_networks, users
 from src.routers.v1.inventory import accounts, targets, templates
 from src.routers.v1.notify import notifications
 from src.routers.v1.platform import tenants
@@ -26,6 +26,7 @@ for _module in (
     mfa,
     users,
     roles,
+    sign_in_networks,
     tenants,
     targets,
     templates,

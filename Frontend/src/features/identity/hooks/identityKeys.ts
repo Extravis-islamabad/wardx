@@ -7,5 +7,6 @@ export const identityKeys = {
   users: (params: PageQuery) => ['identity', 'users', params] as const,
   roles: () => ['identity', 'roles'] as const,
   permissionCatalog: () => ['identity', 'permission-catalog'] as const,
+  networks: () => ['identity', 'networks'] as const,
   directory: () => ['identity', 'directory'] as const,
 };

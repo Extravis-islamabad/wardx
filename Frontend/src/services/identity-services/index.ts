@@ -2,6 +2,8 @@ export * from './usersServices';
 export { default as usersService } from './usersServices';
 export * from './rolesServices';
 export { default as rolesService } from './rolesServices';
+export * from './networksServices';
+export { default as networksService } from './networksServices';
 export * from './directoryServices';
 export { default as directoryService } from './directoryServices';
 export * from './companiesServices';

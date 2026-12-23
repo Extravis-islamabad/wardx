@@ -19,12 +19,14 @@ from src.dependencies.vault import build_vault_service
 from src.repositories.identity.group_cache_repository import GroupCacheRepository
 from src.repositories.identity.mfa_repository import MfaRepository
 from src.repositories.identity.role_repository import RoleRepository
+from src.repositories.identity.sign_in_network_repository import SignInNetworkRepository
 from src.repositories.identity.user_permission_repository import UserPermissionRepository
 from src.repositories.identity.user_repository import UserRepository
 from src.repositories.security.alert_repository import AlertRepository
 from src.services.identity.auth_service import AuthService
 from src.services.identity.mfa_service import MfaService
 from src.services.identity.role_service import RoleService
+from src.services.identity.sign_in_network_service import SignInNetworkService
 from src.services.identity.user_grant_service import UserGrantService
 from src.services.identity.user_service import UserService
 from src.services.security.alert_service import AlertService
@@ -68,6 +70,15 @@ def build_mfa_service(session: AsyncSession) -> MfaService:
     )
 
 
+def build_sign_in_network_service(session: AsyncSession) -> SignInNetworkService:
+    return SignInNetworkService(
+        SignInNetworkRepository(session),
+        UserRepository(session),
+        RoleRepository(session),
+        build_audit_service(session),
+    )
+
+
 def build_auth_service(session: AsyncSession) -> AuthService:
     return AuthService(
         UserRepository(session),
@@ -76,6 +87,7 @@ def build_auth_service(session: AsyncSession) -> AuthService:
         build_audit_service(session),
         get_settings(),
         GroupCacheRepository(session),
+        build_sign_in_network_service(session),
     )
 
 
@@ -103,6 +115,11 @@ async def get_auth_service(session: SQLSessionDep) -> AuthService:
     return build_auth_service(session)
 
 
+async def get_sign_in_network_service(session: SQLSessionDep) -> SignInNetworkService:
+    return build_sign_in_network_service(session)
+
+
+SignInNetworkServiceDep = Annotated[SignInNetworkService, Depends(get_sign_in_network_service)]
 RoleServiceDep = Annotated[RoleService, Depends(get_role_service)]
 UserServiceDep = Annotated[UserService, Depends(get_user_service)]
 MfaServiceDep = Annotated[MfaService, Depends(get_mfa_service)]

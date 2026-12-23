@@ -69,9 +69,9 @@ async def login(
     responses={**UNAUTHORIZED_RESPONSE, **VALIDATION_ERROR_RESPONSE},
 )
 async def refresh(
-    request: RefreshRequest, service: AuthServiceDep
+    request: RefreshRequest, http_request: Request, service: AuthServiceDep
 ) -> APIResponse[TokenPairResponse]:
-    return ok(token_response(await service.refresh(request.refresh_token)))
+    return ok(token_response(await service.refresh(request.refresh_token, client_ip(http_request))))
 
 
 @router.post(

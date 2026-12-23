@@ -9,6 +9,7 @@ import {
   DesktopOutlined,
   FolderOutlined,
   FormOutlined,
+  GlobalOutlined,
   HistoryOutlined,
   KeyOutlined,
   SafetyCertificateOutlined,
@@ -76,6 +77,7 @@ const sections: NavSection[] = [
     items: [
       { key: ROUTES.USERS, label: 'Users', icon: <TeamOutlined /> },
       { key: ROUTES.ROLES, label: 'Roles', icon: <SafetyOutlined /> },
+      { key: ROUTES.NETWORKS, label: 'Sign-in networks', icon: <GlobalOutlined /> },
       { key: ROUTES.DIRECTORY, label: 'Directory', icon: <ApartmentOutlined /> },
       { key: ROUTES.APPS, label: 'Applications', icon: <ApiOutlined /> },
     ],
