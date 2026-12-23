@@ -20,6 +20,7 @@ from src.models.inventory.account_shelf import AccountOpen, AccountStar
 from src.models.inventory.secret_template import SecretTemplate
 from src.models.inventory.target import Target
 from src.models.keys.tenant_key import TenantKey
+from src.models.notify.event_rule import EventCursor, EventRule, EventTask
 from src.models.notify.notification import Notification
 from src.models.provider.app import App
 from src.models.provider.app_secret import AppSecret
@@ -52,6 +53,9 @@ __all__ = [
     "DiscoveryFinding",
     "DiscoveryRule",
     "DiscoverySource",
+    "EventCursor",
+    "EventRule",
+    "EventTask",
     "ReportFile",
     "ReportSchedule",
     "GatewaySession",

@@ -22,6 +22,8 @@ export enum ROUTES {
   // Sessions
   SESSIONS = '/sessions',
   COMMAND_POLICY = '/policy',
+  /** What PAMX does by itself when something happens. */
+  EVENT_RULES = '/event-rules',
   /** A remote desktop, on its own without the console around it. */
   DESKTOP = '/desktop/:accountId',
 

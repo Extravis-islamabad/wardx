@@ -21,6 +21,7 @@ from src.core.tenant import DEFAULT_TENANT, TenantContext, current_tenant, tenan
 from src.dependencies.access import build_checkout_service
 from src.dependencies.directory import build_directory_sync_service
 from src.dependencies.discovery import run_due_discovery
+from src.dependencies.event_rules import run_event_rules
 from src.dependencies.health import build_cluster_service
 from src.dependencies.reports import run_due_reports
 from src.dependencies.rotation import build_rotation_scheduler_service, build_rotation_worker
@@ -270,6 +271,14 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         "interval",
         seconds=20,
         id="reports",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        leader_only(elector, every_tenant(run_event_rules)),
+        "interval",
+        seconds=10,
+        id="event_rules",
         max_instances=1,
         coalesce=True,
     )

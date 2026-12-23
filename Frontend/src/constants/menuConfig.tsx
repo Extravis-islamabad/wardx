@@ -19,6 +19,7 @@ import {
   SettingOutlined,
   SyncOutlined,
   TeamOutlined,
+  ThunderboltOutlined,
   UnlockOutlined,
 } from '@ant-design/icons';
 import type { ReactNode } from 'react';
@@ -95,6 +96,7 @@ const sections: NavSection[] = [
       { key: ROUTES.DISCOVERY, label: 'Discovery', icon: <RadarChartOutlined /> },
       { key: ROUTES.TEMPLATES, label: 'Templates', icon: <FormOutlined /> },
       { key: ROUTES.COMMAND_POLICY, label: 'Command policy', icon: <CodeOutlined /> },
+      { key: ROUTES.EVENT_RULES, label: 'Event rules', icon: <ThunderboltOutlined /> },
       { key: ROUTES.COMPANIES, label: 'Companies', icon: <BankOutlined /> },
     ],
   },

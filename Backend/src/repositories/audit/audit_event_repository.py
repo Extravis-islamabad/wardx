@@ -29,7 +29,7 @@ from src.repositories.base import BaseRepository
 _AUDIT_LOCK_KEY = 0x5741_5244_00A1
 
 
-def _to_dto(row: AuditEvent) -> AuditEventDTO:
+def _to_dto(row: AuditEvent | Row) -> AuditEventDTO:
     return AuditEventDTO(
         seq=row.seq,
         id=row.id,
@@ -89,7 +89,7 @@ _NAME_BATCH = 5000
 
 
 class AuditEventRepository(BaseRepository):
-    async def _named(self, events: list[AuditEventDTO]) -> list[AuditEventDTO]:
+    async def named(self, events: list[AuditEventDTO]) -> list[AuditEventDTO]:
         """The events with the current name of what each is about, one query per kind."""
         ids: dict[str, set[uuid.UUID]] = {}
         for e in events:
@@ -137,23 +137,26 @@ class AuditEventRepository(BaseRepository):
     async def safe_of(self, kind: str, object_id: uuid.UUID) -> uuid.UUID | None:
         """The current safe of an account, or of the account behind a request, check-out
         or gateway session (None when it no longer exists)."""
-        if kind == "account":
-            account_id = object_id
-        elif kind in _VIA_ACCOUNT:
-            model = _VIA_ACCOUNT[kind]
-            account_id = await self._session.scalar(
-                select(model.account_id).where(model.id == object_id)
-            )
-            if account_id is None:
-                return None
-        else:
+        account_id = await self.account_of(kind, object_id)
+        if account_id is None:
             return None
         return await self._session.scalar(select(Account.safe_id).where(Account.id == account_id))
+
+    async def account_of(self, kind: str, object_id: uuid.UUID) -> uuid.UUID | None:
+        if kind == "account":
+            return object_id
+        model = _VIA_ACCOUNT.get(kind)
+        if model is None:
+            return None
+        return await self._session.scalar(select(model.account_id).where(model.id == object_id))
 
     async def add(self, event: AuditEvent) -> AuditEventDTO:
         self._session.add(event)
         await self._session.flush()
         return _to_dto(event)
+
+    async def events_after(self, seq: int, limit: int) -> list[AuditEventDTO]:
+        return [_to_dto(row) for row in await self.batch_after(seq, limit)]
 
     async def batch_after(self, seq: int, limit: int) -> Sequence[Row]:
         # Plain rows, not entities: keeps a long chain walk out of the identity map.
@@ -243,4 +246,4 @@ class AuditEventRepository(BaseRepository):
             .offset((page - 1) * page_size)
             .limit(page_size)
         )
-        return await self._named([_to_dto(r) for r in rows]), total or 0
+        return await self.named([_to_dto(r) for r in rows]), total or 0

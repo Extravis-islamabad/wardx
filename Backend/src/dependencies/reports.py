@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 import structlog
@@ -25,7 +26,9 @@ from src.services.reports.report_service import ReportService
 logger = structlog.get_logger(__name__)
 
 
-def build_report_service(session: AsyncSession) -> ReportService:
+def audit_readers(session: AsyncSession) -> Callable[[], Awaitable[dict[uuid.UUID, str]]]:
+    """Everyone active who may see the audit trail: id and display name."""
+
     async def readers() -> dict[uuid.UUID, str]:
         return {
             user.id: user.full_name or user.username
@@ -34,13 +37,17 @@ def build_report_service(session: AsyncSession) -> ReportService:
             if Actor.of(user).can(AUDIT_VIEW)
         }
 
+    return readers
+
+
+def build_report_service(session: AsyncSession) -> ReportService:
     repo = ReportRepository(session)
     return ReportService(
         repo,
         ReportBuilder(repo, AuditEventRepository(session)),
         build_audit_service(session),
         NotificationService(NotificationRepository(session)),
-        readers,
+        audit_readers(session),
     )
 
 

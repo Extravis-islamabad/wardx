@@ -10,7 +10,7 @@ from src.routers.v1.discovery import discovery
 from src.routers.v1.health import health
 from src.routers.v1.identity import auth, mfa, roles, sign_in_networks, users
 from src.routers.v1.inventory import accounts, targets, templates
-from src.routers.v1.notify import notifications
+from src.routers.v1.notify import event_rules, notifications
 from src.routers.v1.platform import tenants
 from src.routers.v1.provider import apps, credentials, token
 from src.routers.v1.reports import reports
@@ -46,6 +46,7 @@ for _module in (
     token,
     credentials,
     notifications,
+    event_rules,
     requests,
     checkouts,
     emergency,
