@@ -30,6 +30,11 @@ class SnmpV3In(BaseModel):
 SnmpSecretIn = Annotated[SnmpV2cIn | SnmpV3In, Field(discriminator="version")]
 
 
+FieldValues = dict[
+    Annotated[str, Field(max_length=60)], Annotated[str, Field(max_length=16384)] | None
+]
+
+
 class AccountCreate(BaseModel):
     target_id: uuid.UUID
     # The safe the account goes into; omitted = the Default safe.
@@ -43,6 +48,16 @@ class AccountCreate(BaseModel):
     secret: str | None = Field(None, min_length=1, max_length=16384)
     # The initial secret of an snmp_v2c / snmp_v3 account (instead of ``secret``).
     snmp: SnmpSecretIn | None = None
+    # A secret template, which then sets ``secret_type``, and the values of its fields by key.
+    template_id: uuid.UUID | None = None
+    fields: FieldValues = Field(default_factory=dict)
+
+
+class AccountFieldsSet(BaseModel):
+    # None takes the template, and every field value, off the account.
+    template_id: uuid.UUID | None
+    # By field key: one left out keeps its value, an empty one clears it.
+    fields: FieldValues = Field(default_factory=dict)
 
 
 class AccountUpdate(BaseModel):

@@ -7,6 +7,8 @@ export const accountFormSchema = z.object({
   safe_id: z.string().min(1, 'Choose a folder'),
   username: z.string().trim().min(1, 'Required').max(255),
   secret_type: z.string(),
+  /** New accounts only; its fields are held beside the form. */
+  template_id: z.string().optional(),
   description: z.string().max(2000).optional(),
   exclusive_checkout: z.boolean(),
   max_checkout_minutes: z.number().int().min(1).max(1440),

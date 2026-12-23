@@ -6,10 +6,11 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import ARRAY, Boolean, ForeignKey, Integer, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.base import TZ, Base, utcnow
+from src.models.inventory.secret_template import SecretTemplate
 from src.models.inventory.target import Target
 from src.models.safes.safe import Safe
 
@@ -52,8 +53,15 @@ class Account(Base):
     risk_accepted_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     risk_accepted_at: Mapped[datetime | None] = mapped_column(TZ)
     risk_accepted_reason: Mapped[str | None] = mapped_column(Text)
+    template_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("inventory.secret_templates.id", ondelete="RESTRICT")
+    )
+    field_values: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)
+    secret_fields: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    fields_version: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(TZ, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TZ, default=utcnow, onupdate=utcnow)
 
     target: Mapped[Target] = relationship(lazy="joined", innerjoin=True)
     safe: Mapped[Safe] = relationship(lazy="joined", innerjoin=True)
+    template: Mapped[SecretTemplate | None] = relationship(lazy="joined")

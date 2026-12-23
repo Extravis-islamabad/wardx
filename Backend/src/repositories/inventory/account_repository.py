@@ -25,6 +25,7 @@ from src.core.enums import AccountShelf, CheckoutStatus
 from src.errors.exceptions import ConflictError
 from src.models import Account, AccountOpen, AccountStar, Checkout, Safe, Target
 from src.repositories.base import BaseRepository
+from src.repositories.inventory.template_repository import template_dto
 from src.repositories.safes.folder_repository import subtree_ids
 
 # How many accounts "recent" and "most opened" show.
@@ -66,6 +67,10 @@ def _to_dto(row: Account, active_checkouts: int = 0) -> AccountDTO:
         last_verify_method=row.last_verify_method,
         rotation_status=row.rotation_status,
         risk_flags=tuple(row.risk_flags or ()),
+        template=template_dto(row.template) if row.template else None,
+        field_values=row.field_values,
+        secret_fields=tuple(row.secret_fields),
+        fields_version=row.fields_version,
     )
 
 

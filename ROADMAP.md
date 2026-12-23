@@ -14,12 +14,12 @@ was planned then.
 | Favorites, Recent, Most Used, Checked Out | Starred, Recently opened, Opened most, In my hands | ✅ |
 | Area navigation with folder tree | Purple sidebar with foldable areas, arrow trail on top | ✅ |
 | Check-out, access requests, multi-level approval | Check-outs, Approvals | ✅ |
-| Secret templates with custom fields | | ⬜ next |
+| Secret templates with custom fields | Templates: text, notes, web address, number and choice fields; secret ones sealed and shown only on a check-out (`031_secret_templates.sql`). Every account still needs a target | ✅ |
 | Personal folders | | ⬜ |
 | Secret policy inherited down folders | Approval, rotation and application access (`030_folder_policy_inheritance.sql`) | ✅ |
 | Custom roles | Roles built from a permission catalog, never above the grantor's own (`029_custom_roles.sql`); not yet for directory users | ✅ |
 | IP address restrictions | | ⬜ |
-| Heartbeat and remote password changing | Verify and rotation: Linux and MikroTik only | 🟡 |
+| Heartbeat and remote password changing | Verify and rotation: Linux and MikroTik only; Cisco, Windows/AD and databases next | 🟡 |
 | Dependency changers | | ⬜ |
 | Launchers: SSH, RDP, web | SSH gateway with recording and command rules | 🟡 |
 | Discovery, import rules | | ⬜ |

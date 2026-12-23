@@ -21,6 +21,7 @@ from dataclasses import replace
 
 from src.contracts.dto.dashboard.stats_dto import AccountStatsDTO
 from src.contracts.dto.inventory.account_dto import AccountDTO, AccountFilterDTO
+from src.contracts.dto.inventory.template_dto import RevealedFieldDTO
 from src.core.context import Actor
 from src.core.enums import DEFAULT_SAFE_ID, SafePermission
 from src.errors.exceptions import AppError, ConflictError, NotFoundError
@@ -28,6 +29,7 @@ from src.models import utcnow
 from src.repositories.inventory.account_repository import AccountRepository
 from src.repositories.inventory.target_repository import TargetRepository
 from src.services.audit.audit_service import AuditService
+from src.services.inventory.account_fields import AccountFields
 from src.services.inventory.snmp_secrets import InvalidSnmpSecret, is_snmp, snmp_document
 from src.services.safes.safe_access_service import SafeAccessService
 from src.services.vault.vault_service import VaultService
@@ -69,12 +71,14 @@ class AccountService:
         vault: VaultService,
         audit: AuditService,
         access: SafeAccessService,
+        fields: AccountFields,
     ) -> None:
         self._accounts = accounts
         self._targets = targets
         self._vault = vault
         self._audit = audit
         self._access = access
+        self._fields = fields
 
     async def list(
         self, actor: Actor, filters: AccountFilterDTO, *, page: int, page_size: int
@@ -152,9 +156,18 @@ class AccountService:
         return await self._accounts.list_for_target(target_id)
 
     async def create(
-        self, actor: Actor, values: dict, secret: str | None, snmp: dict | None = None
+        self,
+        actor: Actor,
+        values: dict,
+        secret: str | None,
+        snmp: dict | None = None,
+        template_id: uuid.UUID | None = None,
+        field_values: dict[str, str | None] | None = None,
     ) -> AccountDTO:
         values = {**values, "safe_id": values.get("safe_id") or DEFAULT_SAFE_ID}
+        template = await self._fields.template(template_id) if template_id else None
+        if template:
+            values["secret_type"] = template.secret_type
         secret = secret_text(str(values.get("secret_type") or "password"), secret, snmp)
         await self._access.require(
             actor, values["safe_id"], SafePermission.MANAGE_ACCOUNTS, what="Safe"
@@ -164,6 +177,9 @@ class AccountService:
         account_id = await self._accounts.create(values)
         if secret:
             await self._store_secret(actor, await self.get(account_id, lock=True), secret)
+        if template or field_values:
+            account = await self.get(account_id, lock=True)
+            await self._fields.apply(actor, account, template, field_values or {})
         await self._audit.record(
             actor,
             "account.create",
@@ -175,6 +191,7 @@ class AccountService:
                 "safe_id": str(values["safe_id"]),
                 "username": values["username"],
                 "with_secret": bool(secret),
+                "template": template.name if template else None,
             },
         )
         await self._accounts.commit()
@@ -228,10 +245,36 @@ class AccountService:
         await self._accounts.commit()
         return await self.get(account_id)
 
+    async def set_fields(
+        self,
+        actor: Actor,
+        account_id: uuid.UUID,
+        template_id: uuid.UUID | None,
+        values: dict[str, str | None],
+    ) -> AccountDTO:
+        account = await self._manageable(actor, account_id)
+        template = await self._fields.template(template_id) if template_id else None
+        changed = await self._fields.apply(actor, account, template, values)
+        await self._audit.record(
+            actor,
+            "account.fields_update",
+            object_type="account",
+            object_id=account_id,
+            safe_id=account.safe_id,
+            details={"template": template.name if template else None, "changed": changed},
+        )
+        await self._accounts.commit()
+        return await self.get(account_id)
+
+    async def reveal_fields(self, account: AccountDTO) -> list[RevealedFieldDTO]:
+        """The secret fields in clear. Only for a caller that may reveal the secret itself."""
+        return await self._fields.reveal(account)
+
     async def delete(self, actor: Actor, account_id: uuid.UUID) -> None:
         account = await self._manageable(actor, account_id)
         await ensure_no_active_checkouts(self._accounts, [account_id])
         await self._vault.shred(ACCOUNT_SECRET, [account_id])
+        await self._fields.shred([account_id])
         await self._accounts.delete(account_id)
         await self._audit.record(
             actor,

@@ -44,6 +44,13 @@ CATALOG: tuple[PermissionInfo, ...] = (
         (p.INVENTORY_VIEW,),
     ),
     PermissionInfo(
+        p.TEMPLATES_MANAGE,
+        "Vault",
+        "Manage templates",
+        "Define which fields each kind of account has. Opens no account by itself.",
+        (p.INVENTORY_VIEW,),
+    ),
+    PermissionInfo(
         p.SAFES_MANAGE,
         "Vault",
         "Manage folders",

@@ -8,6 +8,7 @@ import {
   DashboardOutlined,
   DesktopOutlined,
   FolderOutlined,
+  FormOutlined,
   HistoryOutlined,
   KeyOutlined,
   SafetyCertificateOutlined,
@@ -86,6 +87,7 @@ const sections: NavSection[] = [
     items: [
       { key: ROUTES.SAFES, label: 'Folders', icon: <FolderOutlined /> },
       { key: ROUTES.TARGETS, label: 'Targets', icon: <CloudServerOutlined /> },
+      { key: ROUTES.TEMPLATES, label: 'Templates', icon: <FormOutlined /> },
       { key: ROUTES.COMMAND_POLICY, label: 'Command policy', icon: <CodeOutlined /> },
       { key: ROUTES.COMPANIES, label: 'Companies', icon: <BankOutlined /> },
     ],

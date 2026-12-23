@@ -9,6 +9,7 @@ POST /accounts/{account_id}/emergency-reveal — reveal any account's secret wit
 from __future__ import annotations
 
 import uuid
+from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -16,7 +17,10 @@ from fastapi import APIRouter, Depends, Query
 from src.contracts.dto.inventory.account_dto import AccountFilterDTO
 from src.contracts.schemas.requests.access.emergency_requests import EmergencyRevealRequest
 from src.contracts.schemas.requests.common import PageParams
-from src.contracts.schemas.responses.access.checkout_responses import RevealedSecretResponse
+from src.contracts.schemas.responses.access.checkout_responses import (
+    RevealedFieldResponse,
+    RevealedSecretResponse,
+)
 from src.contracts.schemas.responses.common import (
     CONFLICT_RESPONSE,
     FORBIDDEN_RESPONSE,
@@ -94,6 +98,7 @@ async def emergency_reveal(
             value=secret.value,
             expires_at=secret.expires_at,
             notice=secret.notice,
+            fields=[RevealedFieldResponse(**asdict(f)) for f in secret.fields],
         ),
         "Emergency reveal recorded and alerted",
     )

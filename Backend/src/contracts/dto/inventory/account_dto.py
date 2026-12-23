@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
+
+from src.contracts.dto.inventory.template_dto import SecretTemplateDTO
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,11 @@ class AccountDTO:
     last_verify_method: str | None = None
     rotation_status: str = "idle"
     risk_flags: tuple[str, ...] = ()
+    template: SecretTemplateDTO | None = None
+    # Template fields: plain values, and the keys of the secret ones that hold a value.
+    field_values: Mapping[str, str] = field(default_factory=dict)
+    secret_fields: tuple[str, ...] = ()
+    fields_version: int = 0
 
     @property
     def target_id(self) -> uuid.UUID:

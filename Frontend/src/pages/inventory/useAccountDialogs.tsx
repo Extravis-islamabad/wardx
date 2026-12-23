@@ -3,7 +3,7 @@ import { ConfirmModal } from '@/components';
 import { PERMISSIONS } from '@/constants/enums/permissions';
 import { useAuth } from '@/context/AuthContext';
 import { EmergencyRevealModal, RequestAccessModal, RevealModal } from '@/features/access/components';
-import { AccountFormModal, SetSecretModal } from '@/features/inventory/components';
+import { AccountFieldsModal, AccountFormModal, SetSecretModal } from '@/features/inventory/components';
 import { useDeleteAccount } from '@/features/inventory/hooks';
 import { AccountRotationDrawer } from '@/features/rotation/components';
 import { ConnectModal } from '@/features/sessions/components';
@@ -27,6 +27,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
   const [breakGlass, setBreakGlass] = useState<{ account: Account | null } | null>(null);
   const [form, setForm] = useState<{ account: Account | null } | null>(null);
   const [settingSecret, setSettingSecret] = useState<Account | null>(null);
+  const [detailing, setDetailing] = useState<Account | null>(null);
   const [accessing, setAccessing] = useState<Account | null>(null);
   const [revealing, setRevealing] = useState<Checkout | null>(null);
   const [connecting, setConnecting] = useState<Account | null>(null);
@@ -50,6 +51,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
         />
       )}
       <SetSecretModal account={settingSecret} onClose={() => setSettingSecret(null)} />
+      <AccountFieldsModal account={detailing} onClose={() => setDetailing(null)} />
       <RequestAccessModal account={accessing} onClose={() => setAccessing(null)} onCheckedOut={setRevealing} />
       <RevealModal checkout={revealing} onClose={() => setRevealing(null)} />
       {canBreakGlass && (
@@ -92,6 +94,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
       onConnect: setConnecting,
       onRotation: setRotationOf,
       onSetSecret: canManage ? setSettingSecret : undefined,
+      onDetails: canManage ? setDetailing : undefined,
       onEdit: canManage ? (a: Account) => setForm({ account: a }) : undefined,
       onDelete: canManage ? setDeleting : undefined,
       onEmergency: canBreakGlass ? (a: Account) => setBreakGlass({ account: a }) : undefined,

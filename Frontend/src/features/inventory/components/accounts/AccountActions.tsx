@@ -13,6 +13,7 @@ export interface AccountActionHandlers {
   onConnect: Handler;
   onRotation: Handler;
   onSetSecret?: Handler;
+  onDetails?: Handler;
   onEdit?: Handler;
   onDelete?: Handler;
   onEmergency?: Handler;
@@ -31,6 +32,7 @@ export function AccountActions({
   onConnect,
   onRotation,
   onSetSecret,
+  onDetails,
   onEdit,
   onDelete,
   onEmergency,
@@ -40,6 +42,7 @@ export function AccountActions({
   const extra: { key: string; label: string; run?: Handler; danger?: boolean; disabled?: boolean }[] = [
     { key: 'rotation', label: 'Rotation and verify', run: onRotation },
     { key: 'secret', label: 'Set secret', run: managed ? onSetSecret : undefined },
+    { key: 'details', label: 'Template and details', run: managed ? onDetails : undefined },
     { key: 'edit', label: 'Edit or move', run: managed ? onEdit : undefined },
     { key: 'emergency', label: 'Break glass', run: onEmergency, danger: true, disabled: !account.has_secret },
     { key: 'delete', label: 'Delete', run: managed ? onDelete : undefined, danger: true },

@@ -21,6 +21,21 @@ class SafeBriefResponse(BaseModel):
     name: str
 
 
+class TemplateBriefResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class AccountFieldResponse(BaseModel):
+    key: str
+    label: str
+    kind: str
+    secret: bool
+    # Whether it holds a value. ``value`` is never set for a secret field: check out to see it.
+    filled: bool
+    value: str | None
+
+
 class AccountResponse(BaseModel):
     id: uuid.UUID
     target: TargetBriefResponse
@@ -48,5 +63,7 @@ class AccountResponse(BaseModel):
     last_rotation_status: str | None = None
     rotation_status: str = "idle"
     risk_flags: list[str] = []
+    template: TemplateBriefResponse | None = None
+    fields: list[AccountFieldResponse] = []
     # Starred by the caller.
     starred: bool = False

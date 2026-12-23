@@ -51,8 +51,9 @@ export function LoginForm() {
   const onSubmit = async (values: LoginFormValues) => {
     setError(null);
     try {
-      await login(values.username, values.password, values.company);
-      rememberCompany(values.company);
+      // A remembered company must not be sent while the field for it is not shown.
+      await login(values.username, values.password, askCompany ? values.company : undefined);
+      if (askCompany) rememberCompany(values.company);
     } catch (e) {
       setError(errorMessage(e));
     }

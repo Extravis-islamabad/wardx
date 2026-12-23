@@ -225,13 +225,18 @@ class CheckoutService:
         value = await self._vault.read(
             owner_type=ACCOUNT_SECRET, owner_id=account.id, version=account.secret_version
         )
+        fields = await self._accounts.reveal_fields(account)
         await self._audit.record(
             actor,
             "secret.reveal",
             object_type="checkout",
             object_id=co.id,
             safe_id=account.safe_id,
-            details={"account_id": str(account.id), "version": account.secret_version},
+            details={
+                "account_id": str(account.id),
+                "version": account.secret_version,
+                "fields": [f.key for f in fields],
+            },
         )
         await self._checkouts.commit()
         return RevealedSecretDTO(
@@ -240,6 +245,7 @@ class CheckoutService:
             secret_type=account.secret_type,
             value=value,
             expires_at=co.expires_at,
+            fields=tuple(fields),
         )
 
     async def checkin(self, actor: Actor, checkout_id: uuid.UUID) -> CheckoutDTO:

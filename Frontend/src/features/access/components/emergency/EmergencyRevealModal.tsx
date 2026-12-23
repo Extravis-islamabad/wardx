@@ -1,17 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CopyOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
-import { Alert, Button as AntdButton, Input, Modal, Select, Space } from 'antd';
+import { Alert, Input, Modal, Select } from 'antd';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
+import { SecretValues } from '@/features/access/components/SecretValue';
 import { REVEAL_AUTO_HIDE_SECONDS } from '@/features/access/constants';
 import { useEmergencyAccounts, useEmergencyReveal } from '@/features/access/hooks';
 import { emergencyRevealSchema, type EmergencyRevealValues } from '@/features/access/schemas/emergencySchema';
 import type { RevealedSecret } from '@/services/access-services';
 import type { Account } from '@/services/inventory-services';
 import { notify } from '@/utils/notify';
-
-const MASK_MAX_LENGTH = 24;
 
 const PICK_PAGE = { page: 1, page_size: 50 } as const;
 
@@ -30,7 +28,6 @@ export function EmergencyRevealModal({ open, account: preselected, onClose }: Em
   const candidates = useEmergencyAccounts({ ...PICK_PAGE, search: search || undefined }, open && !preselected);
   const account = preselected ?? picked;
   const [secret, setSecret] = useState<RevealedSecret | null>(null);
-  const [visible, setVisible] = useState(false);
   const [left, setLeft] = useState(REVEAL_AUTO_HIDE_SECONDS);
   const {
     control,
@@ -41,7 +38,6 @@ export function EmergencyRevealModal({ open, account: preselected, onClose }: Em
 
   useEffect(() => {
     setSecret(null);
-    setVisible(false);
     setLeft(REVEAL_AUTO_HIDE_SECONDS);
     setPicked(null);
     reset({ reason: '' });
@@ -67,12 +63,6 @@ export function EmergencyRevealModal({ open, account: preselected, onClose }: Em
     } catch {
       // apiClient's interceptor already toasted the failure.
     }
-  };
-
-  const copy = async () => {
-    if (!secret) return;
-    await navigator.clipboard.writeText(secret.value);
-    notify.success('Copied — clear your clipboard when done');
   };
 
   return (
@@ -135,19 +125,7 @@ export function EmergencyRevealModal({ open, account: preselected, onClose }: Em
           </>
         ) : (
           <>
-            <Space.Compact block>
-              <Input
-                readOnly
-                value={visible ? secret.value : '•'.repeat(Math.min(secret.value?.length ?? 0, MASK_MAX_LENGTH))}
-                className="font-mono"
-              />
-              <AntdButton
-                aria-label={visible ? 'Hide secret' : 'Show secret'}
-                icon={visible ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-                onClick={() => setVisible((v) => !v)}
-              />
-              <AntdButton aria-label="Copy secret" icon={<CopyOutlined />} onClick={() => void copy()} />
-            </Space.Compact>
+            <SecretValues secret={secret} />
             <Alert
               className="!mt-3"
               type="warning"

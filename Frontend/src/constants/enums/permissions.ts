@@ -10,6 +10,8 @@ export enum PERMISSIONS {
   ACCESS_USE = 'access.use',
   TARGETS_MANAGE = 'inventory.manage',
   ACCOUNTS_MANAGE = 'inventory.manage',
+  /** Define which fields each kind of account has. */
+  TEMPLATES_MANAGE = 'templates.manage',
   SAFES_MANAGE = 'safes.manage',
   REQUESTS_DECIDE = 'access.approve',
   CHECKOUTS_VIEW_ALL = 'access.view_all',

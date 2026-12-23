@@ -59,6 +59,16 @@ class SecretType(StrEnum):
     SNMP_V3 = "snmp_v3"
 
 
+class FieldKind(StrEnum):
+    """What a secret template's field holds."""
+
+    TEXT = "text"
+    NOTES = "notes"
+    URL = "url"
+    NUMBER = "number"
+    CHOICE = "choice"
+
+
 class AccountShelf(StrEnum):
     """Personal cuts of the account list."""
 

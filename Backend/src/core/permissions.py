@@ -12,6 +12,8 @@ from src.core.enums import Role
 
 INVENTORY_VIEW = "inventory.view"
 INVENTORY_MANAGE = "inventory.manage"
+# Define secret templates: which fields accounts of a kind have.
+TEMPLATES_MANAGE = "templates.manage"
 ACCESS_USE = "access.use"
 ACCESS_APPROVE = "access.approve"
 # Approvers by role. Deciding a request is decided per safe (approve) and level; this
@@ -61,6 +63,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
         {
             INVENTORY_VIEW,
             INVENTORY_MANAGE,
+            TEMPLATES_MANAGE,
             ACCESS_USE,
             ACCESS_APPROVE,
             ACCESS_VIEW_ALL,

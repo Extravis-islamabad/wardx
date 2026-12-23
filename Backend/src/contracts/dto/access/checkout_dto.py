@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from src.contracts.dto.access.access_request_dto import AccountBriefDTO, UserBriefDTO
+from src.contracts.dto.inventory.template_dto import RevealedFieldDTO
 
 
 @dataclass(frozen=True)
@@ -48,3 +49,5 @@ class RevealedSecretDTO:
     expires_at: datetime
     # Break-glass: why the revealed (current) version may not be what the device uses.
     notice: str | None = None
+    # The account's secret template fields.
+    fields: tuple[RevealedFieldDTO, ...] = ()

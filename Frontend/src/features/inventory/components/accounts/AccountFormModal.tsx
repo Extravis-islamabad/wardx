@@ -9,6 +9,7 @@ import { PICKER_PAGE } from '@/constants/globals';
 import { useCreateAccount, useTargets, useUpdateAccount } from '@/features/inventory/hooks';
 import { FolderSelect } from '@/features/safes/components/FolderSelect';
 import { useFolders } from '@/features/safes/hooks';
+import { useTemplates } from '@/features/templates/hooks';
 import type { Folder } from '@/services/safes-services';
 import {
   accountFormSchema,
@@ -16,6 +17,7 @@ import {
   type AccountFormValues,
 } from '@/features/inventory/schemas/accountSchema';
 import type { Account, SnmpSecret } from '@/services/inventory-services';
+import { missingFields, TemplateFieldInputs, type FieldValues } from './TemplateFieldInputs';
 import { emptySnmpSecret, SnmpSecretFields, snmpPayload } from './SnmpSecretFields';
 import { notify } from '@/utils/notify';
 
@@ -49,6 +51,7 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<AccountFormValues>({
     resolver: zodResolver(accountFormSchema),
@@ -56,11 +59,17 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
   });
 
   const secretType = useWatch({ control, name: 'secret_type' });
+  const templateId = useWatch({ control, name: 'template_id' });
+  const templates = useTemplates({ enabled: open && !editing });
+  const template = templates.data?.find((t) => t.id === templateId);
+  const [fieldValues, setFieldValues] = useState<FieldValues>({});
   const snmp = !editing && isSnmpType(secretType);
   const [snmpSecret, setSnmpSecret] = useState<SnmpSecret>(emptySnmpSecret('snmp_v2c'));
 
   useEffect(() => {
-    if (open) reset(accountFormValuesFrom(account, startIn));
+    if (!open) return;
+    reset(accountFormValuesFrom(account, startIn));
+    setFieldValues({});
   }, [open, account, startIn, reset]);
 
   useEffect(() => {
@@ -68,6 +77,11 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
   }, [secretType]);
 
   const onSubmit = async (values: AccountFormValues) => {
+    const missing = missingFields(template?.fields ?? [], fieldValues);
+    if (missing.length > 0) {
+      notify.error(`Fill in: ${missing.join(', ')}`);
+      return;
+    }
     try {
       if (account) {
         // Target, username and secret type are fixed once the account exists.
@@ -77,11 +91,13 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
           payload: { safe_id, description, exclusive_checkout, max_checkout_minutes },
         });
       } else {
-        await createAccount(
-          snmp
-            ? { ...values, secret: undefined, snmp: snmpPayload(snmpSecret) }
-            : { ...values, secret: values.secret || undefined },
-        );
+        const fields = Object.fromEntries((template?.fields ?? []).map((f) => [f.key, fieldValues[f.key] ?? '']));
+        await createAccount({
+          ...values,
+          template_id: template?.id,
+          fields,
+          ...(snmp ? { secret: undefined, snmp: snmpPayload(snmpSecret) } : { secret: values.secret || undefined }),
+        });
       }
       notify.success(editing ? 'Account updated' : 'Account added');
       onClose();
@@ -101,6 +117,31 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
       destroyOnHidden
     >
       <Box className="px-2 border-0">
+        {!editing && (
+          <FormField label="Template" htmlFor="account-template" hint={template?.description ?? 'Adds the fields this kind of account needs'}>
+            <Controller
+              control={control}
+              name="template_id"
+              render={({ field }) => (
+                <Select
+                  {...field}
+                  id="account-template"
+                  className="w-full"
+                  allowClear
+                  placeholder="None"
+                  value={field.value || undefined}
+                  loading={templates.isLoading}
+                  onChange={(id?: string) => {
+                    field.onChange(id);
+                    const type = templates.data?.find((t) => t.id === id)?.secret_type;
+                    if (type) setValue('secret_type', type);
+                  }}
+                  options={templates.data?.map((t) => ({ value: t.id, label: t.name }))}
+                />
+              )}
+            />
+          </FormField>
+        )}
         <FormField label="Target" htmlFor="account-target" required error={errors.target_id?.message}>
           <Controller
             control={control}
@@ -161,7 +202,7 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
               control={control}
               name="secret_type"
               render={({ field }) => (
-                <Select {...field} id="account-secret-type" className="w-full" disabled={editing} options={SECRET_TYPES} />
+                <Select {...field} id="account-secret-type" className="w-full" disabled={editing || !!template} options={SECRET_TYPES} />
               )}
             />
           </FormField>
@@ -181,6 +222,7 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
             />
           </FormField>
         )}
+        {template && <TemplateFieldInputs fields={template.fields} value={fieldValues} onChange={setFieldValues} />}
         <div className="grid grid-cols-2 gap-x-3">
           <FormField label="Exclusive" htmlFor="account-exclusive">
             <Controller

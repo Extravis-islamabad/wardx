@@ -10,6 +10,7 @@ export enum ROUTES {
   ACCOUNT_DETAIL = '/accounts/:accountId',
   /** Folders (the API calls them safes). */
   SAFES = '/safes',
+  TEMPLATES = '/templates',
   ROTATION = '/rotation',
 
   // Access

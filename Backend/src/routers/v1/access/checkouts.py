@@ -19,6 +19,7 @@ from src.contracts.schemas.requests.access.checkout_requests import CheckoutCrea
 from src.contracts.schemas.requests.common import PageParams
 from src.contracts.schemas.responses.access.checkout_responses import (
     CheckoutResponse,
+    RevealedFieldResponse,
     RevealedSecretResponse,
 )
 from src.contracts.schemas.responses.common import (
@@ -133,6 +134,7 @@ async def reveal(
             secret_type=secret.secret_type,
             value=secret.value,
             expires_at=secret.expires_at,
+            fields=[RevealedFieldResponse(**asdict(f)) for f in secret.fields],
         )
     )
 

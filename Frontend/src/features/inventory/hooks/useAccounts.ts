@@ -70,6 +70,16 @@ export function useSetAccountSecret() {
   });
 }
 
+export function useSetAccountFields() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: { id: string; template_id: string | null; fields: Record<string, string> }) =>
+      accountsService.setFields(id, payload),
+    // Templates count their accounts.
+    onSuccess: () => qc.invalidateQueries({ queryKey: inventoryKeys.all }),
+  });
+}
+
 export function useDeleteAccount() {
   const qc = useQueryClient();
   return useMutation({

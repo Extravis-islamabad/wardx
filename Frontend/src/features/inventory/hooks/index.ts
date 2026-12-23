@@ -8,5 +8,6 @@ export {
   useCreateAccount,
   useUpdateAccount,
   useSetAccountSecret,
+  useSetAccountFields,
   useDeleteAccount,
 } from './useAccounts';

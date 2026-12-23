@@ -117,6 +117,7 @@ class EmergencyAccessService:
         value = await self._vault.read(
             owner_type=ACCOUNT_SECRET, owner_id=account.id, version=account.secret_version
         )
+        fields = await self._accounts.reveal_fields(account)
         notice = await self._rotation.break_glass_notice(account.id)
         details = {
             "account_id": str(account.id),
@@ -125,6 +126,7 @@ class EmergencyAccessService:
             "username": account.username,
             "version": account.secret_version,
             "reason": reason,
+            "fields": [f.key for f in fields],
         }
         await self._audit.record(
             actor,
@@ -153,4 +155,5 @@ class EmergencyAccessService:
             value=value,
             expires_at=now + timedelta(minutes=minutes),
             notice=notice,
+            fields=tuple(fields),
         )

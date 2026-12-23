@@ -16,6 +16,7 @@ const Targets = lazy(() => import('@/pages/inventory/Targets'));
 const Accounts = lazy(() => import('@/pages/inventory/Accounts'));
 const AccountDetail = lazy(() => import('@/pages/inventory/AccountDetail'));
 const Safes = lazy(() => import('@/pages/safes/Safes'));
+const Templates = lazy(() => import('@/pages/inventory/Templates'));
 const RotationJobs = lazy(() => import('@/pages/rotation/RotationJobs'));
 
 // Access
@@ -66,6 +67,7 @@ const routes = createBrowserRouter([
       { path: ROUTES.ACCOUNTS, element: guard(ROUTES.ACCOUNTS, <Accounts />) },
       { path: ROUTES.ACCOUNT_DETAIL, element: guard(ROUTES.ACCOUNT_DETAIL, <AccountDetail />) },
       { path: ROUTES.SAFES, element: guard(ROUTES.SAFES, <Safes />) },
+      { path: ROUTES.TEMPLATES, element: guard(ROUTES.TEMPLATES, <Templates />) },
       { path: ROUTES.ROTATION, element: guard(ROUTES.ROTATION, <RotationJobs />) },
       { path: ROUTES.CHECKOUTS, element: guard(ROUTES.CHECKOUTS, <Checkouts />) },
       { path: ROUTES.REQUESTS, element: guard(ROUTES.REQUESTS, <Requests />) },

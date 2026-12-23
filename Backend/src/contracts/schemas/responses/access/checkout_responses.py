@@ -27,6 +27,12 @@ class CheckoutResponse(BaseModel):
     emergency: bool = False
 
 
+class RevealedFieldResponse(BaseModel):
+    key: str
+    label: str
+    value: str
+
+
 class RevealedSecretResponse(BaseModel):
     checkout_id: uuid.UUID
     username: str
@@ -34,3 +40,5 @@ class RevealedSecretResponse(BaseModel):
     value: str
     expires_at: datetime
     notice: str | None = None
+    # The secret fields of the account's template.
+    fields: list[RevealedFieldResponse] = []

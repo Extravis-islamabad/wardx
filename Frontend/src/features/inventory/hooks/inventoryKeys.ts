@@ -5,6 +5,7 @@ export const inventoryKeys = {
   all: ['inventory'] as const,
   targetsAll: () => ['inventory', 'targets'] as const,
   targets: (params: PageQuery) => ['inventory', 'targets', params] as const,
+  templates: () => ['inventory', 'templates'] as const,
   accountsAll: () => ['inventory', 'accounts'] as const,
   /** Under accountsAll, so account changes refresh an open account page too. */
   account: (id: string) => ['inventory', 'accounts', 'one', id] as const,

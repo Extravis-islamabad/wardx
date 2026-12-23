@@ -18,9 +18,12 @@ from src.dependencies.vault import build_vault_service
 from src.repositories.inventory.account_repository import AccountRepository
 from src.repositories.inventory.account_shelf_repository import AccountShelfRepository
 from src.repositories.inventory.target_repository import TargetRepository
+from src.repositories.inventory.template_repository import TemplateRepository
+from src.services.inventory.account_fields import AccountFields
 from src.services.inventory.account_service import AccountService
 from src.services.inventory.account_shelf_service import AccountShelfService
 from src.services.inventory.target_service import TargetService
+from src.services.inventory.template_service import TemplateService
 
 
 def build_target_service(session: AsyncSession) -> TargetService:
@@ -40,6 +43,9 @@ def build_account_service(session: AsyncSession) -> AccountService:
         build_vault_service(session),
         build_audit_service(session),
         build_safe_access_service(session),
+        AccountFields(
+            TemplateRepository(session), AccountRepository(session), build_vault_service(session)
+        ),
     )
 
 
@@ -55,6 +61,11 @@ async def get_account_shelf_service(session: SQLSessionDep) -> AccountShelfServi
     return AccountShelfService(AccountShelfRepository(session), build_account_service(session))
 
 
+async def get_template_service(session: SQLSessionDep) -> TemplateService:
+    return TemplateService(TemplateRepository(session), build_audit_service(session))
+
+
+TemplateServiceDep = Annotated[TemplateService, Depends(get_template_service)]
 AccountShelfServiceDep = Annotated[AccountShelfService, Depends(get_account_shelf_service)]
 TargetServiceDep = Annotated[TargetService, Depends(get_target_service)]
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]

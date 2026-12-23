@@ -7,6 +7,7 @@ PATCH  /accounts/{account_id}        — change check-out policy
 PUT    /accounts/{account_id}/star   — star it for yourself (DELETE: unstar)
 POST   /accounts/{account_id}/open   — note that you opened it (your recent list)
 PUT    /accounts/{account_id}/secret — store a new secret version
+PUT    /accounts/{account_id}/fields — its template and the values of its fields
 DELETE /accounts/{account_id}        — delete an account and every secret version
 """
 
@@ -22,6 +23,7 @@ from src.contracts.dto.inventory.account_dto import AccountDTO, AccountFilterDTO
 from src.contracts.schemas.requests.common import PageParams
 from src.contracts.schemas.requests.inventory.account_requests import (
     AccountCreate,
+    AccountFieldsSet,
     AccountUpdate,
     SecretSet,
 )
@@ -37,9 +39,11 @@ from src.contracts.schemas.responses.common import (
 )
 from src.contracts.schemas.responses.dashboard.stats_responses import AccountStatsResponse
 from src.contracts.schemas.responses.inventory.account_responses import (
+    AccountFieldResponse,
     AccountResponse,
     SafeBriefResponse,
     TargetBriefResponse,
+    TemplateBriefResponse,
 )
 from src.core.enums import AccountShelf
 from src.core.permissions import INVENTORY_MANAGE, INVENTORY_VIEW
@@ -51,6 +55,7 @@ router = APIRouter(prefix="/accounts", tags=["inventory"])
 
 def account_response(dto: AccountDTO, starred: bool = False) -> AccountResponse:
     """Shared with the break-glass router."""
+    template = dto.template
     return AccountResponse(
         id=dto.id,
         target=TargetBriefResponse(
@@ -83,6 +88,18 @@ def account_response(dto: AccountDTO, starred: bool = False) -> AccountResponse:
         last_rotation_status=dto.last_rotation_status,
         rotation_status=dto.rotation_status,
         risk_flags=list(dto.risk_flags),
+        template=TemplateBriefResponse(id=template.id, name=template.name) if template else None,
+        fields=[
+            AccountFieldResponse(
+                key=f.key,
+                label=f.label,
+                kind=f.kind,
+                secret=f.secret,
+                filled=f.key in (dto.secret_fields if f.secret else dto.field_values),
+                value=None if f.secret else dto.field_values.get(f.key),
+            )
+            for f in (template.fields if template else ())
+        ],
         starred=starred,
     )
 
@@ -220,9 +237,11 @@ async def create_account(
 ) -> APIResponse[AccountResponse]:
     account = await service.create(
         actor,
-        request.model_dump(exclude={"secret", "snmp"}),
+        request.model_dump(exclude={"secret", "snmp", "template_id", "fields"}),
         request.secret,
         request.snmp.model_dump(exclude_none=True) if request.snmp else None,
+        request.template_id,
+        request.fields,
     )
     return ok(account_response(account))
 
@@ -264,6 +283,26 @@ async def set_secret(
     snmp = request.snmp.model_dump(exclude_none=True) if request.snmp else None
     account = await service.set_secret(actor, account_id, request.value, snmp)
     return ok(account_response(account), "Secret stored")
+
+
+@router.put(
+    "/{account_id}/fields",
+    response_model=APIResponse[AccountResponse],
+    dependencies=[Depends(require_permission(INVENTORY_MANAGE))],
+    summary="Set an account's template and the values of its fields",
+    responses={
+        **UNAUTHORIZED_RESPONSE,
+        **FORBIDDEN_RESPONSE,
+        **NOT_FOUND_RESPONSE,
+        **CONFLICT_RESPONSE,
+        **VALIDATION_ERROR_RESPONSE,
+    },
+)
+async def set_fields(
+    account_id: uuid.UUID, request: AccountFieldsSet, service: AccountServiceDep, actor: ActorDep
+) -> APIResponse[AccountResponse]:
+    account = await service.set_fields(actor, account_id, request.template_id, request.fields)
+    return ok(account_response(account))
 
 
 @router.delete(

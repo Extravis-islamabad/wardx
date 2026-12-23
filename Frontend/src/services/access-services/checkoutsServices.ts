@@ -26,6 +26,8 @@ export interface RevealedSecret {
   expires_at: string;
   /** Break-glass only: why the revealed (current) version may not be what the device uses. */
   notice?: string | null;
+  /** The secret fields of the account's template. */
+  fields: { key: string; label: string; value: string }[];
 }
 
 export interface CheckoutCreatePayload {

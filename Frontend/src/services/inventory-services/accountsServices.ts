@@ -1,6 +1,7 @@
 /** Wraps /api/v1/accounts/*: privileged accounts and their vaulted secrets. */
 import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse, PageQuery, Paginated } from '@/types/api';
+import type { FieldKind } from './templatesServices';
 import type { Target } from './targetsServices';
 
 export interface Account {
@@ -32,6 +33,9 @@ export interface Account {
   rotation_status: string;
   /** e.g. high_risk_empty_password */
   risk_flags: string[];
+  template: { id: string; name: string } | null;
+  /** The template's fields. A secret one never carries its value here. */
+  fields: { key: string; label: string; kind: FieldKind; secret: boolean; filled: boolean; value: string | null }[];
   /** Starred by the signed-in user. */
   starred: boolean;
 }
@@ -72,6 +76,9 @@ export interface AccountInput {
   secret?: string;
   /** The initial secret of an snmp_v2c / snmp_v3 account (instead of `secret`). */
   snmp?: SnmpSecret;
+  template_id?: string;
+  /** Template field values by key. */
+  fields?: Record<string, string>;
   rotate_after_use?: boolean;
   rotation_interval_days?: number | null;
   password_length?: number;
@@ -114,6 +121,15 @@ export const accountsService = {
   async setSecret(id: string, value: string | SnmpSecret): Promise<ApiResponse<Account>> {
     const body = typeof value === 'string' ? { value } : { snmp: value };
     const { data } = await apiClient.put<ApiResponse<Account>>(`${BASE}/${id}/secret`, body);
+    return data;
+  },
+
+  /** A field left out keeps its value; an empty one is cleared. */
+  async setFields(
+    id: string,
+    payload: { template_id: string | null; fields: Record<string, string> },
+  ): Promise<ApiResponse<Account>> {
+    const { data } = await apiClient.put<ApiResponse<Account>>(`${BASE}/${id}/fields`, payload);
     return data;
   },
 

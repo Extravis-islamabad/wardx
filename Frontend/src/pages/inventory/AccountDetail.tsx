@@ -96,6 +96,27 @@ export default function AccountDetail() {
           </Descriptions>
         </SectionCard>
       </div>
+      {account.template && (
+        <SectionCard title={account.template.name}>
+          <Descriptions size="small" column={{ xs: 1, lg: 2 }}>
+            {account.fields.map((f) => (
+              <Descriptions.Item key={f.key} label={f.label}>
+                {!f.filled ? (
+                  '—'
+                ) : f.secret ? (
+                  <span className="opacity-65">Stored; check out to see it</span>
+                ) : f.kind === 'url' ? (
+                  <a href={f.value ?? undefined} target="_blank" rel="noopener noreferrer">
+                    {f.value}
+                  </a>
+                ) : (
+                  <span className="whitespace-pre-wrap">{f.value}</span>
+                )}
+              </Descriptions.Item>
+            ))}
+          </Descriptions>
+        </SectionCard>
+      )}
       {dialogs}
     </PageShell>
   );
