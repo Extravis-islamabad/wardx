@@ -14,7 +14,7 @@ from src.errors.exceptions import ConflictError
 from src.models import Account, Safe, SafeMember
 from src.repositories.base import BaseRepository
 
-_DUPLICATE = "A safe with this name already exists"
+_DUPLICATE = "A safe with this name already exists here"
 
 
 def _to_dto(row: Safe, accounts: int = 0, members: int = 0) -> SafeDTO:
@@ -30,6 +30,9 @@ def _to_dto(row: Safe, accounts: int = 0, members: int = 0) -> SafeDTO:
         allow_app_fetch=row.allow_app_fetch,
         app_cache_seconds=row.app_cache_seconds,
         approval_required=row.approval_required,
+        parent_id=row.parent_id,
+        inherit_permissions=row.inherit_permissions,
+        permission_source_id=row.permission_source_id,
     )
 
 
@@ -43,7 +46,7 @@ def _counts():
     members = (
         select(func.count())
         .select_from(SafeMember)
-        .where(SafeMember.safe_id == Safe.id)
+        .where(SafeMember.safe_id == Safe.permission_source_id)
         .scalar_subquery()
     )
     return accounts, members
@@ -90,7 +93,9 @@ class SafeRepository(BaseRepository):
             select(func.count()).select_from(Account).where(Account.safe_id.in_(safes))
         )
         members = await self._session.scalar(
-            select(func.count()).select_from(SafeMember).where(SafeMember.safe_id.in_(safes))
+            select(func.count())
+            .select_from(SafeMember)
+            .where(SafeMember.safe_id.in_(select(Safe.permission_source_id).where(*scope)))
         )
         return SafeStatsDTO(
             total=total,
@@ -112,7 +117,8 @@ class SafeRepository(BaseRepository):
         return set(await self._session.scalars(select(Safe.id).where(Safe.is_active)))
 
     async def create(self, values: dict[str, Any]) -> uuid.UUID:
-        row = Safe(**values)
+        safe_id = uuid.uuid4()
+        row = Safe(id=safe_id, **{"permission_source_id": safe_id, **values})
         self._session.add(row)
         try:
             await self._session.flush()

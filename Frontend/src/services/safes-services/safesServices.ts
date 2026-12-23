@@ -25,12 +25,30 @@ export interface Safe {
   allow_app_fetch: boolean;
   /** max_cache_seconds served to apps. */
   app_cache_seconds: number;
+  /** The folder it sits in; null at the top level. */
+  parent_id: string | null;
+  /** Its members are the parent folder's, not its own. */
+  inherit_permissions: boolean;
   created_at: string;
   updated_at: string;
 }
 
+/** A folder in the tree (GET /safes/tree): just enough to draw and pick from it. */
+export type Folder = Pick<
+  Safe,
+  'id' | 'name' | 'parent_id' | 'inherit_permissions' | 'is_active' | 'account_count' | 'my_permissions'
+>;
+
+export interface FolderLocation {
+  parent_id: string | null;
+  inherit_permissions: boolean;
+}
+
 export interface SafeInput {
   name: string;
+  /** On create only; moving is `move`. */
+  parent_id?: string | null;
+  inherit_permissions?: boolean;
   description?: string | null;
   is_active?: boolean;
 }
@@ -110,6 +128,21 @@ const BASE = 'safes';
 export const safesService = {
   async list(params: PageQuery): Promise<Paginated<Safe>> {
     const { data } = await apiClient.get<Paginated<Safe>>(BASE, { params });
+    return data;
+  },
+
+  async tree(): Promise<ApiResponse<Folder[]>> {
+    const { data } = await apiClient.get<ApiResponse<Folder[]>>(`${BASE}/tree`);
+    return data;
+  },
+
+  async get(id: string): Promise<ApiResponse<Safe>> {
+    const { data } = await apiClient.get<ApiResponse<Safe>>(`${BASE}/${id}`);
+    return data;
+  },
+
+  async move(id: string, payload: FolderLocation): Promise<ApiResponse<Safe>> {
+    const { data } = await apiClient.put<ApiResponse<Safe>>(`${BASE}/${id}/location`, payload);
     return data;
   },
 

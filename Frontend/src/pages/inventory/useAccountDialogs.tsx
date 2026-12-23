@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { ConfirmModal } from '@/components';
+import { PERMISSIONS } from '@/constants/enums/permissions';
+import { useAuth } from '@/context/AuthContext';
+import { EmergencyRevealModal, RequestAccessModal, RevealModal } from '@/features/access/components';
+import { AccountFormModal, SetSecretModal } from '@/features/inventory/components';
+import { useDeleteAccount } from '@/features/inventory/hooks';
+import { AccountRotationDrawer } from '@/features/rotation/components';
+import { ConnectModal } from '@/features/sessions/components';
+import type { Checkout } from '@/services/access-services';
+import type { Account } from '@/services/inventory-services';
+import { notify } from '@/utils/notify';
+
+interface Options {
+  /** Current rows, so an open rotation drawer shows fresh data. */
+  accounts?: Account[];
+  /** Where a new account goes unless the user picks another folder. */
+  folderId?: string | null;
+  onDeleted?: () => void;
+}
+
+/** What can be done with an account, shared by the vault list and the account page. */
+export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {}) {
+  const { canAccess } = useAuth();
+  const canManage = canAccess({ permission: PERMISSIONS.ACCOUNTS_MANAGE });
+  const canBreakGlass = canAccess({ permission: PERMISSIONS.ACCESS_EMERGENCY });
+  const [breakGlass, setBreakGlass] = useState<{ account: Account | null } | null>(null);
+  const [form, setForm] = useState<{ account: Account | null } | null>(null);
+  const [settingSecret, setSettingSecret] = useState<Account | null>(null);
+  const [accessing, setAccessing] = useState<Account | null>(null);
+  const [revealing, setRevealing] = useState<Checkout | null>(null);
+  const [connecting, setConnecting] = useState<Account | null>(null);
+  const [deleting, setDeleting] = useState<Account | null>(null);
+  const [rotationOf, setRotationOf] = useState<Account | null>(null);
+  const { mutateAsync: removeAccount } = useDeleteAccount();
+
+  const dialogs = (
+    <>
+      <AccountRotationDrawer
+        account={accounts?.find((a) => a.id === rotationOf?.id) ?? rotationOf}
+        canManage={canManage}
+        onClose={() => setRotationOf(null)}
+      />
+      {canManage && (
+        <AccountFormModal
+          open={form !== null}
+          account={form?.account}
+          folderId={folderId}
+          onClose={() => setForm(null)}
+        />
+      )}
+      <SetSecretModal account={settingSecret} onClose={() => setSettingSecret(null)} />
+      <RequestAccessModal account={accessing} onClose={() => setAccessing(null)} onCheckedOut={setRevealing} />
+      <RevealModal checkout={revealing} onClose={() => setRevealing(null)} />
+      {canBreakGlass && (
+        <EmergencyRevealModal
+          open={breakGlass !== null}
+          account={breakGlass?.account ?? null}
+          onClose={() => setBreakGlass(null)}
+        />
+      )}
+      {connecting && <ConnectModal account={connecting} onClose={() => setConnecting(null)} />}
+      <ConfirmModal
+        open={deleting !== null}
+        danger
+        title="Delete account and its stored secrets?"
+        confirmLabel="Delete"
+        onCancel={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (!deleting) return;
+          try {
+            await removeAccount(deleting.id);
+            notify.success('Account deleted');
+            setDeleting(null);
+            onDeleted?.();
+          } catch {
+            // apiClient's interceptor already toasted the failure.
+          }
+        }}
+      />
+    </>
+  );
+
+  return {
+    canManage,
+    canBreakGlass,
+    dialogs,
+    addAccount: () => setForm({ account: null }),
+    breakGlassAny: () => setBreakGlass({ account: null }),
+    actions: {
+      onAccess: setAccessing,
+      onConnect: setConnecting,
+      onRotation: setRotationOf,
+      onSetSecret: canManage ? setSettingSecret : undefined,
+      onEdit: canManage ? (a: Account) => setForm({ account: a }) : undefined,
+      onDelete: canManage ? setDeleting : undefined,
+      onEmergency: canBreakGlass ? (a: Account) => setBreakGlass({ account: a }) : undefined,
+    },
+  };
+}

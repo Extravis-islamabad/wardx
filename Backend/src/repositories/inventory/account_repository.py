@@ -21,10 +21,14 @@ from src.contracts.dto.rotation.rotation_dto import (
     OUT_OF_SYNC,
     VERIFY_UNTRUSTWORTHY,
 )
-from src.core.enums import CheckoutStatus
+from src.core.enums import AccountShelf, CheckoutStatus
 from src.errors.exceptions import ConflictError
-from src.models import Account, Checkout, Safe, Target
+from src.models import Account, AccountOpen, AccountStar, Checkout, Safe, Target
 from src.repositories.base import BaseRepository
+from src.repositories.safes.folder_repository import subtree_ids
+
+# How many accounts "recent" and "most opened" show.
+SHELF_SIZE = 15
 
 
 def _to_dto(row: Account, active_checkouts: int = 0) -> AccountDTO:
@@ -65,6 +69,28 @@ def _to_dto(row: Account, active_checkouts: int = 0) -> AccountDTO:
     )
 
 
+def _shelf(shelf: str, viewer_id: uuid.UUID | None):
+    """(condition, leading order) that cuts the list to one of the viewer's shelves."""
+    if shelf == AccountShelf.STARRED:
+        starred = select(AccountStar.account_id).where(AccountStar.user_id == viewer_id)
+        return Account.id.in_(starred), []
+    if shelf == AccountShelf.HELD:
+        held = select(Checkout.account_id).where(
+            Checkout.user_id == viewer_id, Checkout.status == CheckoutStatus.ACTIVE
+        )
+        return Account.id.in_(held), []
+    rank = AccountOpen.last_opened_at if shelf == AccountShelf.RECENT else AccountOpen.open_count
+    mine = AccountOpen.user_id == viewer_id
+    top = (
+        select(AccountOpen.account_id)
+        .where(mine)
+        .order_by(rank.desc(), AccountOpen.account_id)
+        .limit(SHELF_SIZE)
+    )
+    ranked = select(rank).where(mine, AccountOpen.account_id == Account.id).scalar_subquery()
+    return Account.id.in_(top), [ranked.desc()]
+
+
 class AccountRepository(BaseRepository):
     async def active_checkout_counts(
         self, account_ids: Sequence[uuid.UUID]
@@ -85,7 +111,11 @@ class AccountRepository(BaseRepository):
         if filters.target_id:
             conditions.append(Account.target_id == filters.target_id)
         if filters.safe_id:
-            conditions.append(Account.safe_id == filters.safe_id)
+            conditions.append(
+                Account.safe_id.in_(select(subtree_ids(filters.safe_id).c.id))
+                if filters.include_subfolders
+                else Account.safe_id == filters.safe_id
+            )
         if filters.safe_ids is not None:
             conditions.append(Account.safe_id.in_(filters.safe_ids))
         if filters.search:
@@ -97,11 +127,15 @@ class AccountRepository(BaseRepository):
                     func.lower(Target.address).like(like),
                 )
             )
+        order = []
+        if filters.shelf:
+            condition, order = _shelf(filters.shelf, filters.viewer_id)
+            conditions.append(condition)
         base = select(Account).join(Account.target).where(*conditions)
         total = await self._session.scalar(select(func.count()).select_from(base.subquery()))
         rows = list(
             await self._session.scalars(
-                base.order_by(func.lower(Target.name), func.lower(Account.username))
+                base.order_by(*order, func.lower(Target.name), func.lower(Account.username))
                 .offset((page - 1) * page_size)
                 .limit(page_size)
             )

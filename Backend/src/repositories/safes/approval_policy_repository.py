@@ -83,7 +83,11 @@ class ApprovalPolicyRepository(BaseRepository):
         members = (
             await self._session.execute(
                 select(SafeMember.principal_type, SafeMember.principal_key).where(
-                    SafeMember.safe_id == safe_id, approve
+                    SafeMember.safe_id
+                    == select(Safe.permission_source_id)
+                    .where(Safe.id == safe_id)
+                    .scalar_subquery(),
+                    approve,
                 )
             )
         ).all()

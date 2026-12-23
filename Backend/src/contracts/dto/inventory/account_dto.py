@@ -71,3 +71,8 @@ class AccountFilterDTO:
     safe_id: uuid.UUID | None = None
     # Only accounts in these safes (the caller's listable safes); None = no restriction.
     safe_ids: frozenset[uuid.UUID] | None = None
+    # With safe_id: the folders below it too.
+    include_subfolders: bool = False
+    # One of viewer_id's own cuts of the list (AccountShelf).
+    shelf: str | None = None
+    viewer_id: uuid.UUID | None = None

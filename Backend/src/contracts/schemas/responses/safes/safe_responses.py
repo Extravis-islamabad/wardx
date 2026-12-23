@@ -24,8 +24,25 @@ class SafeResponse(BaseModel):
     # how long apps may cache what they fetch.
     allow_app_fetch: bool = False
     app_cache_seconds: int = 300
+    # The folder tree. Members apply from permission_source_id (itself unless it inherits).
+    parent_id: uuid.UUID | None = None
+    inherit_permissions: bool = False
+    permission_source_id: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class FolderResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    # null at the top level, and when the caller cannot see the parent.
+    parent_id: uuid.UUID | None
+    inherit_permissions: bool
+    is_active: bool
+    # Accounts directly in this folder.
+    account_count: int
+    # The caller's effective permissions on it.
+    my_permissions: list[str]
 
 
 class SafeAppFetchResponse(BaseModel):

@@ -32,6 +32,8 @@ export interface Account {
   rotation_status: string;
   /** e.g. high_risk_empty_password */
   risk_flags: string[];
+  /** Starred by the signed-in user. */
+  starred: boolean;
 }
 
 /** The account as embedded in requests and check-outs. */
@@ -82,6 +84,20 @@ export const accountsService = {
   async list(params: PageQuery): Promise<Paginated<Account>> {
     const { data } = await apiClient.get<Paginated<Account>>(BASE, { params });
     return data;
+  },
+
+  async get(id: string): Promise<ApiResponse<Account>> {
+    const { data } = await apiClient.get<ApiResponse<Account>>(`${BASE}/${id}`);
+    return data;
+  },
+
+  async setStar(id: string, starred: boolean): Promise<void> {
+    await (starred ? apiClient.put(`${BASE}/${id}/star`) : apiClient.delete(`${BASE}/${id}/star`));
+  },
+
+  /** Feeds "recently opened" and "opened most". */
+  async noteOpened(id: string): Promise<void> {
+    await apiClient.post(`${BASE}/${id}/open`);
   },
 
   async create(payload: AccountInput): Promise<ApiResponse<Account>> {

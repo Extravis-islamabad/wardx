@@ -7,14 +7,16 @@ import {
   SafetyCertificateOutlined,
   SunOutlined,
 } from '@ant-design/icons';
-import { Avatar, Button, Dropdown, Layout, Menu, Tooltip } from 'antd';
+import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Tooltip } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import StatusTag from '@/components/status/StatusTag';
 import SuspenseBoundary from '@/components/SuspenseBoundary';
 import Text from '@/components/text';
 import { PageHeadingSlotContext } from './PageHeadingSlot';
-import { getAccessibleMenuItems, selectedMenuKey, toAntdMenuItems } from '@/constants/menuConfig';
+import { PanelLabel, PanelLink } from './PanelLink';
+import { VaultPanel } from './VaultPanel';
+import { getAccessibleSections, locate, VAULT_SECTION } from '@/constants/menuConfig';
 import { ROUTES } from '@/constants/enums/routes';
 import { StatusVariant } from '@/constants/enums/status';
 import { ThemeMode } from '@/constants/enums/theme';
@@ -27,95 +29,98 @@ enum UserMenuKey {
   LOGOUT = 'logout',
 }
 
-const SIDER_STORAGE_KEY = 'wardx.sider.collapsed';
-const SIDER_WIDTH = 200;
-/** Collapsed, the sider keeps a rail of icons (labels move to tooltips). */
-const SIDER_COLLAPSED_WIDTH = 48;
+const PANEL_STORAGE_KEY = 'wardx.panel.hidden';
+const PANEL_WIDTH = 232;
 
-const readCollapsed = (): boolean => {
+const readHidden = (): boolean => {
   try {
-    return localStorage.getItem(SIDER_STORAGE_KEY) === '1';
+    return localStorage.getItem(PANEL_STORAGE_KEY) === '1';
   } catch {
     return false;
   }
 };
 
+/** Areas across the top; the open area's pages (or the vault's folders) in a panel on the left. */
 export function BaseLayout() {
   const { user, logout, canAccess } = useAuth();
   const { mode, toggle } = useTheme();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const items = useMemo(() => getAccessibleMenuItems(canAccess), [canAccess]);
-  const selectedKey = selectedMenuKey(items, pathname);
-  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const { pathname, search } = useLocation();
+  const wide = Grid.useBreakpoint().lg ?? true;
+  const sections = useMemo(() => getAccessibleSections(canAccess), [canAccess]);
+  const { section, item } = locate(sections, pathname);
+  const [hidden, setHidden] = useState(readHidden);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [headingSlot, setHeadingSlot] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     try {
-      localStorage.setItem(SIDER_STORAGE_KEY, collapsed ? '1' : '0');
+      localStorage.setItem(PANEL_STORAGE_KEY, hidden ? '1' : '0');
     } catch {
       // Not persisted; fine.
     }
-  }, [collapsed]);
+  }, [hidden]);
+
+  // On a narrow screen the panel is a sheet: choosing something closes it.
+  useEffect(() => setSheetOpen(false), [pathname, search]);
+
+  const isVault = section?.key === VAULT_SECTION;
+  const hasPanel = isVault || (section?.items.length ?? 0) > 1;
+  const panelShown = wide ? !hidden : sheetOpen;
+  const panel = section && hasPanel && (
+    <nav aria-label={section.label} className="flex flex-col py-2">
+      {isVault ? (
+        <VaultPanel />
+      ) : (
+        <>
+          <PanelLabel>{section.label}</PanelLabel>
+          {section.items.map((i) => (
+            <PanelLink
+              key={i.key}
+              icon={i.icon}
+              label={i.label}
+              active={i.key === item?.key}
+              onClick={() => navigate(i.key)}
+            />
+          ))}
+        </>
+      )}
+    </nav>
+  );
 
   return (
     <Layout className="!min-h-screen">
-      <Layout.Sider
-        collapsible
-        collapsed={collapsed}
-        onCollapse={setCollapsed}
-        breakpoint="lg"
-        trigger={null}
-        width={SIDER_WIDTH}
-        collapsedWidth={SIDER_COLLAPSED_WIDTH}
-        className="!sticky top-0 h-screen [&>.ant-layout-sider-children]:flex [&>.ant-layout-sider-children]:flex-col"
-      >
-        <div
-          className={`flex h-10 shrink-0 items-center gap-2 border-b border-(--nav-hover-bg) ${collapsed ? 'justify-center' : 'px-4'}`}
-        >
+      <header className="sticky top-0 z-20 flex h-12 items-stretch gap-1 bg-(--nav-background) pr-3 pl-4 text-(--nav-item-color)">
+        <div className="flex shrink-0 items-center gap-2 pr-3">
           <SafetyCertificateOutlined className="text-lg text-(--nav-accent)!" />
-          {collapsed ? null : (
-            <Text as="span" variant="h3" className="font-bold! tracking-[0.5px] text-(--nav-foreground)!">
-              WardX
-            </Text>
-          )}
+          <Text as="span" variant="h3" className="hidden font-bold! text-(--nav-foreground)! sm:inline">
+            WardX
+          </Text>
         </div>
-        {/* Only the menu scrolls; the logo above and sign-out below stay pinned. */}
-        <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-          <Menu
-            className="wardx-nav !border-0 !pt-1"
-            theme="dark"
-            mode="inline"
-            inlineCollapsed={collapsed}
-            selectedKeys={[selectedKey]}
-            items={toAntdMenuItems(items)}
-            onClick={({ key }) => navigate(key)}
-          />
-        </div>
-        <div className="shrink-0 border-t border-(--nav-hover-bg) p-1">
-          <Tooltip title={collapsed ? 'Sign out everywhere' : undefined} placement="right">
-            <button
-              type="button"
-              onClick={() => void logout()}
-              className={`flex h-8 w-full cursor-pointer items-center gap-2.5 border-0 bg-transparent text-xs text-(--nav-item-color) hover:bg-(--nav-hover-bg) hover:text-(--error-text) ${collapsed ? 'justify-center' : 'px-5'}`}
-            >
-              <LogoutOutlined className="text-sm" />
-              {collapsed ? null : <span>Sign out everywhere</span>}
-            </button>
-          </Tooltip>
-        </div>
-      </Layout.Sider>
-      <Layout className="min-w-0">
-        <Layout.Header className="sticky top-0 z-10 flex items-center gap-2 border-b border-(--border) !leading-none">
-          <Button
-            type="text"
-            size="small"
-            aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
-            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => setCollapsed((c) => !c)}
-          />
-          {/* The current page's heading lands here (PageShell portals it in). */}
-          <div ref={setHeadingSlot} className="flex min-w-0 flex-1 items-center" />
+        <nav aria-label="Areas" className="flex min-w-0 flex-1 items-stretch overflow-x-auto">
+          {sections.map((s) => {
+            const active = s.key === section?.key;
+            return (
+              <button
+                key={s.key}
+                type="button"
+                title={s.label}
+                aria-label={s.label}
+                aria-current={active ? 'true' : undefined}
+                onClick={() => navigate(s.items[0]?.key ?? ROUTES.HOME)}
+                className={`flex shrink-0 cursor-pointer items-center gap-2 border-0 border-b-2 bg-transparent px-3 text-[13px] hover:bg-(--nav-hover-bg) hover:text-(--nav-foreground) ${
+                  active
+                    ? 'border-(--nav-accent) font-semibold text-(--nav-foreground)'
+                    : 'border-transparent text-(--nav-item-color)'
+                }`}
+              >
+                {s.icon}
+                <span className="hidden md:inline">{s.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+        <div className="wardx-topbar-tools flex shrink-0 items-center gap-1">
           <NotificationBell />
           <Tooltip title={mode === ThemeMode.DARK ? 'Light theme' : 'Dark theme'}>
             <Button
@@ -127,6 +132,7 @@ export function BaseLayout() {
             />
           </Tooltip>
           <Dropdown
+            trigger={['click']}
             menu={{
               items: [
                 { key: UserMenuKey.SECURITY, icon: <LockOutlined />, label: 'Security (MFA)' },
@@ -135,19 +141,61 @@ export function BaseLayout() {
               onClick: ({ key }) => (key === UserMenuKey.LOGOUT ? void logout() : navigate(ROUTES.SECURITY)),
             }}
           >
-            <span className="flex cursor-pointer items-center gap-1.5 text-xs">
-              <Avatar size={22}>{user?.username?.slice(0, 1)?.toUpperCase()}</Avatar>
-              <span>{user?.full_name || user?.username}</span>
-              {user?.role ? <StatusTag label={user.role} variant={StatusVariant.OUTLINE} /> : null}
-            </span>
+            <button
+              type="button"
+              aria-label="Your account"
+              className="flex cursor-pointer items-center gap-1.5 border-0 bg-transparent text-xs text-(--nav-foreground)"
+            >
+              <Avatar size={24}>{user?.username?.slice(0, 1)?.toUpperCase()}</Avatar>
+              <span className="hidden lg:inline">{user?.full_name || user?.username}</span>
+            </button>
           </Dropdown>
-        </Layout.Header>
-        <Layout.Content className="min-w-0 p-2">
-          <PageHeadingSlotContext.Provider value={headingSlot}>
-            <SuspenseBoundary>
-              <Outlet />
-            </SuspenseBoundary>
-          </PageHeadingSlotContext.Provider>
+        </div>
+      </header>
+      <Layout className="min-w-0" hasSider>
+        {panel && wide && !hidden && (
+          <aside
+            style={{ width: PANEL_WIDTH }}
+            className="sticky top-12 h-[calc(100vh-3rem)] shrink-0 overflow-y-auto border-r border-(--border) bg-(--card)"
+          >
+            {panel}
+          </aside>
+        )}
+        {panel && !wide && (
+          <Drawer
+            open={sheetOpen}
+            onClose={() => setSheetOpen(false)}
+            placement="left"
+            size={PANEL_WIDTH + 40}
+            title={section.label}
+            styles={{ body: { padding: 0 } }}
+          >
+            {panel}
+          </Drawer>
+        )}
+        <Layout.Content className="min-w-0">
+          <div className="flex min-h-11 items-center gap-2 px-3 pt-1">
+            {panel && (
+              <Button
+                type="text"
+                size="small"
+                aria-label={panelShown ? 'Hide panel' : 'Show panel'}
+                aria-expanded={panelShown}
+                icon={panelShown ? <MenuFoldOutlined /> : <MenuUnfoldOutlined />}
+                onClick={() => (wide ? setHidden((h) => !h) : setSheetOpen((o) => !o))}
+              />
+            )}
+            {/* The current page's heading lands here (PageShell portals it in). */}
+            <div ref={setHeadingSlot} className="flex min-w-0 flex-1 items-center" />
+            {user?.role ? <StatusTag label={user.role} variant={StatusVariant.OUTLINE} /> : null}
+          </div>
+          <div className="px-2 pb-2">
+            <PageHeadingSlotContext.Provider value={headingSlot}>
+              <SuspenseBoundary>
+                <Outlet />
+              </SuspenseBoundary>
+            </PageHeadingSlotContext.Provider>
+          </div>
         </Layout.Content>
       </Layout>
     </Layout>

@@ -4,7 +4,8 @@ import { SafePermission } from '@/constants/enums/safes';
 import { StatusVariant } from '@/constants/enums/status';
 import { tableStateProps } from '@/lib/tableStateProps';
 import type { Safe } from '@/services/safes-services';
-import type { useSafes } from '@/features/safes/hooks';
+import { useFolders, type useSafes } from '@/features/safes/hooks';
+import { folderTrail } from '@/features/safes/folderTree';
 import { SafeHealthTag } from './SafeHealthTag';
 
 interface SafesTableProps {
@@ -14,19 +15,30 @@ interface SafesTableProps {
   canManage: boolean;
   onEdit: (safe: Safe) => void;
   onMembers: (safe: Safe) => void;
+  onMove: (safe: Safe) => void;
 }
 
-export function SafesTable({ query, pagination, canManage, onEdit, onMembers }: SafesTableProps) {
+export function SafesTable({ query, pagination, canManage, onEdit, onMembers, onMove }: SafesTableProps) {
+  const folders = useFolders();
   const columns: TableProps<Safe>['columns'] = [
     {
-      title: 'Safe',
+      title: 'Folder',
       key: 'name',
       render: (_, s) => (
-        <Space size={4}>
-          <Typography.Text strong>{s?.name}</Typography.Text>
+        <Space size={4} wrap>
+          <Typography.Text strong className="whitespace-nowrap">{s?.name}</Typography.Text>
+          {s?.inherit_permissions && <StatusTag label="shares members" variant={StatusVariant.OUTLINE} />}
           {!s?.is_active && <StatusTag label="inactive" variant={StatusVariant.NEUTRAL} />}
         </Space>
       ),
+    },
+    {
+      title: 'Inside',
+      key: 'parent',
+      render: (_, s) =>
+        folderTrail(folders.data, s?.parent_id)
+          .map((f) => f.name)
+          .join(' / ') || 'Top level',
     },
     {
       title: 'Description',
@@ -56,7 +68,7 @@ export function SafesTable({ query, pagination, canManage, onEdit, onMembers }: 
     {
       title: '',
       key: 'actions',
-      width: 170,
+      width: 210,
       render: (_, s) => (
         <Space>
           <Button variant="admin" size="small" onClick={() => onMembers(s)}>
@@ -67,6 +79,11 @@ export function SafesTable({ query, pagination, canManage, onEdit, onMembers }: 
               Edit
             </Button>
           )}
+          {canManage && (
+            <Button variant="admin" size="small" onClick={() => onMove(s)}>
+              Move
+            </Button>
+          )}
         </Space>
       ),
     },
@@ -75,7 +92,7 @@ export function SafesTable({ query, pagination, canManage, onEdit, onMembers }: 
   return (
     <DataTable<Safe>
       rowKey="id"
-      {...tableStateProps(query, "Couldn't load safes")}
+      {...tableStateProps(query, "Couldn't load folders")}
       dataSource={query?.data?.data}
       pagination={pagination}
       columns={columns}

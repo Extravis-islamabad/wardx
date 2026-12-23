@@ -59,6 +59,16 @@ class SecretType(StrEnum):
     SNMP_V3 = "snmp_v3"
 
 
+class AccountShelf(StrEnum):
+    """Personal cuts of the account list."""
+
+    STARRED = "starred"
+    RECENT = "recent"
+    MOST_OPENED = "most_opened"
+    # Checked out by you right now.
+    HELD = "held"
+
+
 class RequestStatus(StrEnum):
     PENDING = "pending"
     APPROVED = "approved"

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import uuid
+
 from pydantic import BaseModel, Field
 
 from src.core.enums import ApproverType, PrincipalType, SafePermission, TicketMode
@@ -11,6 +13,16 @@ class SafeCreate(BaseModel):
     name: str = Field(min_length=1, max_length=150)
     description: str | None = Field(None, max_length=2000)
     is_active: bool = True
+    # The folder it goes into; omitted: the top level.
+    parent_id: uuid.UUID | None = None
+    # Use the parent's members (the default inside a folder) or start with none of its own.
+    inherit_permissions: bool | None = None
+
+
+class FolderMove(BaseModel):
+    # null: the top level.
+    parent_id: uuid.UUID | None
+    inherit_permissions: bool
 
 
 class SafeUpdate(BaseModel):

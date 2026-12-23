@@ -4,6 +4,8 @@ GET    /accounts                     — page through accounts (target, safe, se
 GET    /accounts/{account_id}        — one account
 POST   /accounts                     — add an account, optionally with its secret
 PATCH  /accounts/{account_id}        — change check-out policy
+PUT    /accounts/{account_id}/star   — star it for yourself (DELETE: unstar)
+POST   /accounts/{account_id}/open   — note that you opened it (your recent list)
 PUT    /accounts/{account_id}/secret — store a new secret version
 DELETE /accounts/{account_id}        — delete an account and every secret version
 """
@@ -39,14 +41,15 @@ from src.contracts.schemas.responses.inventory.account_responses import (
     SafeBriefResponse,
     TargetBriefResponse,
 )
+from src.core.enums import AccountShelf
 from src.core.permissions import INVENTORY_MANAGE, INVENTORY_VIEW
 from src.dependencies.auth import ActorDep, require_permission
-from src.dependencies.inventory import AccountServiceDep
+from src.dependencies.inventory import AccountServiceDep, AccountShelfServiceDep
 
 router = APIRouter(prefix="/accounts", tags=["inventory"])
 
 
-def account_response(dto: AccountDTO) -> AccountResponse:
+def account_response(dto: AccountDTO, starred: bool = False) -> AccountResponse:
     """Shared with the break-glass router."""
     return AccountResponse(
         id=dto.id,
@@ -80,6 +83,7 @@ def account_response(dto: AccountDTO) -> AccountResponse:
         last_rotation_status=dto.last_rotation_status,
         rotation_status=dto.rotation_status,
         risk_flags=list(dto.risk_flags),
+        starred=starred,
     )
 
 
@@ -92,20 +96,30 @@ def account_response(dto: AccountDTO) -> AccountResponse:
 )
 async def list_accounts(
     service: AccountServiceDep,
+    shelves: AccountShelfServiceDep,
     actor: ActorDep,
     paging: Annotated[PageParams, Depends()],
     target_id: uuid.UUID | None = None,
     safe_id: uuid.UUID | None = None,
+    include_subfolders: bool = False,
+    shelf: AccountShelf | None = None,
     search: Annotated[str | None, Query(max_length=100)] = None,
 ) -> PaginatedAPIResponse[AccountResponse]:
     rows, total = await service.list(
         actor,
-        AccountFilterDTO(target_id=target_id, safe_id=safe_id, search=search),
+        AccountFilterDTO(
+            target_id=target_id,
+            safe_id=safe_id,
+            include_subfolders=include_subfolders,
+            shelf=shelf,
+            search=search,
+        ),
         page=paging.page,
         page_size=paging.page_size,
     )
+    starred = await shelves.starred(actor, [a.id for a in rows])
     return PaginatedAPIResponse[AccountResponse](
-        data=[account_response(a) for a in rows],
+        data=[account_response(a, a.id in starred) for a in rows],
         total=total,
         page=paging.page,
         page_size=paging.page_size,
@@ -133,9 +147,58 @@ async def account_stats(
     responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE, **NOT_FOUND_RESPONSE},
 )
 async def get_account(
-    account_id: uuid.UUID, service: AccountServiceDep, actor: ActorDep
+    account_id: uuid.UUID,
+    service: AccountServiceDep,
+    shelves: AccountShelfServiceDep,
+    actor: ActorDep,
 ) -> APIResponse[AccountResponse]:
-    return ok(account_response(await service.get_visible(actor, account_id)))
+    account = await service.get_visible(actor, account_id)
+    return ok(account_response(account, bool(await shelves.starred(actor, [account_id]))))
+
+
+_SHELF_RESPONSES = {**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE, **NOT_FOUND_RESPONSE}
+
+
+@router.put(
+    "/{account_id}/star",
+    response_model=APIResponse[None],
+    dependencies=[Depends(require_permission(INVENTORY_VIEW))],
+    summary="Star an account for yourself",
+    responses=_SHELF_RESPONSES,
+)
+async def star_account(
+    account_id: uuid.UUID, shelves: AccountShelfServiceDep, actor: ActorDep
+) -> APIResponse[None]:
+    await shelves.set_star(actor, account_id, True)
+    return ok(None)
+
+
+@router.delete(
+    "/{account_id}/star",
+    response_model=APIResponse[None],
+    dependencies=[Depends(require_permission(INVENTORY_VIEW))],
+    summary="Remove your star from an account",
+    responses=_SHELF_RESPONSES,
+)
+async def unstar_account(
+    account_id: uuid.UUID, shelves: AccountShelfServiceDep, actor: ActorDep
+) -> APIResponse[None]:
+    await shelves.set_star(actor, account_id, False)
+    return ok(None)
+
+
+@router.post(
+    "/{account_id}/open",
+    response_model=APIResponse[None],
+    dependencies=[Depends(require_permission(INVENTORY_VIEW))],
+    summary="Note that you opened an account (feeds your recent list)",
+    responses=_SHELF_RESPONSES,
+)
+async def open_account(
+    account_id: uuid.UUID, shelves: AccountShelfServiceDep, actor: ActorDep
+) -> APIResponse[None]:
+    await shelves.record_open(actor, account_id)
+    return ok(None)
 
 
 @router.post(

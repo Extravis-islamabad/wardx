@@ -33,6 +33,8 @@ export function SafeMembersDrawer({ safe, onClose }: { safe: Safe | null; onClos
   const canSeeMembers = canManageSafes || !!safe?.my_permissions.includes(SafePermission.MANAGE_MEMBERS);
   const canSeeAudit =
     canAccess({ permission: PERMISSIONS.AUDIT_VIEW }) || !!safe?.my_permissions.includes(SafePermission.VIEW_AUDIT);
+  // Inherited members are changed on the folder they come from.
+  const inherited = !!safe?.inherit_permissions;
   const members = useSafeMembers(canSeeMembers ? safe?.id : undefined);
   const { mutateAsync: updateMember } = useUpdateSafeMember(safe?.id ?? '');
   const { mutateAsync: removeMember } = useRemoveSafeMember(safe?.id ?? '');
@@ -73,8 +75,8 @@ export function SafeMembersDrawer({ safe, onClose }: { safe: Safe | null; onClos
               <StatusTag label={SafePermission.FETCH} variant={StatusVariant.OUTLINE} />
             </span>
           </Tooltip>
-        ) : m?.principal_type === PrincipalType.ROLE ? (
-          <Tooltip title="Migrated role member: read-only">
+        ) : m?.principal_type === PrincipalType.ROLE || inherited ? (
+          <Tooltip title={inherited ? 'Set on the folder above' : 'Migrated role member: read-only'}>
             <Space size={4} wrap>
               {m.permissions.map((p) => (
                 <StatusTag key={p} label={p} variant={StatusVariant.OUTLINE} />
@@ -98,7 +100,8 @@ export function SafeMembersDrawer({ safe, onClose }: { safe: Safe | null; onClos
       key: 'actions',
       width: 100,
       render: (_, m) =>
-        m?.principal_type !== PrincipalType.ROLE && (
+        m?.principal_type !== PrincipalType.ROLE &&
+        !inherited && (
           <Button variant="danger" size="small" onClick={() => setRemoving(m)}>
             Remove
           </Button>
@@ -123,13 +126,19 @@ export function SafeMembersDrawer({ safe, onClose }: { safe: Safe | null; onClos
                     className="!mb-3"
                     type="info"
                     showIcon
-                    title="Nobody can grant to themselves, a group they belong to, or their own role: another administrator must."
+                    title={
+                      inherited
+                        ? 'These members come from the folder above. Change them there, or stop sharing members in Setup, Folders, Move.'
+                        : 'Nobody can grant to themselves, a group they belong to, or their own role: another administrator must.'
+                    }
                   />
-                  <div className="mb-3 flex justify-end">
-                    <Button variant="primary" size="small" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
-                      Add member
-                    </Button>
-                  </div>
+                  {!inherited && (
+                    <div className="mb-3 flex justify-end">
+                      <Button variant="primary" size="small" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
+                        Add member
+                      </Button>
+                    </div>
+                  )}
                   <DataTable<SafeMember>
                     rowKey="id"
                     {...tableStateProps(members, "Couldn't load members")}
@@ -188,7 +197,7 @@ export function SafeMembersDrawer({ safe, onClose }: { safe: Safe | null; onClos
         open={removing !== null}
         danger
         title="Remove this member?"
-        description="They lose every permission this membership gave them on the safe."
+        description="They lose every permission this membership gave them on the folder."
         confirmLabel="Remove"
         onCancel={() => setRemoving(null)}
         onConfirm={async () => {

@@ -16,8 +16,10 @@ from src.dependencies.database import SQLSessionDep
 from src.dependencies.safes import build_safe_access_service
 from src.dependencies.vault import build_vault_service
 from src.repositories.inventory.account_repository import AccountRepository
+from src.repositories.inventory.account_shelf_repository import AccountShelfRepository
 from src.repositories.inventory.target_repository import TargetRepository
 from src.services.inventory.account_service import AccountService
+from src.services.inventory.account_shelf_service import AccountShelfService
 from src.services.inventory.target_service import TargetService
 
 
@@ -49,5 +51,10 @@ async def get_account_service(session: SQLSessionDep) -> AccountService:
     return build_account_service(session)
 
 
+async def get_account_shelf_service(session: SQLSessionDep) -> AccountShelfService:
+    return AccountShelfService(AccountShelfRepository(session), build_account_service(session))
+
+
+AccountShelfServiceDep = Annotated[AccountShelfService, Depends(get_account_shelf_service)]
 TargetServiceDep = Annotated[TargetService, Depends(get_target_service)]
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]

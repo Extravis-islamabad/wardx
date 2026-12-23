@@ -22,11 +22,13 @@ from src.repositories.identity.group_cache_repository import GroupCacheRepositor
 from src.repositories.identity.user_repository import UserRepository
 from src.repositories.provider.app_repository import AppRepository
 from src.repositories.safes.approval_policy_repository import ApprovalPolicyRepository
+from src.repositories.safes.folder_repository import FolderRepository
 from src.repositories.safes.safe_health_repository import SafeHealthRepository
 from src.repositories.safes.safe_member_repository import SafeMemberRepository
 from src.repositories.safes.safe_repository import SafeRepository
 from src.services.directory.group_membership_service import GroupMembershipService
 from src.services.safes.approval_policy_service import ApprovalPolicyService
+from src.services.safes.folder_service import FolderService
 from src.services.safes.safe_access_service import SafeAccessService
 from src.services.safes.safe_app_fetch_service import SafeAppFetchService
 from src.services.safes.safe_audit_service import SafeAuditService
@@ -112,6 +114,20 @@ async def get_safe_service(session: SQLSessionDep) -> SafeService:
     return build_safe_service(session)
 
 
+def build_folder_service(session: AsyncSession) -> FolderService:
+    return FolderService(
+        FolderRepository(session),
+        SafeMemberRepository(session),
+        build_safe_access_service(session),
+        build_audit_service(session),
+    )
+
+
+async def get_folder_service(session: SQLSessionDep) -> FolderService:
+    return build_folder_service(session)
+
+
+FolderServiceDep = Annotated[FolderService, Depends(get_folder_service)]
 SafeServiceDep = Annotated[SafeService, Depends(get_safe_service)]
 SafeHealthServiceDep = Annotated[SafeHealthService, Depends(get_safe_health_service)]
 ApprovalPolicyServiceDep = Annotated[ApprovalPolicyService, Depends(get_approval_policy_service)]

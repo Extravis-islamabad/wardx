@@ -5,6 +5,8 @@ export const safesKeys = {
   all: ['safes'] as const,
   listAll: () => ['safes', 'list'] as const,
   list: (params: PageQuery) => ['safes', 'list', params] as const,
+  tree: () => ['safes', 'tree'] as const,
+  one: (safeId: string) => ['safes', 'one', safeId] as const,
   members: (safeId: string) => ['safes', 'members', safeId] as const,
   health: () => ['safes', 'health'] as const,
   policy: (safeId: string) => ['safes', 'policy', safeId] as const,

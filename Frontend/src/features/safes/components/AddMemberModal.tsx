@@ -97,7 +97,7 @@ export function AddMemberModal({ safe, onClose }: { safe: Safe | null; onClose: 
             htmlFor="member-app"
             required
             error={errors.principal_key?.message}
-            hint={canListApps ? 'It may fetch credentials from this safe (audited, not a check-out).' : "Enter the application's id (listing apps needs apps.manage)."}
+            hint={canListApps ? 'It may fetch credentials from this folder (audited, not a check-out).' : "Enter the application's id (listing apps needs apps.manage)."}
           >
             <Controller
               control={control}
@@ -180,7 +180,7 @@ export function AddMemberModal({ safe, onClose }: { safe: Safe | null; onClose: 
         )}
         <FormField label="Permissions" htmlFor="member-permissions" required error={errors.permissions?.message}>
           {principalType === PrincipalType.APP ? (
-            <Tooltip title="Fetch the credentials of this safe's accounts through the provider API">
+            <Tooltip title="Fetch the credentials of this folder's accounts through the provider API">
               <Checkbox id="member-permissions" checked disabled>
                 Fetch (the only permission an application holds)
               </Checkbox>

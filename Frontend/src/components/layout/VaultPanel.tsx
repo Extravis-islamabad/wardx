@@ -1,0 +1,129 @@
+import {
+  AppstoreOutlined,
+  ClockCircleOutlined,
+  FireOutlined,
+  FolderOpenOutlined,
+  FolderOutlined,
+  StarOutlined,
+  UnlockOutlined,
+} from '@ant-design/icons';
+import { Input, Skeleton, Tree, type TreeDataNode } from 'antd';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import ErrorState from '@/components/state/ErrorState';
+import { ROUTES } from '@/constants/enums/routes';
+import { Shelf, SHELF_LABEL, VaultParam } from '@/constants/enums/vault';
+import { buildFolderTree, folderTrail, type FolderNode } from '@/features/safes/folderTree';
+import { useFolders } from '@/features/safes/hooks';
+import { PanelLabel, PanelLink } from './PanelLink';
+
+const SHELF_ICON: Record<Shelf, ReactNode> = {
+  [Shelf.STARRED]: <StarOutlined />,
+  [Shelf.RECENT]: <ClockCircleOutlined />,
+  [Shelf.MOST_OPENED]: <FireOutlined />,
+  [Shelf.HELD]: <UnlockOutlined />,
+};
+
+const toTreeData = (nodes: FolderNode[]): TreeDataNode[] =>
+  nodes.map((n) => ({
+    key: n.id,
+    title: (
+      <span className={`flex min-w-0 items-center gap-1.5 ${n.is_active ? '' : 'opacity-50'}`} title={n.name}>
+        <span className="truncate">{n.name}</span>
+        {n.account_count > 0 && <span className="text-[11px] opacity-60">{n.account_count}</span>}
+      </span>
+    ),
+    icon: ({ expanded }: { expanded?: boolean }) =>
+      expanded && n.children.length ? <FolderOpenOutlined /> : <FolderOutlined />,
+    children: toTreeData(n.children),
+  }));
+
+/** The vault's side panel: personal shelves, then the folder tree. */
+export function VaultPanel() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const folders = useFolders();
+  const [filter, setFilter] = useState('');
+  const [opened, setOpened] = useState<string[]>([]);
+
+  const onList = pathname === ROUTES.ACCOUNTS;
+  const shelf = onList ? params.get(VaultParam.SHELF) : null;
+  const folderId = onList ? params.get(VaultParam.FOLDER) : null;
+  const all = useMemo(() => folders.data ?? [], [folders.data]);
+
+  // Filtering keeps each match with the folders above it.
+  const shown = useMemo(() => {
+    const term = filter.trim().toLowerCase();
+    if (!term) return all;
+    const keep = new Set(
+      all.filter((f) => f.name.toLowerCase().includes(term)).flatMap((f) => folderTrail(all, f.id).map((t) => t.id)),
+    );
+    return all.filter((f) => keep.has(f.id));
+  }, [all, filter]);
+  const treeData = useMemo(() => toTreeData(buildFolderTree(shown)), [shown]);
+  const expanded = filter.trim() ? shown.map((f) => f.id) : opened;
+
+  // Arriving at a folder opens the ones above it; after that they fold as the user likes.
+  useEffect(() => {
+    const above = folderTrail(all, folderId).slice(0, -1);
+    if (above.length) setOpened((now) => [...new Set([...now, ...above.map((f) => f.id)])]);
+  }, [all, folderId]);
+
+  const open = (param?: VaultParam, value?: string) =>
+    navigate(param && value ? `${ROUTES.ACCOUNTS}?${param}=${encodeURIComponent(value)}` : ROUTES.ACCOUNTS);
+
+  return (
+    <>
+      <PanelLink
+        icon={<AppstoreOutlined />}
+        label="Everything"
+        active={onList && !shelf && !folderId}
+        onClick={() => open()}
+      />
+      {Object.values(Shelf).map((s) => (
+        <PanelLink
+          key={s}
+          icon={SHELF_ICON[s]}
+          label={SHELF_LABEL[s]}
+          active={shelf === s}
+          onClick={() => open(VaultParam.SHELF, s)}
+        />
+      ))}
+      <PanelLabel>Folders</PanelLabel>
+      <div className="px-2 pb-1">
+        <Input
+          size="small"
+          allowClear
+          placeholder="Find a folder"
+          aria-label="Find a folder"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+      </div>
+      {folders.isLoading ? (
+        <Skeleton active title={false} className="px-3" />
+      ) : folders.isError ? (
+        <div className="p-2">
+          <ErrorState error={folders.error} title="Couldn't load folders" onRetry={() => void folders.refetch()} />
+        </div>
+      ) : treeData.length === 0 ? (
+        <p className="m-0 px-3 py-1 text-xs text-(--muted-foreground)">{filter ? 'No match' : 'No folders yet'}</p>
+      ) : (
+        <Tree
+          className="wardx-tree px-1!"
+          blockNode
+          showIcon
+          treeData={treeData}
+          selectedKeys={folderId ? [folderId] : []}
+          expandedKeys={expanded}
+          autoExpandParent={false}
+          onExpand={(keys) => setOpened(keys.map(String))}
+          onSelect={(_, { node }) => open(VaultParam.FOLDER, String(node.key))}
+        />
+      )}
+    </>
+  );
+}
+
+export default VaultPanel;

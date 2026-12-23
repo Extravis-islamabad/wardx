@@ -2,12 +2,38 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { accountsService, type AccountInput, type SnmpSecret } from '@/services/inventory-services';
 import type { PageQuery } from '@/types/api';
 import { dashboardKeys } from '@/features/dashboard/hooks/dashboardKeys';
+import { safesKeys } from '@/features/safes/hooks/safesKeys';
 import { inventoryKeys } from './inventoryKeys';
 
 export function useAccounts(params: PageQuery) {
   return useQuery({
     queryKey: inventoryKeys.accounts(params),
     queryFn: () => accountsService.list(params),
+  });
+}
+
+export function useAccount(id: string) {
+  return useQuery({
+    queryKey: inventoryKeys.account(id),
+    queryFn: async () => (await accountsService.get(id)).data,
+    enabled: !!id,
+  });
+}
+
+export function useStarAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, starred }: { id: string; starred: boolean }) => accountsService.setStar(id, starred),
+    onSuccess: () => qc.invalidateQueries({ queryKey: inventoryKeys.accountsAll() }),
+  });
+}
+
+/** Marks the lists stale without refetching the page that is open. */
+export function useNoteAccountOpened() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => accountsService.noteOpened(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: inventoryKeys.accountsAll(), refetchType: 'none' }),
   });
 }
 
@@ -18,6 +44,7 @@ export function useCreateAccount() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: inventoryKeys.accountsAll() });
       void qc.invalidateQueries({ queryKey: dashboardKeys.all });
+      void qc.invalidateQueries({ queryKey: safesKeys.all });
     },
   });
 }
@@ -30,6 +57,7 @@ export function useUpdateAccount() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: inventoryKeys.accountsAll() });
       void qc.invalidateQueries({ queryKey: dashboardKeys.all });
+      void qc.invalidateQueries({ queryKey: safesKeys.all });
     },
   });
 }
@@ -46,6 +74,9 @@ export function useDeleteAccount() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => accountsService.remove(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: inventoryKeys.accountsAll() }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: inventoryKeys.accountsAll() });
+      void qc.invalidateQueries({ queryKey: safesKeys.all });
+    },
   });
 }

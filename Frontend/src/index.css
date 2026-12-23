@@ -36,24 +36,26 @@
 }
 
 @layer components {
-  /* ── Sidebar nav ──────────────────────────────────────────────────────
-     WardX's mark on the shared NOC nav: the selected item carries a teal
-     rail on its left edge. */
-  .wardx-nav.ant-menu-dark .ant-menu-item-selected {
-    box-shadow: inset 3px 0 0 var(--nav-accent);
+  /* ── Top bar and side panel ───────────────────────────────────────────
+     Tools sit on the dark bar, so antd's text buttons take the nav colours. */
+  .wardx-topbar-tools .ant-btn-text,
+  .wardx-topbar-tools .ant-badge {
+    color: var(--nav-item-color) !important;
   }
-  .wardx-nav.ant-menu-dark .ant-menu-item {
-    width: 100%;
+  .wardx-topbar-tools .ant-btn-text:hover {
+    color: var(--nav-foreground) !important;
+    background: var(--nav-hover-bg) !important;
   }
-  /* A thin scrollbar on the dark rail, for short windows. */
-  .ant-layout-sider ::-webkit-scrollbar {
-    width: 4px;
-  }
-  .ant-layout-sider ::-webkit-scrollbar-track {
+  .wardx-tree.ant-tree {
     background: transparent;
+    font-size: 12px;
   }
-  .ant-layout-sider ::-webkit-scrollbar-thumb {
-    background: var(--nav-hover-bg);
+  .wardx-tree .ant-tree-node-content-wrapper {
+    min-width: 0;
+    display: flex;
+  }
+  .wardx-tree .ant-tree-title {
+    min-width: 0;
   }
 
   /* ── Modals ───────────────────────────────────────────────────────────

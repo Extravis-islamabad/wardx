@@ -10,6 +10,8 @@ Rules:
   ``self_grant_forbidden`` and audited as a failure; another admin must do it.
   When the actor's directory groups cannot be verified, group memberships are
   refused the same way (the group might be theirs).
+- A folder that inherits its parent's members has none of its own to change; they are
+  managed on the folder they come from (folder_service.py).
 - Every safe and membership change is audited with before and after values.
 - Application identities (principal type ``app``) hold exactly ``fetch``, and only they
   may hold it (docs/phase1/CREDENTIAL_PROVIDER.md §3; also a database constraint).
@@ -27,6 +29,7 @@ from src.core.permissions import SAFES_MANAGE
 from src.directory.ldap_client import normalise_dn
 from src.errors.exceptions import (
     AppError,
+    ConflictError,
     ForbiddenError,
     NotFoundError,
     SelfGrantForbidden,
@@ -45,7 +48,13 @@ class InvalidPrincipal(AppError):
 
 
 def _safe_view(s: SafeDTO) -> dict:
-    return {"name": s.name, "description": s.description, "is_active": s.is_active}
+    return {
+        "name": s.name,
+        "description": s.description,
+        "is_active": s.is_active,
+        "parent_id": str(s.parent_id) if s.parent_id else None,
+        "inherit_permissions": s.inherit_permissions,
+    }
 
 
 class SafeService:
@@ -93,7 +102,20 @@ class SafeService:
         return safe
 
     async def create(self, actor: Actor, values: dict) -> SafeDTO:
-        safe_id = await self._safes.create({**values, "created_by": actor.id})
+        parent_id = values.pop("parent_id", None)
+        inherit = values.pop("inherit_permissions", None)
+        placement: dict = {}
+        if parent_id is not None:
+            # Locked: the parent's own place cannot change under the new folder.
+            parent = await self._safes.get(parent_id, lock=True)
+            if parent is None:
+                raise NotFoundError("Parent folder not found")
+            placement = {"parent_id": parent_id, "inherit_permissions": inherit is not False}
+            if placement["inherit_permissions"]:
+                placement["permission_source_id"] = parent.permission_source_id
+        elif inherit:
+            raise ConflictError("A top-level folder has no parent to inherit from")
+        safe_id = await self._safes.create({**values, **placement, "created_by": actor.id})
         safe = await self._safes.get(safe_id)
         await self._audit.record(
             actor,
@@ -138,6 +160,14 @@ class SafeService:
         if SafePermission.MANAGE_MEMBERS not in perms:
             raise ForbiddenError("You need 'manage_members' on this safe or safes.manage")
         return safe
+
+    async def _authorise_member_change(self, actor: Actor, safe_id: uuid.UUID) -> None:
+        safe = await self._authorise_members(actor, safe_id)
+        if safe.inherit_permissions:
+            raise ConflictError(
+                "This folder inherits its members; change them on the parent folder, "
+                "or stop inheriting first"
+            )
 
     async def list_members(self, actor: Actor, safe_id: uuid.UUID) -> list[SafeMemberDTO]:
         await self._authorise_members(actor, safe_id)
@@ -222,7 +252,7 @@ class SafeService:
         principal_key: str,
         permissions: list[SafePermission],
     ) -> SafeMemberDTO:
-        await self._authorise_members(actor, safe_id)
+        await self._authorise_member_change(actor, safe_id)
         self._check_permissions(principal_type, permissions)
         key = await self._principal_key(principal_type, principal_key)
         await self._refuse_self_grant(actor, "safe_member.add", safe_id, principal_type, key)
@@ -261,7 +291,7 @@ class SafeService:
         *,
         permissions: list[SafePermission],
     ) -> SafeMemberDTO:
-        await self._authorise_members(actor, safe_id)
+        await self._authorise_member_change(actor, safe_id)
         before = await self._member(safe_id, member_id)
         self._check_permissions(before.principal_type, permissions)
         await self._refuse_self_grant(
@@ -288,7 +318,7 @@ class SafeService:
 
     async def remove_member(self, actor: Actor, safe_id: uuid.UUID, member_id: uuid.UUID) -> None:
         """Removing narrows access, so it is allowed for your own memberships too."""
-        await self._authorise_members(actor, safe_id)
+        await self._authorise_member_change(actor, safe_id)
         before = await self._member(safe_id, member_id)
         await self._members.delete(member_id)
         await self._audit.record(

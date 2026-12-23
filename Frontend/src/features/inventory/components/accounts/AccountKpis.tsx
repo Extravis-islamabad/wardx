@@ -9,7 +9,7 @@ export function AccountKpis() {
       items={[
         { label: 'Accounts', value: s?.total, loading },
         { label: 'In use now', value: s?.in_use, loading, hint: 'Accounts with an active check-out' },
-        { label: 'Need approval', value: s?.requires_approval, loading, hint: "Their safe's policy requires approval" },
+        { label: 'Need approval', value: s?.requires_approval, loading, hint: "Their folder's policy requires approval" },
         { label: 'Exclusive', value: s?.exclusive, loading, hint: 'One holder at a time' },
         {
           label: 'Without a secret',

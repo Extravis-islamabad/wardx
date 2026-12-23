@@ -1,63 +1,94 @@
-import { PlusOutlined } from '@ant-design/icons';
-import { Input, Select } from 'antd';
-import { useState } from 'react';
-import { Button, ConfirmModal, PageShell } from '@/components';
+import { FolderAddOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons';
+import { Checkbox, Input } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Button, PageShell } from '@/components';
+import { FolderTrail } from '@/components/layout/FolderTrail';
 import { PERMISSIONS } from '@/constants/enums/permissions';
+import { Shelf, SHELF_LABEL, VaultParam } from '@/constants/enums/vault';
 import { useAuth } from '@/context/AuthContext';
-import { usePagination } from '@/hooks';
-import { EmergencyRevealModal, RequestAccessModal, RevealModal } from '@/features/access/components';
-import { AccountFormModal, AccountsTable, SetSecretModal } from '@/features/inventory/components';
-import { useAccounts, useDeleteAccount } from '@/features/inventory/hooks';
-import { useSafes } from '@/features/safes/hooks';
-import { PICKER_PAGE } from '@/constants/globals';
-import { ConnectModal } from '@/features/sessions/components';
-import { AccountRotationDrawer } from '@/features/rotation/components';
-import type { Checkout } from '@/services/access-services';
-import type { Account } from '@/services/inventory-services';
-import { notify } from '@/utils/notify';
+import { AccountsTable } from '@/features/inventory/components';
 import AccountKpis from '@/features/inventory/components/accounts/AccountKpis';
+import { useAccounts } from '@/features/inventory/hooks';
+import { SafeFormModal, SafeMembersDrawer } from '@/features/safes/components';
+import { useFolders, useSafe } from '@/features/safes/hooks';
+import { usePagination } from '@/hooks';
+import { useAccountDialogs } from './useAccountDialogs';
 
+const EMPTY: Record<Shelf, string> = {
+  [Shelf.STARRED]: 'Nothing starred yet. Use the star beside an account to keep it here.',
+  [Shelf.RECENT]: 'Accounts you open appear here.',
+  [Shelf.MOST_OPENED]: 'Accounts you open often appear here.',
+  [Shelf.HELD]: 'You have nothing checked out.',
+};
+
+const shelfOf = (value: string | null): Shelf | undefined => Object.values(Shelf).find((s) => s === value);
+
+/** The vault: every account you may list, one of your shelves, or one folder. */
 export default function Accounts() {
   const { canAccess } = useAuth();
-  const canManage = canAccess({ permission: PERMISSIONS.ACCOUNTS_MANAGE });
-  const canBreakGlass = canAccess({ permission: PERMISSIONS.ACCESS_EMERGENCY });
-  const [breakingGlass, setBreakingGlass] = useState<Account | null>(null);
-  const [breakGlassOpen, setBreakGlassOpen] = useState(false);
+  const canManageFolders = canAccess({ permission: PERMISSIONS.SAFES_MANAGE });
+  const [params] = useSearchParams();
+  const shelf = shelfOf(params.get(VaultParam.SHELF));
+  const folderId = params.get(VaultParam.FOLDER);
+  const folders = useFolders();
+  const folder = folders.data?.find((f) => f.id === folderId);
   const [search, setSearch] = useState('');
-  const [safeId, setSafeId] = useState<string | undefined>();
-  const safes = useSafes(PICKER_PAGE);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<Account | null>(null);
-  const [settingSecret, setSettingSecret] = useState<Account | null>(null);
-  const [accessing, setAccessing] = useState<Account | null>(null);
-  const [revealing, setRevealing] = useState<Checkout | null>(null);
-  const [connecting, setConnecting] = useState<Account | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Account | null>(null);
-  const [rotationOf, setRotationOf] = useState<Account | null>(null);
+  const [deep, setDeep] = useState(false);
+  const [addingFolder, setAddingFolder] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const openFolder = useSafe(settingsOpen ? folderId : null);
   const { page, page_size, setPage, paginationFor } = usePagination();
-  const accounts = useAccounts({ page, page_size, search: search || undefined, safe_id: safeId });
-  const { mutateAsync: removeAccount } = useDeleteAccount();
+
+  // Another folder or shelf starts from its first page.
+  useEffect(() => setPage(1), [shelf, folderId, setPage]);
+
+  const accounts = useAccounts({
+    page,
+    page_size,
+    search: search || undefined,
+    shelf,
+    safe_id: folderId ?? undefined,
+    include_subfolders: folderId && deep ? true : undefined,
+  });
+  const { actions, addAccount, breakGlassAny, canManage, canBreakGlass, dialogs } = useAccountDialogs({
+    accounts: accounts.data?.data,
+    folderId,
+  });
+  const folderPermissions = useMemo(
+    () => Object.fromEntries(folders.data?.map((f) => [f.id, f.my_permissions]) ?? []),
+    [folders.data],
+  );
+
+  const hasSubfolders = !!folderId && !!folders.data?.some((f) => f.parent_id === folderId);
+  const emptyText = search
+    ? 'No account matches your search.'
+    : shelf
+      ? EMPTY[shelf]
+      : hasSubfolders && !deep
+        ? 'No accounts directly in this folder. Tick "Include subfolders" to see the ones below it.'
+        : 'No accounts here yet.';
 
   return (
-    <PageShell kpis={<AccountKpis />}
-      title="Privileged accounts"
+    <PageShell
+      title={folder?.name ?? (shelf ? SHELF_LABEL[shelf] : 'Everything')}
+      kpis={!shelf && !folderId ? <AccountKpis /> : undefined}
       actions={
         <>
-          <Select
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            className="min-w-44"
-            placeholder="All safes"
-            aria-label="Safe"
-            value={safeId}
-            loading={safes.isLoading}
-            onChange={(v) => {
-              setSafeId(v);
-              setPage(1);
-            }}
-            options={safes.data?.data?.map((s) => ({ value: s.id, label: s.name }))}
-          />
+          <div className="mr-auto">
+            <FolderTrail folderId={folderId} />
+          </div>
+          {folderId && (
+            <Checkbox
+              checked={deep}
+              onChange={(e) => {
+                setDeep(e.target.checked);
+                setPage(1);
+              }}
+            >
+              Include subfolders
+            </Checkbox>
+          )}
           <Input.Search
             allowClear
             placeholder="User, target or address"
@@ -67,25 +98,22 @@ export default function Accounts() {
             }}
           />
           {canBreakGlass && (
-            <Button
-              variant="danger"
-              onClick={() => {
-                setBreakingGlass(null);
-                setBreakGlassOpen(true);
-              }}
-            >
+            <Button variant="danger" onClick={breakGlassAny}>
               Break glass
             </Button>
           )}
+          {folder && (
+            <Button variant="admin" icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)}>
+              Members and policy
+            </Button>
+          )}
+          {canManageFolders && (
+            <Button variant="admin" icon={<FolderAddOutlined />} onClick={() => setAddingFolder(true)}>
+              New folder
+            </Button>
+          )}
           {canManage && (
-            <Button
-              variant="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                setEditing(null);
-                setFormOpen(true);
-              }}
-            >
+            <Button variant="primary" icon={<PlusOutlined />} onClick={addAccount}>
               Add account
             </Button>
           )}
@@ -95,72 +123,15 @@ export default function Accounts() {
       <AccountsTable
         query={accounts}
         pagination={paginationFor(accounts.data?.total)}
-        canManage={canManage}
-        safePermissions={Object.fromEntries(safes.data?.data?.map((s) => [s.id, s.my_permissions]) ?? [])}
-        onEmergency={
-          canBreakGlass
-            ? (a) => {
-                setBreakingGlass(a);
-                setBreakGlassOpen(true);
-              }
-            : undefined
-        }
-        onAccess={setAccessing}
-        onConnect={setConnecting}
-        onSetSecret={setSettingSecret}
-        onEdit={(a) => {
-          setEditing(a);
-          setFormOpen(true);
-        }}
-        onDelete={setDeleteTarget}
-        onRotation={setRotationOf}
+        actions={actions}
+        folderPermissions={folderPermissions}
+        emptyText={emptyText}
       />
-      <AccountRotationDrawer
-        account={accounts.data?.data?.find((a) => a.id === rotationOf?.id) ?? rotationOf}
-        canManage={canManage}
-        onClose={() => setRotationOf(null)}
-      />
-      {canManage && (
-        <AccountFormModal
-          open={formOpen}
-          account={editing}
-          onClose={() => {
-            setFormOpen(false);
-            setEditing(null);
-          }}
-        />
+      {dialogs}
+      {canManageFolders && (
+        <SafeFormModal open={addingFolder} parentId={folderId} onClose={() => setAddingFolder(false)} />
       )}
-      <SetSecretModal account={settingSecret} onClose={() => setSettingSecret(null)} />
-      <RequestAccessModal account={accessing} onClose={() => setAccessing(null)} onCheckedOut={setRevealing} />
-      <RevealModal checkout={revealing} onClose={() => setRevealing(null)} />
-      {canBreakGlass && (
-        <EmergencyRevealModal
-          open={breakGlassOpen}
-          account={breakingGlass}
-          onClose={() => {
-            setBreakGlassOpen(false);
-            setBreakingGlass(null);
-          }}
-        />
-      )}
-      {connecting && <ConnectModal account={connecting} onClose={() => setConnecting(null)} />}
-      <ConfirmModal
-        open={deleteTarget !== null}
-        danger
-        title="Delete account and its stored secrets?"
-        confirmLabel="Delete"
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={async () => {
-          if (!deleteTarget) return;
-          try {
-            await removeAccount(deleteTarget.id);
-            notify.success('Account deleted');
-            setDeleteTarget(null);
-          } catch {
-            // apiClient's interceptor already toasted the failure.
-          }
-        }}
-      />
+      <SafeMembersDrawer safe={openFolder.data ?? null} onClose={() => setSettingsOpen(false)} />
     </PageShell>
   );
 }

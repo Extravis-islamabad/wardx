@@ -53,7 +53,7 @@ export default function AppIdentities() {
         className="!mb-3"
         type="info"
         showIcon
-        title="Applications such as MonetX fetch device credentials at poll time with a client secret. They never sign in to the console or the gateway; give one access by adding it to a safe with 'fetch'."
+        title="Applications such as MonetX fetch device credentials at poll time with a client secret. They never sign in to the console or the gateway; give one access by adding it to a folder with 'fetch'."
       />
       <AppsTable
         query={apps}

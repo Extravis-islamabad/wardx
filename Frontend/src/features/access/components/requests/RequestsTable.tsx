@@ -58,7 +58,7 @@ export function RequestsTable({
       key: 'created_at',
       render: (v: string) => <span title={fmtTime(v)}>{fromNow(v)}</span>,
     },
-    { title: 'Safe', key: 'safe', render: (_, r) => r?.account?.safe_name ?? '—' },
+    { title: 'Folder', key: 'safe', render: (_, r) => r?.account?.safe_name ?? '—' },
     {
       title: 'Approval',
       key: 'levels',

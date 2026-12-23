@@ -5,7 +5,7 @@ import { Button, PageShell } from '@/components';
 import { PERMISSIONS } from '@/constants/enums/permissions';
 import { useAuth } from '@/context/AuthContext';
 import { usePagination } from '@/hooks';
-import { SafeFormModal, SafeMembersDrawer, SafesTable } from '@/features/safes/components';
+import { MoveFolderModal, SafeFormModal, SafeMembersDrawer, SafesTable } from '@/features/safes/components';
 import { useSafes } from '@/features/safes/hooks';
 import type { Safe } from '@/services/safes-services';
 import SafeKpis from '@/features/safes/components/SafeKpis';
@@ -17,18 +17,19 @@ export default function Safes() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Safe | null>(null);
   const [viewing, setViewing] = useState<Safe | null>(null);
+  const [moving, setMoving] = useState<Safe | null>(null);
   const { page, page_size, setPage, paginationFor } = usePagination();
   const safes = useSafes({ page, page_size, search: search || undefined });
 
   return (
     <PageShell kpis={<SafeKpis />}
-      title="Safes"
-      description="Every account lives in one safe; its members decide who may list, use, retrieve or manage it."
+      title="Folders"
+      description="Every account lives in one folder; its members decide who may list, use, retrieve or manage it."
       actions={
         <>
           <Input.Search
             allowClear
-            placeholder="Safe name"
+            placeholder="Folder name"
             onSearch={(v) => {
               setSearch(v);
               setPage(1);
@@ -43,7 +44,7 @@ export default function Safes() {
                 setFormOpen(true);
               }}
             >
-              Create safe
+              New folder
             </Button>
           )}
         </>
@@ -58,6 +59,7 @@ export default function Safes() {
           setFormOpen(true);
         }}
         onMembers={setViewing}
+        onMove={setMoving}
       />
       {canManage && (
         <SafeFormModal
@@ -69,6 +71,7 @@ export default function Safes() {
           }}
         />
       )}
+      <MoveFolderModal folder={moving} onClose={() => setMoving(null)} />
       <SafeMembersDrawer safe={viewing} onClose={() => setViewing(null)} />
     </PageShell>
   );

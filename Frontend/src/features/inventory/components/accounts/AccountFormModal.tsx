@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Input, InputNumber, Modal, Select, Switch } from 'antd';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
 import { isSnmpType, SECRET_TYPES } from '@/constants/enums/inventory';
 import { SafePermission } from '@/constants/enums/safes';
 import { PICKER_PAGE } from '@/constants/globals';
 import { useCreateAccount, useTargets, useUpdateAccount } from '@/features/inventory/hooks';
-import { useSafes } from '@/features/safes/hooks';
+import { FolderSelect } from '@/features/safes/components/FolderSelect';
+import { useFolders } from '@/features/safes/hooks';
+import type { Folder } from '@/services/safes-services';
 import {
   accountFormSchema,
   accountFormValuesFrom,
@@ -21,16 +23,25 @@ interface AccountFormModalProps {
   open: boolean;
   /** When set, the modal edits this account's policy; otherwise it adds one. */
   account?: Account | null;
+  /** A new account starts in this folder, if the user may add to it. */
+  folderId?: string | null;
   onClose: () => void;
 }
 
-export function AccountFormModal({ open, account, onClose }: AccountFormModalProps) {
+export function AccountFormModal({ open, account, folderId, onClose }: AccountFormModalProps) {
   const editing = !!account;
   const targets = useTargets(PICKER_PAGE, { enabled: open });
-  const safes = useSafes(PICKER_PAGE, { enabled: open });
-  // Only safes the user may manage accounts in (both ends of a move need it).
-  const manageable = safes.data?.data?.filter(
-    (s) => s.is_active && s.my_permissions?.includes(SafePermission.MANAGE_ACCOUNTS),
+  const folders = useFolders();
+  // Only folders the user may manage accounts in (both ends of a move need it), and where it is now.
+  const currentId = account?.safe?.id;
+  const allowed = useCallback(
+    (f: Folder) =>
+      f.id === currentId || (f.is_active && f.my_permissions.includes(SafePermission.MANAGE_ACCOUNTS)),
+    [currentId],
+  );
+  const startIn = useMemo(
+    () => folders.data?.find((f) => f.id === folderId && allowed(f))?.id,
+    [folders.data, folderId, allowed],
   );
   const { mutateAsync: createAccount, isPending: creating } = useCreateAccount();
   const { mutateAsync: updateAccount, isPending: updating } = useUpdateAccount();
@@ -41,7 +52,7 @@ export function AccountFormModal({ open, account, onClose }: AccountFormModalPro
     formState: { errors },
   } = useForm<AccountFormValues>({
     resolver: zodResolver(accountFormSchema),
-    defaultValues: accountFormValuesFrom(account),
+    defaultValues: accountFormValuesFrom(account, startIn),
   });
 
   const secretType = useWatch({ control, name: 'secret_type' });
@@ -49,8 +60,8 @@ export function AccountFormModal({ open, account, onClose }: AccountFormModalPro
   const [snmpSecret, setSnmpSecret] = useState<SnmpSecret>(emptySnmpSecret('snmp_v2c'));
 
   useEffect(() => {
-    if (open) reset(accountFormValuesFrom(account));
-  }, [open, account, reset]);
+    if (open) reset(accountFormValuesFrom(account, startIn));
+  }, [open, account, startIn, reset]);
 
   useEffect(() => {
     if (isSnmpType(secretType)) setSnmpSecret(emptySnmpSecret(secretType));
@@ -111,36 +122,26 @@ export function AccountFormModal({ open, account, onClose }: AccountFormModalPro
           />
         </FormField>
         <FormField
-          label="Safe"
-          htmlFor="account-safe"
+          label="Folder"
+          htmlFor="account-folder"
           required
           error={errors.safe_id?.message}
           hint={
             editing
-              ? "Moving needs manage_accounts on both safes. Approval follows the safe's policy."
-              : "Approval follows the safe's policy."
+              ? "Moving needs manage_accounts on both folders. Approval follows the folder's policy."
+              : "Approval follows the folder's policy."
           }
         >
           <Controller
             control={control}
             name="safe_id"
             render={({ field }) => (
-              <Select
-                {...field}
-                id="account-safe"
-                className="w-full"
+              <FolderSelect
+                id="account-folder"
                 value={field.value || undefined}
-                showSearch
-                optionFilterProp="label"
-                loading={safes.isLoading}
+                onChange={(v) => field.onChange(v ?? '')}
+                allowed={allowed}
                 status={errors.safe_id ? 'error' : undefined}
-                options={[
-                  ...(manageable?.map((s) => ({ value: s.id, label: s.name })) ?? []),
-                  // Keep the current safe selectable even if it is not in the manageable list.
-                  ...(account && !manageable?.some((s) => s.id === account.safe?.id)
-                    ? [{ value: account.safe.id, label: account.safe.name }]
-                    : []),
-                ]}
               />
             )}
           />

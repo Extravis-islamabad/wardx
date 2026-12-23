@@ -48,3 +48,5 @@ class AccountResponse(BaseModel):
     last_rotation_status: str | None = None
     rotation_status: str = "idle"
     risk_flags: list[str] = []
+    # Starred by the caller.
+    starred: bool = False

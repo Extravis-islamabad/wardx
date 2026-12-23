@@ -3,9 +3,11 @@
 GET   /safes              — safes the caller can list (every safe with safes.manage)
 GET   /safes/health       — each active safe's health and break-glass coverage (safes.manage)
 GET   /safes/stats        — KPI counts over the safes the caller can list
+GET   /safes/tree         — the folder tree the caller can list, as a flat list
 GET   /safes/{safe_id}    — one safe
 POST  /safes              — create a safe (safes.manage)
 PATCH /safes/{safe_id}    — rename, describe, activate or deactivate (safes.manage)
+PUT   /safes/{safe_id}/location — move a folder, or change inheritance (safes.manage)
 """
 
 from __future__ import annotations
@@ -18,7 +20,11 @@ from fastapi import APIRouter, Depends, Query, status
 
 from src.contracts.dto.safes.safe_dto import SafeDTO
 from src.contracts.schemas.requests.common import PageParams
-from src.contracts.schemas.requests.safes.safe_requests import SafeCreate, SafeUpdate
+from src.contracts.schemas.requests.safes.safe_requests import (
+    FolderMove,
+    SafeCreate,
+    SafeUpdate,
+)
 from src.contracts.schemas.responses.common import (
     CONFLICT_RESPONSE,
     FORBIDDEN_RESPONSE,
@@ -31,12 +37,13 @@ from src.contracts.schemas.responses.common import (
 )
 from src.contracts.schemas.responses.dashboard.stats_responses import SafeStatsResponse
 from src.contracts.schemas.responses.safes.safe_responses import (
+    FolderResponse,
     SafeHealthReportResponse,
     SafeResponse,
 )
 from src.core.permissions import INVENTORY_VIEW, SAFES_MANAGE
 from src.dependencies.auth import ActorDep, require_permission
-from src.dependencies.safes import SafeHealthServiceDep, SafeServiceDep
+from src.dependencies.safes import FolderServiceDep, SafeHealthServiceDep, SafeServiceDep
 from src.routers.v1.safes.health_mappers import coverage_response, health_response
 
 router = APIRouter(prefix="/safes", tags=["safes"])
@@ -56,6 +63,9 @@ def _to_response(
         health=health,
         allow_app_fetch=dto.allow_app_fetch,
         app_cache_seconds=dto.app_cache_seconds,
+        parent_id=dto.parent_id,
+        inherit_permissions=dto.inherit_permissions,
+        permission_source_id=dto.permission_source_id,
         created_at=dto.created_at,
         updated_at=dto.updated_at,
     )
@@ -128,6 +138,33 @@ async def safe_stats(
 
 
 @router.get(
+    "/tree",
+    response_model=APIResponse[list[FolderResponse]],
+    dependencies=[Depends(require_permission(INVENTORY_VIEW))],
+    summary="The folder tree you can list",
+    responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
+)
+async def folder_tree(
+    service: FolderServiceDep, safes: SafeServiceDep, actor: ActorDep
+) -> APIResponse[list[FolderResponse]]:
+    perms = await safes.my_permissions(actor)
+    return ok(
+        [
+            FolderResponse(
+                id=f.id,
+                name=f.name,
+                parent_id=f.parent_id,
+                inherit_permissions=f.inherit_permissions,
+                is_active=f.is_active,
+                account_count=f.account_count,
+                my_permissions=sorted(perms.get(f.id, frozenset())),
+            )
+            for f in await service.tree(actor)
+        ]
+    )
+
+
+@router.get(
     "/{safe_id}",
     response_model=APIResponse[SafeResponse],
     dependencies=[Depends(require_permission(INVENTORY_VIEW))],
@@ -181,3 +218,28 @@ async def update_safe(
     safe = await service.update(actor, safe_id, changes)
     perms = await service.my_permissions(actor)
     return ok(_to_response(safe, perms.get(safe.id, frozenset())))
+
+
+@router.put(
+    "/{safe_id}/location",
+    response_model=APIResponse[SafeResponse],
+    dependencies=[Depends(require_permission(SAFES_MANAGE))],
+    summary="Move a folder, or change whether it inherits its parent's members",
+    responses={
+        **UNAUTHORIZED_RESPONSE,
+        **FORBIDDEN_RESPONSE,
+        **NOT_FOUND_RESPONSE,
+        **CONFLICT_RESPONSE,
+        **VALIDATION_ERROR_RESPONSE,
+    },
+)
+async def move_folder(
+    safe_id: uuid.UUID,
+    request: FolderMove,
+    folders: FolderServiceDep,
+    service: SafeServiceDep,
+    actor: ActorDep,
+) -> APIResponse[SafeResponse]:
+    await folders.move(actor, safe_id, **request.model_dump())
+    perms = await service.my_permissions(actor)
+    return ok(_to_response(await service.get(actor, safe_id), perms.get(safe_id, frozenset())))

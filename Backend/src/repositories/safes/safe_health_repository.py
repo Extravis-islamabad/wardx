@@ -34,9 +34,9 @@ class SafeHealthRepository(BaseRepository):
             for s in safes
         }
         members = await self._session.execute(
-            select(SafeMember.safe_id, SafeMember.principal_type, SafeMember.principal_key).where(
-                SafeMember.safe_id.in_(list(counts)), func.cardinality(SafeMember.permissions) > 0
-            )
+            select(Safe.id, SafeMember.principal_type, SafeMember.principal_key)
+            .join(SafeMember, SafeMember.safe_id == Safe.permission_source_id)
+            .where(Safe.id.in_(list(counts)), func.cardinality(SafeMember.permissions) > 0)
         )
         for safe_id, ptype, key in members.all():
             c = counts[safe_id]

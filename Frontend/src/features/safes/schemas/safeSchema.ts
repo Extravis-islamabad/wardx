@@ -6,14 +6,21 @@ export const safeFormSchema = z.object({
   name: z.string().trim().min(1, 'Required').max(150),
   description: z.string().max(2000).optional(),
   is_active: z.boolean(),
+  parent_id: z.string().nullable(),
+  inherit_permissions: z.boolean(),
 });
 
 export type SafeFormValues = z.infer<typeof safeFormSchema>;
 
-export const safeFormValuesFrom = (safe: Safe | null | undefined): SafeFormValues => ({
+export const safeFormValuesFrom = (
+  safe: Safe | null | undefined,
+  parentId?: string | null,
+): SafeFormValues => ({
   name: safe?.name ?? '',
   description: safe?.description ?? '',
   is_active: safe?.is_active ?? true,
+  parent_id: safe ? safe.parent_id : (parentId ?? null),
+  inherit_permissions: safe?.inherit_permissions ?? true,
 });
 
 /** The console adds users, directory groups and applications; roles exist only for migrated members. */

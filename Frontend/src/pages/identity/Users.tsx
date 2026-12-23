@@ -63,7 +63,7 @@ export default function Users() {
         title={`${emergency?.grant ? 'Grant' : 'Revoke'} break-glass access ${emergency?.grant ? 'to' : 'from'} ${emergency?.user.username ?? ''}?`}
         description={
           emergency?.grant
-            ? 'They can reveal any account in any safe, with a reason. Every use is audited and raises a high-severity alert. This grant raises one too.'
+            ? 'They can reveal any account in any folder, with a reason. Every use is audited and raises a high-severity alert. This grant raises one too.'
             : 'They lose emergency access. The revoke is audited and raises a high-severity alert.'
         }
         confirmLabel={emergency?.grant ? 'Grant' : 'Revoke'}

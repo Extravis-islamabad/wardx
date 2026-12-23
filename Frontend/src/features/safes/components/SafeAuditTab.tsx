@@ -9,7 +9,7 @@ export function SafeAuditTab({ safeId }: { safeId: string }) {
   const { page, page_size, paginationFor } = usePagination();
   const events = useSafeAudit(safeId, { page, page_size });
   if (apiErrorStatus(events.error) === 403) {
-    return <Alert type="info" showIcon title="You need 'view_audit' on this safe to read its audit trail." />;
+    return <Alert type="info" showIcon title="You need 'view_audit' on this folder to read its audit trail." />;
   }
   return <AuditTable query={events} pagination={paginationFor(events.data?.total)} />;
 }

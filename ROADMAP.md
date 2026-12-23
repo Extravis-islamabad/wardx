@@ -1,7 +1,30 @@
 # WardX roadmap
 
-Scope (decided 2026-10-28): the full CyberArk Identity Security feature set, built as one
-product on the MonetX architecture, sellable standalone or integrated with MonetX.
+Scope (changed 2026-12-23): feature and functionality parity with **Delinea Secret Server**,
+built as one product on the MonetX architecture, sellable standalone or integrated with MonetX.
+WardX keeps its own look: its own colours, wording and layout, clearly not a copy of Delinea's
+screens. Before this the target was the CyberArk feature set; the phases below still hold what
+was planned then.
+
+## Delinea parity
+
+| Delinea capability | WardX | Status |
+|---|---|---|
+| Nested folders with inherited permissions | Folders (safes with a parent, `027_folders.sql`) | ✅ |
+| Favorites, Recent, Most Used, Checked Out | Starred, Recently opened, Opened most, In my hands | ✅ |
+| Area navigation with folder tree | Areas in the top bar, vault panel on the left | ✅ |
+| Check-out, access requests, multi-level approval | Check-outs, Approvals | ✅ |
+| Secret templates with custom fields | | ⬜ next |
+| Personal folders | | ⬜ |
+| Secret policy inherited down folders | Approval and rotation policy are per folder, not inherited | 🟡 |
+| Custom roles, IP address restrictions | Four fixed roles | ⬜ |
+| Heartbeat and remote password changing | Verify and rotation: Linux and MikroTik only | 🟡 |
+| Dependency changers | | ⬜ |
+| Launchers: SSH, RDP, web | SSH gateway with recording and command rules | 🟡 |
+| Discovery, import rules | | ⬜ |
+| Reports, schedules, user audit report | Audit trail and KPI bars | ⬜ |
+| Event subscriptions, pipelines, inbox rules | Notifications and alerts | 🟡 |
+| Distributed engine, sites | | ⬜ |
 
 Status: ✅ built · 🟡 partial · ⬜ not started · ⏸ deferred
 

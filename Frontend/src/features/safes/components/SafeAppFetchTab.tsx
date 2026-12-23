@@ -32,21 +32,21 @@ export function SafeAppFetchTab({ safeId, canEdit }: { safeId: string; canEdit: 
         className="!mb-3"
         type="info"
         showIcon
-        title="Applications (MonetX) fetch credentials only from safes where they are a member with 'fetch'. A fetch is audited but is not a check-out."
+        title="Applications (MonetX) fetch credentials only from folders where they are a member with 'fetch'. A fetch is audited but is not a check-out."
       />
       {settings.data?.approval_required && !form.allow_app_fetch && (
         <Alert
           className="!mb-3"
           type="warning"
           showIcon
-          title="This safe requires approval, so application fetches are refused until you allow them here."
+          title="This folder requires approval, so application fetches are refused until you allow them here."
         />
       )}
       <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
         <FormField
           label="Allow app fetches despite approval"
           htmlFor="saf-allow"
-          hint="Only matters when the safe requires approval for people"
+          hint="Only matters when the folder requires approval for people"
         >
           <Switch
             id="saf-allow"

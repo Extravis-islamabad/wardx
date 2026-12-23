@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from src.contracts.dto.safes.safe_dto import PrincipalsDTO, SafeMemberDTO
 from src.core.enums import PrincipalType
 from src.errors.exceptions import ConflictError
-from src.models import App, SafeMember, User
+from src.models import App, Safe, SafeMember, User
 from src.repositories.base import BaseRepository
 
 
@@ -70,9 +70,11 @@ def _with_user_name():
 
 class SafeMemberRepository(BaseRepository):
     async def list_for_safe(self, safe_id: uuid.UUID) -> list[SafeMemberDTO]:
+        """The members that apply to the safe: its own, or those it inherits."""
+        source = select(Safe.permission_source_id).where(Safe.id == safe_id).scalar_subquery()
         rows = await self._session.execute(
             _with_user_name()
-            .where(SafeMember.safe_id == safe_id)
+            .where(SafeMember.safe_id == source)
             .order_by(SafeMember.principal_type, SafeMember.principal_key)
         )
         return [_to_dto(m, name) for m, name in rows.all()]
@@ -87,12 +89,15 @@ class SafeMemberRepository(BaseRepository):
     async def permissions_for(
         self, principals: PrincipalsDTO, safe_ids: Iterable[uuid.UUID] | None = None
     ) -> dict[uuid.UUID, set[str]]:
-        """Union of permissions per safe over every membership matching the principals."""
-        stmt = select(SafeMember.safe_id, SafeMember.permissions).where(
-            principal_condition(principals)
+        """Union of permissions per safe over every membership matching the principals,
+        the members a safe inherits from its parent folder included."""
+        stmt = (
+            select(Safe.id, SafeMember.permissions)
+            .join(SafeMember, SafeMember.safe_id == Safe.permission_source_id)
+            .where(principal_condition(principals))
         )
         if safe_ids is not None:
-            stmt = stmt.where(SafeMember.safe_id.in_(list(safe_ids)))
+            stmt = stmt.where(Safe.id.in_(list(safe_ids)))
         out: dict[uuid.UUID, set[str]] = {}
         for safe_id, perms in (await self._session.execute(stmt)).all():
             out.setdefault(safe_id, set()).update(perms or ())

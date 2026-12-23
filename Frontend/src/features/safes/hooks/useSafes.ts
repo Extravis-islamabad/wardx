@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   safesService,
   type ApprovalPolicy,
+  type FolderLocation,
   type SafeAppFetch,
   type SafeInput,
   type SafeMemberInput,
@@ -17,6 +18,22 @@ export function useSafes(params: PageQuery, options: { enabled?: boolean } = {})
     queryKey: safesKeys.list(params),
     queryFn: () => safesService.list(params),
     enabled: options.enabled ?? true,
+  });
+}
+
+/** Every folder the user can list, flat; the server sends them in name order. */
+export function useFolders() {
+  return useQuery({
+    queryKey: safesKeys.tree(),
+    queryFn: async () => (await safesService.tree()).data,
+  });
+}
+
+export function useSafe(id: string | null | undefined) {
+  return useQuery({
+    queryKey: safesKeys.one(id ?? ''),
+    queryFn: async () => (await safesService.get(id as string)).data,
+    enabled: !!id,
   });
 }
 
@@ -43,6 +60,19 @@ export function useSaveSafe() {
     mutationFn: ({ id, payload }: { id?: string; payload: SafeInput }) =>
       id ? safesService.update(id, payload) : safesService.create(payload),
     onSuccess: invalidate,
+  });
+}
+
+/** A move can change who sees which accounts. */
+export function useMoveFolder() {
+  const qc = useQueryClient();
+  const invalidate = useInvalidateSafes();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: FolderLocation }) => safesService.move(id, payload),
+    onSuccess: () => {
+      invalidate();
+      void qc.invalidateQueries({ queryKey: inventoryKeys.accountsAll() });
+    },
   });
 }
 

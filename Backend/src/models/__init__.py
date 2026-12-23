@@ -13,6 +13,7 @@ from src.models.identity.user_group_cache import UserGroupCache
 from src.models.identity.user_mfa import MfaRecoveryCode, UserMfa
 from src.models.identity.user_permission import UserPermission
 from src.models.inventory.account import Account
+from src.models.inventory.account_shelf import AccountOpen, AccountStar
 from src.models.inventory.target import Target
 from src.models.keys.tenant_key import TenantKey
 from src.models.notify.notification import Notification
@@ -32,6 +33,8 @@ __all__ = [
     "AccessRequest",
     "Alert",
     "Account",
+    "AccountOpen",
+    "AccountStar",
     "App",
     "AppSecret",
     "AuditEvent",

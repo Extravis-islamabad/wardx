@@ -80,7 +80,7 @@ class AccountService:
         self, actor: Actor, filters: AccountFilterDTO, *, page: int, page_size: int
     ) -> tuple[list[AccountDTO], int]:
         visible = await self._access.listable_safe_ids(actor)
-        filters = replace(filters, safe_ids=visible)
+        filters = replace(filters, safe_ids=visible, viewer_id=actor.id)
         return await self._accounts.list(filters, page=page, page_size=page_size)
 
     async def stats(self, actor: Actor) -> AccountStatsDTO:

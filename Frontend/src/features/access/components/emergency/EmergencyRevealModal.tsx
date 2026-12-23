@@ -94,11 +94,11 @@ export function EmergencyRevealModal({ open, account: preselected, onClose }: Em
               className="!mb-3"
               type="error"
               showIcon
-              title="Emergency access bypasses safe membership."
+              title="Emergency access bypasses folder membership."
               description="The reveal is recorded as an emergency check-out, audited with your reason, and raises a high-severity alert for the security team."
             />
             {!preselected && (
-              <FormField label="Account (any safe)" htmlFor="emergency-account" required>
+              <FormField label="Account (any folder)" htmlFor="emergency-account" required>
                 <Select
                   id="emergency-account"
                   className="w-full"

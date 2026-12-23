@@ -17,14 +17,14 @@ export function SafeKpis() {
             label: 'Unreachable',
             value: s.unreachable,
             tone: toneIf(s.unreachable, KpiTone.DANGER),
-            hint: 'A directory outage would lock these safes',
+            hint: 'A directory outage would lock these folders',
           },
         ]
       : [];
   return (
     <KpiBar
       items={[
-        { label: 'Safes', value: s?.total, loading },
+        { label: 'Folders', value: s?.total, loading },
         { label: 'Accounts held', value: s?.accounts, loading },
         { label: 'Memberships', value: s?.memberships, loading },
         { label: 'Approval required', value: s?.approval_required, loading, hint: 'Check-outs need an approved request' },

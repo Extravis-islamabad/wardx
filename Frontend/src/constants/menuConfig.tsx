@@ -6,106 +6,106 @@ import {
   CodeOutlined,
   DashboardOutlined,
   DesktopOutlined,
-  InboxOutlined,
+  FolderOutlined,
+  HistoryOutlined,
   KeyOutlined,
-  SyncOutlined,
   SafetyCertificateOutlined,
+  SettingOutlined,
+  SyncOutlined,
   TeamOutlined,
   UnlockOutlined,
 } from '@ant-design/icons';
-import type { MenuProps } from 'antd';
 import type { ReactNode } from 'react';
 import { ROUTES } from './enums/routes';
-import { MODULES, PERMISSIONS } from './enums/modules';
 import { routeAccessOf, type RouteAccessConfig } from './routeAccess';
 
-type MenuItem = {
+export interface NavItem {
+  key: ROUTES;
+  label: string;
+  icon: ReactNode;
+}
+
+/** An area of the console: a tab in the top bar, whose pages fill the left panel. */
+export interface NavSection {
   key: string;
   label: string;
-  icon?: ReactNode;
-  /** Module code required to show this menu item. */
-  requiredModule?: string;
-  /** Permission codename required to show this menu item. */
-  requiredPermission?: string;
-};
+  icon: ReactNode;
+  items: NavItem[];
+}
 
-export const menuItems: MenuItem[] = [
-  { key: ROUTES.HOME, label: 'Dashboard', icon: <DashboardOutlined />, requiredModule: MODULES.DASHBOARD },
-  { key: ROUTES.ACCOUNTS, label: 'Accounts', icon: <KeyOutlined />, requiredModule: MODULES.INVENTORY },
+export const VAULT_SECTION = 'vault';
+
+const sections: NavSection[] = [
   {
-    key: ROUTES.SAFES,
-    label: 'Safes',
-    icon: <InboxOutlined />,
-    requiredModule: MODULES.INVENTORY,
-    requiredPermission: PERMISSIONS.INVENTORY_VIEW,
+    key: 'overview',
+    label: 'Overview',
+    icon: <DashboardOutlined />,
+    items: [{ key: ROUTES.HOME, label: 'Dashboard', icon: <DashboardOutlined /> }],
   },
   {
-    key: ROUTES.ROTATION,
-    label: 'Rotation',
-    icon: <SyncOutlined />,
-    requiredModule: MODULES.INVENTORY,
-    requiredPermission: PERMISSIONS.INVENTORY_VIEW,
-  },
-  { key: ROUTES.CHECKOUTS, label: 'Check-outs', icon: <UnlockOutlined />, requiredModule: MODULES.ACCESS },
-  { key: ROUTES.REQUESTS, label: 'Requests', icon: <SafetyCertificateOutlined />, requiredModule: MODULES.ACCESS },
-  { key: ROUTES.SESSIONS, label: 'Sessions', icon: <DesktopOutlined />, requiredModule: MODULES.SESSIONS },
-  { key: ROUTES.TARGETS, label: 'Targets', icon: <CloudServerOutlined />, requiredModule: MODULES.INVENTORY },
-  {
-    key: ROUTES.COMMAND_POLICY,
-    label: 'Command policy',
-    icon: <CodeOutlined />,
-    requiredModule: MODULES.SESSIONS,
-    requiredPermission: PERMISSIONS.COMMAND_POLICY_VIEW,
+    // Its panel is the shelves and the folder tree (VaultPanel).
+    key: VAULT_SECTION,
+    label: 'Vault',
+    icon: <KeyOutlined />,
+    items: [{ key: ROUTES.ACCOUNTS, label: 'Accounts', icon: <KeyOutlined /> }],
   },
   {
-    key: ROUTES.AUDIT,
-    label: 'Audit',
-    icon: <AuditOutlined />,
-    requiredModule: MODULES.AUDIT,
-    requiredPermission: PERMISSIONS.AUDIT_VIEW,
+    key: 'approvals',
+    label: 'Approvals',
+    icon: <SafetyCertificateOutlined />,
+    items: [{ key: ROUTES.REQUESTS, label: 'Requests', icon: <SafetyCertificateOutlined /> }],
   },
   {
-    key: ROUTES.USERS,
-    label: 'Users',
+    key: 'activity',
+    label: 'Activity',
+    icon: <HistoryOutlined />,
+    items: [
+      { key: ROUTES.CHECKOUTS, label: 'Check-outs', icon: <UnlockOutlined /> },
+      { key: ROUTES.SESSIONS, label: 'Sessions', icon: <DesktopOutlined /> },
+      { key: ROUTES.ROTATION, label: 'Password rotation', icon: <SyncOutlined /> },
+      { key: ROUTES.AUDIT, label: 'Audit trail', icon: <AuditOutlined /> },
+    ],
+  },
+  {
+    key: 'people',
+    label: 'People',
     icon: <TeamOutlined />,
-    requiredModule: MODULES.IDENTITY,
-    requiredPermission: PERMISSIONS.USERS_MANAGE,
+    items: [
+      { key: ROUTES.USERS, label: 'Users', icon: <TeamOutlined /> },
+      { key: ROUTES.DIRECTORY, label: 'Directory', icon: <ApartmentOutlined /> },
+      { key: ROUTES.APPS, label: 'Applications', icon: <ApiOutlined /> },
+    ],
   },
   {
-    key: ROUTES.DIRECTORY,
-    label: 'Directory',
-    icon: <ApartmentOutlined />,
-    requiredModule: MODULES.IDENTITY,
-    requiredPermission: PERMISSIONS.DIRECTORY_MANAGE,
-  },
-  {
-    key: ROUTES.APPS,
-    label: 'Application identities',
-    icon: <ApiOutlined />,
-    requiredModule: MODULES.IDENTITY,
-    requiredPermission: PERMISSIONS.APPS_MANAGE,
+    key: 'setup',
+    label: 'Setup',
+    icon: <SettingOutlined />,
+    items: [
+      { key: ROUTES.SAFES, label: 'Folders', icon: <FolderOutlined /> },
+      { key: ROUTES.TARGETS, label: 'Targets', icon: <CloudServerOutlined /> },
+      { key: ROUTES.COMMAND_POLICY, label: 'Command policy', icon: <CodeOutlined /> },
+    ],
   },
 ];
 
 /** `canAccess` from `useAuth()` — passed in because this file can't call hooks. */
 type CanAccess = (_check: RouteAccessConfig) => boolean;
 
-/** The item's own access flags, without the route gate. */
-const itemAccess = (item: MenuItem): RouteAccessConfig => ({
-  module: item.requiredModule,
-  permission: item.requiredPermission,
-});
-
-/** Filters the static menu by what the user can open: the item's own flags and its route's gate. */
-export function getAccessibleMenuItems(canAccess: CanAccess): MenuItem[] {
-  return menuItems.filter((item) => canAccess(itemAccess(item)) && canAccess(routeAccessOf(item.key)));
+/** The sections with at least one page the user can open, and only those pages. */
+export function getAccessibleSections(canAccess: CanAccess): NavSection[] {
+  return sections
+    .map((s) => ({ ...s, items: s.items.filter((i) => canAccess(routeAccessOf(i.key))) }))
+    .filter((s) => s.items.length > 0);
 }
 
-/** Drop the frontend-only keys before the items reach antd's `<Menu>`. */
-export function toAntdMenuItems(items: MenuItem[]): MenuProps['items'] {
-  return items.map(({ key, label, icon }) => ({ key, label, icon }));
-}
+const covers = (item: NavItem, pathname: string) =>
+  pathname === item.key || (item.key !== ROUTES.HOME && pathname.startsWith(`${item.key}/`));
 
-/** The menu key to highlight for a path: the longest item route the path sits under. */
-export const selectedMenuKey = (items: MenuItem[], pathname: string): string =>
-  items.filter((item) => item.key !== ROUTES.HOME && pathname.startsWith(item.key))[0]?.key ?? ROUTES.HOME;
+/** Where a path sits; pages outside the nav (own security) belong to no section. */
+export function locate(all: NavSection[], pathname: string): { section?: NavSection; item?: NavItem } {
+  for (const section of all) {
+    const item = section.items.find((i) => covers(i, pathname));
+    if (item) return { section, item };
+  }
+  return {};
+}

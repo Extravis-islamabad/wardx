@@ -52,7 +52,7 @@ export function RequestAccessModal({ account, onClose, onCheckedOut }: RequestAc
   const ticketProblem = (ticket: string | undefined): string | null => {
     const value = ticket?.trim() ?? '';
     if (ticketMode === TicketMode.OFF) return null;
-    if (!value) return ticketMode === TicketMode.REQUIRED ? 'This safe requires a ticket number' : null;
+    if (!value) return ticketMode === TicketMode.REQUIRED ? 'This folder requires a ticket number' : null;
     if (ticketPattern) {
       try {
         if (!new RegExp(`^(?:${ticketPattern})$`).test(value)) return `Must match ${ticketPattern}`;

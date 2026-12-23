@@ -155,13 +155,13 @@ function RotationSettings({ account, canManage }: { account: Account; canManage:
         className="!mb-3"
         type="info"
         showIcon
-        title="Account settings can only make the safe's policy stricter: the shorter interval and the longer password win, and after-use rotation is on if either says so."
+        title="Account settings can only make the folder's policy stricter: the shorter interval and the longer password win, and after-use rotation is on if either says so."
       />
       <FormField label="Rotate after every use" htmlFor="rot-after-use">
         <Switch id="rot-after-use" checked={afterUse} disabled={!canManage} onChange={setAfterUse} />
       </FormField>
       <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
-        <FormField label="Rotate every (days)" htmlFor="rot-interval" hint="Blank: the safe's interval">
+        <FormField label="Rotate every (days)" htmlFor="rot-interval" hint="Blank: the folder's interval">
           <InputNumber id="rot-interval" className="!w-full" min={1} max={3650} disabled={!canManage} value={interval} onChange={(v) => setInterval(v)} />
         </FormField>
         <FormField label="Password length" htmlFor="rot-length" hint="Clamped to the target's maximum">

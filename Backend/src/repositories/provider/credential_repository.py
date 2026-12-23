@@ -18,7 +18,7 @@ _NEEDS_ATTENTION = "needs_attention"
 
 def _candidates(app_id: uuid.UUID):
     membership = and_(
-        SafeMember.safe_id == Account.safe_id,
+        SafeMember.safe_id == Safe.permission_source_id,
         SafeMember.principal_type == PrincipalType.APP,
         SafeMember.principal_key == str(app_id),
         SafeMember.permissions.any(SafePermission.FETCH.value),
@@ -27,7 +27,11 @@ def _candidates(app_id: uuid.UUID):
         select(Account, Target, Safe)
         .join(Target, Target.id == Account.target_id)
         .join(Safe, Safe.id == Account.safe_id)
-        .where(exists().where(membership), Safe.is_active, Target.is_active)
+        .where(
+            exists(select(SafeMember.id).where(membership).correlate(Safe)),
+            Safe.is_active,
+            Target.is_active,
+        )
     )
 
 

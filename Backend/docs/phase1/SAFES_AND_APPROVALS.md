@@ -356,3 +356,19 @@ data: migrations only add, backfill and move.
     makes its safe require approval, with the same default level.
   - Open requests keep their `expires_at` and start level 1 at `created_at`. Earlier
     decisions are recorded as level-1 decisions.
+
+## Folders (2026-12-23, `migrations/027_folders.sql`)
+
+The console calls safes folders, and they form a tree. The API and the database keep the name safe.
+
+- A folder either takes its members from the folder above (`inherit_permissions`) or has its own.
+  `permission_source_id` names the safe whose members apply. **Every query that reads
+  `safe_members` for access must join on it**, not on the safe's own id.
+- Moving a folder, or switching inheritance on, is refused as a self-grant (403
+  `self_grant_forbidden`, audited) when it would give the mover new permissions on accounts in
+  that branch.
+- Switching inheritance off copies the current members in. Switching it on removes the folder's own
+  members and records them in the `safe.move` audit event.
+- Only members are inherited. Approval, rotation and application-fetch policy, and active or
+  inactive, are set on each folder.
+- Names are unique among siblings, not across the vault.

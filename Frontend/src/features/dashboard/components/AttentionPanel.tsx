@@ -38,7 +38,7 @@ export function AttentionPanel() {
                   reaches them.
                 </div>
               ) : (
-                <div>Every safe still has a local user or role member.</div>
+                <div>Every folder still has a local user or role member.</div>
               )}
             </>
           }

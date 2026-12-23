@@ -20,6 +20,11 @@ class Safe(Base):
     name: Mapped[str] = mapped_column(String(150))
     description: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # The folder tree (migrations/027_folders.sql). The source is the safe whose members apply:
+    # itself, or the nearest ancestor that does not inherit.
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    inherit_permissions: Mapped[bool] = mapped_column(Boolean, default=False)
+    permission_source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     # Approval policy (section (b)); levels live in safe_approval_levels.
     approval_required: Mapped[bool] = mapped_column(Boolean, default=False)
     ticket_mode: Mapped[str] = mapped_column(String(10), default="off")

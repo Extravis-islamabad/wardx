@@ -1,37 +1,47 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Input, Modal, Switch } from 'antd';
 import { useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
 import { useSaveSafe } from '@/features/safes/hooks';
 import { safeFormSchema, safeFormValuesFrom, type SafeFormValues } from '@/features/safes/schemas/safeSchema';
 import type { Safe } from '@/services/safes-services';
+import { FolderSelect } from './FolderSelect';
 import { notify } from '@/utils/notify';
 
 interface SafeFormModalProps {
   open: boolean;
-  /** When set, the modal edits this safe; otherwise it creates one. */
+  /** When set, the modal edits this folder; otherwise it creates one. */
   safe?: Safe | null;
+  /** A new folder starts inside this one. */
+  parentId?: string | null;
   onClose: () => void;
 }
 
-export function SafeFormModal({ open, safe, onClose }: SafeFormModalProps) {
+export function SafeFormModal({ open, safe, parentId, onClose }: SafeFormModalProps) {
   const { mutateAsync: saveSafe, isPending } = useSaveSafe();
   const {
     control,
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<SafeFormValues>({ resolver: zodResolver(safeFormSchema), defaultValues: safeFormValuesFrom(safe) });
+  } = useForm<SafeFormValues>({ resolver: zodResolver(safeFormSchema), defaultValues: safeFormValuesFrom(safe, parentId) });
+  const inside = useWatch({ control, name: 'parent_id' });
 
   useEffect(() => {
-    if (open) reset(safeFormValuesFrom(safe));
-  }, [open, safe, reset]);
+    if (open) reset(safeFormValuesFrom(safe, parentId));
+  }, [open, safe, parentId, reset]);
 
   const onSubmit = async (values: SafeFormValues) => {
     try {
-      await saveSafe({ id: safe?.id, payload: { ...values, description: values.description || null } });
-      notify.success(safe ? 'Safe updated' : 'Safe created');
+      const { parent_id, inherit_permissions, ...rest } = values;
+      const payload = { ...rest, description: values.description || null };
+      // Editing never moves a folder; that has its own dialog and checks.
+      await saveSafe({
+        id: safe?.id,
+        payload: safe ? payload : { ...payload, parent_id, inherit_permissions: !!parent_id && inherit_permissions },
+      });
+      notify.success(safe ? 'Folder updated' : 'Folder created');
       onClose();
     } catch {
       // apiClient's interceptor already toasted the failure.
@@ -41,7 +51,7 @@ export function SafeFormModal({ open, safe, onClose }: SafeFormModalProps) {
   return (
     <Modal
       open={open}
-      title={<ModalTitle>{safe ? `Edit ${safe.name}` : 'Create safe'}</ModalTitle>}
+      title={<ModalTitle>{safe ? `Edit ${safe.name}` : 'New folder'}</ModalTitle>}
       onCancel={onClose}
       footer={null}
       destroyOnHidden
@@ -56,6 +66,38 @@ export function SafeFormModal({ open, safe, onClose }: SafeFormModalProps) {
             )}
           />
         </FormField>
+        {!safe && (
+          <>
+            <FormField label="Inside" htmlFor="safe-parent" hint="Leave empty for the top level">
+              <Controller
+                control={control}
+                name="parent_id"
+                render={({ field }) => (
+                  <FolderSelect
+                    id="safe-parent"
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Top level"
+                    allowClear
+                  />
+                )}
+              />
+            </FormField>
+            {inside && (
+              <FormField
+                label="Share members with the folder above"
+                htmlFor="safe-inherit"
+                hint="Members only: approval and rotation policies are set on each folder."
+              >
+                <Controller
+                  control={control}
+                  name="inherit_permissions"
+                  render={({ field }) => <Switch id="safe-inherit" checked={field.value} onChange={field.onChange} />}
+                />
+              </FormField>
+            )}
+          </>
+        )}
         <FormField label="Description" htmlFor="safe-description" error={errors.description?.message}>
           <Controller
             control={control}
@@ -66,7 +108,7 @@ export function SafeFormModal({ open, safe, onClose }: SafeFormModalProps) {
         <FormField
           label="Active"
           htmlFor="safe-active"
-          hint="An inactive safe keeps its members, but nobody uses, retrieves or edits its accounts."
+          hint="An inactive folder keeps its members, but nobody uses, retrieves or edits its accounts."
         >
           <Controller
             control={control}

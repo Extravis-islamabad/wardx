@@ -4,7 +4,7 @@ import type { Account } from '@/services/inventory-services';
 
 export const accountFormSchema = z.object({
   target_id: z.string().min(1, 'Choose a target'),
-  safe_id: z.string().min(1, 'Choose a safe'),
+  safe_id: z.string().min(1, 'Choose a folder'),
   username: z.string().trim().min(1, 'Required').max(255),
   secret_type: z.string(),
   description: z.string().max(2000).optional(),
@@ -26,7 +26,10 @@ export const accountFormDefaults: AccountFormValues = {
   secret: '',
 };
 
-export const accountFormValuesFrom = (account: Account | null | undefined): AccountFormValues =>
+export const accountFormValuesFrom = (
+  account: Account | null | undefined,
+  folderId?: string | null,
+): AccountFormValues =>
   account
     ? {
         target_id: account.target.id,
@@ -38,7 +41,7 @@ export const accountFormValuesFrom = (account: Account | null | undefined): Acco
         max_checkout_minutes: account.max_checkout_minutes,
         secret: '',
       }
-    : accountFormDefaults;
+    : { ...accountFormDefaults, safe_id: folderId ?? '' };
 
 export const secretFormSchema = z.object({
   value: z.string().min(1, 'Enter the current secret'),

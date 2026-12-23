@@ -5,7 +5,10 @@ export enum ROUTES {
 
   // Inventory
   TARGETS = '/targets',
+  /** The vault: accounts by folder and shelf. */
   ACCOUNTS = '/accounts',
+  ACCOUNT_DETAIL = '/accounts/:accountId',
+  /** Folders (the API calls them safes). */
   SAFES = '/safes',
   ROTATION = '/rotation',
 
@@ -29,3 +32,6 @@ export enum ROUTES {
   // Own account
   SECURITY = '/security',
 }
+
+export const accountPath = (id: string): string => `${ROUTES.ACCOUNTS}/${id}`;
+export const vaultFolderPath = (id: string): string => `${ROUTES.ACCOUNTS}?folder=${id}`;

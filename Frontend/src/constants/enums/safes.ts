@@ -38,7 +38,7 @@ export enum ApproverType {
 }
 
 export const APPROVER_TYPE_OPTIONS = [
-  { value: ApproverType.SAFE_APPROVERS, label: 'Safe approvers' },
+  { value: ApproverType.SAFE_APPROVERS, label: 'Folder approvers' },
   { value: ApproverType.USER, label: 'Named user' },
   { value: ApproverType.GROUP, label: 'Directory group' },
 ];
@@ -56,12 +56,12 @@ export enum SafeHealthState {
 }
 
 export const SAFE_PERMISSION_OPTIONS: { value: SafePermission; label: string; hint: string }[] = [
-  { value: SafePermission.LIST, label: 'List', hint: 'See the safe and its accounts' },
+  { value: SafePermission.LIST, label: 'List', hint: 'See the folder and its accounts' },
   { value: SafePermission.USE, label: 'Use', hint: 'Connect through the gateway without seeing the password' },
   { value: SafePermission.RETRIEVE, label: 'Retrieve', hint: 'Check out and reveal' },
   { value: SafePermission.MANAGE_ACCOUNTS, label: 'Manage accounts', hint: 'Add, edit and delete accounts; set secrets' },
   { value: SafePermission.MANAGE_MEMBERS, label: 'Manage members', hint: 'Add, change and remove members' },
-  { value: SafePermission.VIEW_AUDIT, label: 'View audit', hint: "Read audit events for the safe's accounts" },
+  { value: SafePermission.VIEW_AUDIT, label: 'View audit', hint: "Read audit events for the folder's accounts" },
   { value: SafePermission.APPROVE, label: 'Approve', hint: 'Approve access requests' },
 ];
 

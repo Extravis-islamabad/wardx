@@ -21,6 +21,10 @@ class SafeDTO:
     allow_app_fetch: bool = False
     app_cache_seconds: int = 300
     approval_required: bool = False
+    # The folder tree: whose members apply (itself unless it inherits its parent's).
+    parent_id: uuid.UUID | None = None
+    inherit_permissions: bool = False
+    permission_source_id: uuid.UUID | None = None
 
     def app_fetch_view(self) -> dict:
         return {
