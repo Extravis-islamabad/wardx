@@ -628,3 +628,21 @@ either blocks, and nothing ever falls back to another channel because an identit
 - Limitations: only RouterOS 7.25 (CHR) tested; the ambiguous-change recovery is covered by
   the engine tests, not provoked on the CHR; the console dialog was checked by type-check and
   build, not in a browser.
+
+## 16. Database drivers (2026-12-24)
+
+PostgreSQL, MySQL (5.7.6 and later) and MariaDB, on targets with protocol `db`.
+
+- One identity: the server's TLS certificate, read and accepted in Targets → Certificate.
+  A server without TLS gets no login at all, only the answer "does not offer TLS".
+- PostgreSQL: `ALTER ROLE`. PAMX sends the stored form (SCRAM-SHA-256, or MD5 where the
+  server's `password_encryption` says so), so the password never reaches the server's log.
+  Any one database will do: `postgres`, `template1`, then the role's own name.
+- MySQL: `ALTER USER`; MariaDB: `SET PASSWORD`. The account keeps its authentication plugin.
+  Through a reconcile account only a name that exists for exactly one host is changed.
+  MariaDB's ed25519 logins are refused: the client library has no code for them.
+- Nothing is changed on a read-only standby or replica, for a role that may not log in, or
+  for one past its `VALID UNTIL` date.
+- Tests: PostgreSQL against a real server behind a TLS relay; MySQL 8.4 and MariaDB 11.4
+  against real servers in GitHub's tests (`WARDX_TEST_MYSQL`), and the login rules against a
+  fake server everywhere.

@@ -95,7 +95,7 @@ export function IdentityPinSection<P extends IdentityProbe>({
         </div>
       )}
       {failed && !reading && (
-        <Alert type="error" showIcon title={`Could not read the device's ${title.toLowerCase()}.`} />
+        <Alert type="error" showIcon title={`Could not read the ${title}.`} />
       )}
       {probe && (
         <>

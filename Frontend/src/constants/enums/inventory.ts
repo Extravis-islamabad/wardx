@@ -10,7 +10,7 @@ export const PLATFORMS: { value: string; label: string }[] = [
   { value: 'linux', label: 'Linux / Unix' },
   { value: 'windows', label: 'Windows' },
   { value: 'postgresql', label: 'PostgreSQL' },
-  { value: 'mysql', label: 'MySQL' },
+  { value: 'mysql', label: 'MySQL / MariaDB' },
   { value: 'mssql', label: 'SQL Server' },
   { value: 'generic', label: 'Other' },
 ];
@@ -20,7 +20,17 @@ export const DEFAULT_PLATFORM = 'cisco_ios';
 /** Platforms rotated over a TLS API (MikroTik API-SSL): they also pin a TLS certificate. */
 export const TLS_API_PLATFORMS: readonly string[] = ['mikrotik_routeros'];
 export const API_SSL_DEFAULT_PORT = 8729;
+/** Databases: one identity, the TLS certificate on their own port. */
+export const DATABASE_PLATFORMS: readonly string[] = ['postgresql', 'mysql', 'mssql'];
+const PINNED_DATABASES: readonly string[] = ['postgresql', 'mysql'];
+export const isDatabase = (platform: string | null | undefined) => !!platform && DATABASE_PLATFORMS.includes(platform);
 export const usesTlsApi = (platform: string | null | undefined) => !!platform && TLS_API_PLATFORMS.includes(platform);
+
+/** The certificate a target has to pin before its passwords change, or null when it has none. */
+export const certificateName = (t: { platform: string; protocol: string; api_tls?: boolean }): string | null => {
+  if (usesTlsApi(t.platform)) return t.api_tls === false ? null : 'API-SSL certificate';
+  return PINNED_DATABASES.includes(t.platform) && t.protocol === 'db' ? 'TLS certificate' : null;
+};
 
 export enum Protocol {
   SSH = 'ssh',

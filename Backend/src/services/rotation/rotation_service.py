@@ -37,8 +37,7 @@ from src.models import utcnow
 from src.repositories.rotation.rotation_account_repository import RotationAccountRepository
 from src.repositories.rotation.rotation_job_repository import RotationJobRepository
 from src.rotation import policy as policies
-from src.rotation.drivers.base import Identity
-from src.rotation.drivers.registry import default_registry, identities_of
+from src.rotation.drivers.registry import default_registry, uses_api_ssl
 from src.services.audit.audit_service import AuditService
 from src.services.inventory.account_service import AccountService
 from src.services.rotation.rotation_engine import SNMP_NOT_ROTATABLE, identity_refusal
@@ -62,7 +61,7 @@ def non_rotatable_reason(protocol: str, platform: str, *, api_tls: bool = True) 
         return f"no rotation driver for {platform} yet"
     if protocol not in getattr(driver, "protocols", {Protocol.SSH}):
         return f"the {platform} driver does not rotate over {protocol}"
-    if not api_tls and Identity.TLS in identities_of(driver):
+    if not api_tls and uses_api_ssl(driver):
         return CLEARTEXT_API
     return None
 

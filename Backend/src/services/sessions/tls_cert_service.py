@@ -29,7 +29,12 @@ from src.core.context import Actor
 from src.errors.exceptions import ConflictError
 from src.models import utcnow
 from src.rotation.drivers.mikrotik import API_SSL_DEFAULT_PORT
-from src.rotation.drivers.registry import uses_tls_identity
+from src.rotation.drivers.registry import (
+    certificate_name,
+    default_registry,
+    uses_api_ssl,
+    uses_tls_identity,
+)
 from src.services.sessions.target_identity import TargetIdentityService
 from src.transport.routeros_api import Unavailable, fetch_certificate, normalise_fingerprint
 
@@ -50,14 +55,22 @@ class TlsCertService(TargetIdentityService):
     async def _read_cert(target: TargetDTO) -> tuple[str, str]:
         if not uses_tls_identity(target.platform):
             raise ConflictError(
-                "Only targets rotated over a TLS API (MikroTik API-SSL) have a certificate pin"
+                "Only MikroTik (API-SSL) and database targets have a certificate pin"
             )
+        timeout = get_settings().target_connect_timeout_seconds
+        driver = default_registry().get(target.platform)
+        if not uses_api_ssl(driver):
+            try:
+                return await driver.fetch_certificate(target.address, target.port, timeout)
+            except Unavailable as exc:
+                raise ConflictError(
+                    f"Could not read the TLS certificate of {target.name}: {exc}"
+                ) from exc
         if not target.api_tls:
             raise ConflictError(
                 f"{target.name} offers only the cleartext API; there is no certificate to pin"
             )
         port = target.api_port or API_SSL_DEFAULT_PORT
-        timeout = get_settings().target_connect_timeout_seconds
         try:
             return await fetch_certificate(target.address, port, timeout)
         except Unavailable as exc:
@@ -172,11 +185,12 @@ class TlsCertService(TargetIdentityService):
             outcome="failure",
         )
         if new:
+            name = certificate_name(default_registry().get(target.platform))
             await self._alerts.raise_alert(
                 actor,
                 kind=MISMATCH_ALERT,
                 message=(
-                    f"{target.name} presented API-SSL certificate {presented or '(unreadable)'} "
+                    f"{target.name} presented {name} {presented or '(unreadable)'} "
                     f"instead of the pinned {target.tls_cert_fingerprint}. Rotation and verify "
                     "are blocked until an administrator compares and accepts a certificate."
                 ),

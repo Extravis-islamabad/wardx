@@ -3,7 +3,7 @@ import { Input, InputNumber, Modal, Select, Switch } from 'antd';
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
-import { API_SSL_DEFAULT_PORT, PLATFORMS, Protocol, usesTlsApi } from '@/constants/enums/inventory';
+import { API_SSL_DEFAULT_PORT, PLATFORMS, Protocol, isDatabase, usesTlsApi } from '@/constants/enums/inventory';
 import { useSaveTarget } from '@/features/inventory/hooks';
 import {
   targetFormSchema,
@@ -29,6 +29,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<TargetFormValues>({
     resolver: zodResolver(targetFormSchema),
@@ -83,7 +84,20 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
             control={control}
             name="platform"
             render={({ field }) => (
-              <Select {...field} id="target-platform" className="w-full" options={PLATFORMS} showSearch optionFilterProp="label" />
+              <Select
+                {...field}
+                id="target-platform"
+                className="w-full"
+                options={PLATFORMS}
+                showSearch
+                optionFilterProp="label"
+                onChange={(next: string) => {
+                  // A database speaks only its own protocol; leaving one goes back to SSH.
+                  if (isDatabase(next)) setValue('protocol', Protocol.DB);
+                  else if (isDatabase(platform)) setValue('protocol', Protocol.SSH);
+                  field.onChange(next);
+                }}
+              />
             )}
           />
         </FormField>

@@ -50,7 +50,12 @@ from src.rotation.drivers.base import (
     TargetRef,
     Transcript,
 )
-from src.rotation.drivers.registry import DriverRegistry, identities_of
+from src.rotation.drivers.registry import (
+    DriverRegistry,
+    certificate_name,
+    identities_of,
+    uses_api_ssl,
+)
 from src.services.rotation.rotation_run import JobRun
 from src.services.rotation.rotation_store import RotationStore
 
@@ -90,21 +95,21 @@ def identity_refusal(
         )
     if mismatches and target.tls_cert_mismatch_at is not None:
         return (
-            f"{target.name} presented an API-SSL certificate other than the pinned one. "
+            f"{target.name} presented a {certificate_name(driver)} other than the pinned one. "
             "Rotation and verify are blocked until an administrator compares fingerprints "
             "and accepts a certificate (Targets → Host key). Nothing was sent."
         )
     if Identity.TLS not in identities_of(driver):
         return None
-    if not target.api_tls:
+    if uses_api_ssl(driver) and not target.api_tls:
         return f"{target.name} is {CLEARTEXT_API_REFUSAL}"
     missing = [
         name
-        for name, value in (
-            ("SSH host key", target.ssh_host_key),
-            ("API-SSL certificate", target.tls_cert_fingerprint),
+        for identity, name, value in (
+            (Identity.SSH, "SSH host key", target.ssh_host_key),
+            (Identity.TLS, certificate_name(driver), target.tls_cert_fingerprint),
         )
-        if not value
+        if identity in identities_of(driver) and not value
     ]
     if missing:
         return (

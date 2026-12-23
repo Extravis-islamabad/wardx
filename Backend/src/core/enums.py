@@ -30,6 +30,11 @@ DEFAULT_PORTS: dict[Protocol, int] = {
     Protocol.HTTPS: 443,
     Protocol.DB: 5432,
 }
+DATABASE_PORTS = {"postgresql": 5432, "mysql": 3306, "mssql": 1433}
+
+
+def default_port(protocol: str, platform: str) -> int:
+    return DATABASE_PORTS.get(platform, 5432) if protocol == "db" else DEFAULT_PORTS[protocol]
 
 
 class Platform(StrEnum):

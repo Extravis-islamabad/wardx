@@ -7,7 +7,7 @@ import uuid
 from src.contracts.dto.dashboard.stats_dto import TargetStatsDTO
 from src.contracts.dto.inventory.target_dto import TargetDTO, TargetFilterDTO
 from src.core.context import Actor
-from src.core.enums import DEFAULT_PORTS, Protocol, SafePermission
+from src.core.enums import SafePermission, default_port
 from src.errors.exceptions import AppError, ForbiddenError, NotFoundError
 from src.repositories.inventory.account_repository import AccountRepository
 from src.repositories.inventory.target_repository import TargetRepository
@@ -69,7 +69,7 @@ class TargetService:
 
     async def create(self, actor: Actor, values: dict) -> TargetDTO:
         port = values.pop("port", None)
-        values["port"] = port or DEFAULT_PORTS[Protocol(values["protocol"])]
+        values["port"] = port or default_port(values["protocol"], values["platform"])
         values["policy_overrides"] = check_overrides(
             values["platform"], values.get("policy_overrides")
         )
@@ -88,7 +88,8 @@ class TargetService:
         if "api_tls" in changes and changes["api_tls"] is None:
             changes.pop("api_tls")  # NOT NULL: an explicit null means "unchanged"
         if "protocol" in changes and "port" not in changes:
-            changes["port"] = DEFAULT_PORTS[Protocol(changes["protocol"])]
+            platform = changes.get("platform") or (await self.get(target_id)).platform
+            changes["port"] = default_port(changes["protocol"], platform)
         if "policy_overrides" in changes or "platform" in changes:
             current = await self.get(target_id)
             changes["policy_overrides"] = check_overrides(

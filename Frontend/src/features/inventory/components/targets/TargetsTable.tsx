@@ -1,6 +1,6 @@
 import { Space, Tooltip, type TablePaginationConfig, type TableProps } from 'antd';
 import { Button, DataTable, StatusTag } from '@/components';
-import { Protocol, platformLabel, usesTlsApi } from '@/constants/enums/inventory';
+import { Protocol, certificateName, platformLabel } from '@/constants/enums/inventory';
 import { StatusVariant } from '@/constants/enums/status';
 import { tableStateProps } from '@/lib/tableStateProps';
 import type { Target } from '@/services/inventory-services';
@@ -18,11 +18,12 @@ interface TargetsTableProps {
 }
 
 const CertCell = ({ target }: { target: Target }) => {
-  if (!usesTlsApi(target?.platform) || target?.api_tls === false) return null;
+  const certificate = target && certificateName(target);
+  if (!certificate) return target?.protocol === Protocol.SSH ? null : <>—</>;
   if (target.tls_cert_mismatch_at) {
     return (
       <Tooltip
-        title={`API-SSL presented ${target.tls_cert_mismatch_fingerprint ?? 'an unreadable certificate'} instead of the pinned ${target.tls_cert_fingerprint ?? '(none)'}. Rotation and verify are blocked until a certificate is accepted.`}
+        title={`It presented ${target.tls_cert_mismatch_fingerprint ?? 'an unreadable certificate'} instead of the pinned ${target.tls_cert_fingerprint ?? '(none)'}. Rotation and verify are blocked until a certificate is accepted.`}
       >
         <StatusTag label="cert changed" variant={StatusVariant.DANGER} />
       </Tooltip>
@@ -30,13 +31,13 @@ const CertCell = ({ target }: { target: Target }) => {
   }
   if (target.tls_cert_fingerprint) {
     return (
-      <Tooltip title={`API-SSL ${target.tls_cert_fingerprint} — pinned ${target.tls_cert_learned_at ?? ''}`}>
+      <Tooltip title={`${target.tls_cert_fingerprint} — pinned ${target.tls_cert_learned_at ?? ''}`}>
         <StatusTag label="cert pinned" variant={StatusVariant.SUCCESS} />
       </Tooltip>
     );
   }
   return (
-    <Tooltip title="Rotation needs the API-SSL certificate pinned (Host key)">
+    <Tooltip title={`Rotation needs the ${certificate} pinned`}>
       <StatusTag label="cert not pinned" variant={StatusVariant.OUTLINE} />
     </Tooltip>
   );
@@ -66,7 +67,7 @@ const SshKeyCell = ({ target }: { target: Target }) => {
       </Tooltip>
     );
   }
-  return <>—</>;
+  return null;
 };
 
 const HostKeyCell = ({ target }: { target: Target }) => (
@@ -95,7 +96,7 @@ export function TargetsTable({
       key: 'protocol',
       render: (p: string) => <StatusTag label={p?.toUpperCase() ?? ''} variant={StatusVariant.OUTLINE} />,
     },
-    { title: 'Host key', key: 'host_key', render: (_, t) => <HostKeyCell target={t} /> },
+    { title: 'Identity', key: 'host_key', render: (_, t) => <HostKeyCell target={t} /> },
     {
       title: 'Rotation',
       key: 'rotation',
@@ -127,10 +128,11 @@ export function TargetsTable({
           <Button variant="admin" size="small" onClick={() => onEdit(t)}>
             Edit
           </Button>
-          {onLearnHostKey && t?.protocol === Protocol.SSH && (
-            <Tooltip title="Read the key the device presents (no credential sent), compare it, then accept">
+          {onLearnHostKey && t && (t.protocol === Protocol.SSH || certificateName(t)) && (
+            <Tooltip title="Read what the device presents (no credential sent), compare it, then accept">
               <Button variant="admin" size="small" onClick={() => onLearnHostKey(t)}>
-                {t?.host_key_mismatch_at ? 'Review host key' : 'Host key'}
+                {t.host_key_mismatch_at || t.tls_cert_mismatch_at ? 'Review ' : ''}
+                {t.protocol === Protocol.SSH ? 'Host key' : 'Certificate'}
               </Button>
             </Tooltip>
           )}

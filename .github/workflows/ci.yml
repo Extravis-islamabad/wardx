@@ -40,6 +40,13 @@ jobs:
           python-version: "3.12"
       - run: python -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt
       - run: .venv/bin/ruff check src tests
+      # Real servers for the MySQL and MariaDB password changer (throwaway password).
+      - if: matrix.name == 'rotation'
+        run: |
+          docker run -d -p 127.0.0.1:3307:3306 -e MYSQL_ROOT_PASSWORD=ci-only-root mysql:8.4
+          docker run -d -p 127.0.0.1:3308:3306 -e MARIADB_ROOT_PASSWORD=ci-only-root mariadb:11.4
+          echo "WARDX_TEST_MYSQL=mysql=127.0.0.1:3307,mariadb=127.0.0.1:3308" >> "$GITHUB_ENV"
+          echo "WARDX_TEST_MYSQL_ROOT=ci-only-root" >> "$GITHUB_ENV"
       - run: .venv/bin/python -m pytest -q -p no:cacheprovider ${{ matrix.paths }}
 
   frontend:

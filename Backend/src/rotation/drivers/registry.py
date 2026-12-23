@@ -46,19 +46,33 @@ def default_registry() -> DriverRegistry:
         from src.rotation.drivers.huawei_vrp import HuaweiVrpDriver
         from src.rotation.drivers.linux import LinuxDriver
         from src.rotation.drivers.mikrotik import MikroTikDriver
+        from src.rotation.drivers.mysql import MysqlDriver
+        from src.rotation.drivers.postgresql import PostgresqlDriver
 
         _default = DriverRegistry()
         _default.register(LinuxDriver())
         _default.register(MikroTikDriver())
         _default.register(CiscoIosDriver())
         _default.register(HuaweiVrpDriver())
+        _default.register(PostgresqlDriver())
+        _default.register(MysqlDriver())
     return _default
 
 
 def identities_of(driver: PlatformDriver | None) -> frozenset[Identity]:
     """The device identities a driver needs pinned before it may rotate (SSH host key
-    by default; MikroTik also its API-SSL certificate)."""
+    by default; MikroTik also its API-SSL certificate; databases only a TLS certificate)."""
     return frozenset(getattr(driver, "identities", (Identity.SSH,)))
+
+
+def certificate_name(driver: PlatformDriver | None) -> str:
+    """What to call the pinned certificate: MikroTik's belongs to its API-SSL service."""
+    return "API-SSL certificate" if uses_api_ssl(driver) else "TLS certificate"
+
+
+def uses_api_ssl(driver: PlatformDriver | None) -> bool:
+    """Whether the driver uses a management API next to the target's own port."""
+    return Identity.SSH in identities_of(driver) and Identity.TLS in identities_of(driver)
 
 
 def uses_tls_identity(platform: str) -> bool:

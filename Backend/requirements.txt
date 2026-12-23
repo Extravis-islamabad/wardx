@@ -12,4 +12,5 @@ apscheduler>=3.10,<4
 email-validator>=2.1
 asyncssh>=2.17
 ldap3>=2.9
+pymysql==1.1.2  # MySQL and MariaDB password changes; pinned: the driver extends its login
 minio==7.2.20  # S3-compatible recording store (MinIO, S3); pinned
