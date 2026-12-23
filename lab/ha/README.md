@@ -1,4 +1,4 @@
-# WardX HA lab (Backend/docs/phase1/HA_DR.md §8)
+# PAMX HA lab (Backend/docs/phase1/HA_DR.md §8)
 
 > **Opt-in.** Nothing here runs in a plain `pytest` run or in CI: the tests need
 > `WARDX_LAB=ha` (`Backend/tests/lab_gate.py`). Lab only: local containers and processes,
@@ -11,7 +11,7 @@
 | PostgreSQL 17.6 primary `wardx-lab-ha-pg1` | container, `wal_level=replica`, `synchronous_commit=on` | 15432 |
 | Streaming standby `wardx-lab-ha-pg2` | container, `pg_basebackup -R` with slot `wardx_standby`, hot standby, `application_name=wardx_standby` | 15433 |
 | Sync watchdog | `lab/ha/sync-watchdog.sh` (host process): sets `synchronous_standby_names = 'ANY 1 (wardx_standby)'` while the standby streams and clears it while it does not (degraded = asynchronous, never blocked). **Lab only; never with Patroni.** | — |
-| MinIO (`pgsty/minio:RELEASE.2026-08-04T00-00-00Z`) `wardx-lab-ha-minio` | container, bucket `wardx-lab-ha-recordings` (created by WardX) | 19000 (S3), 19001 (console) |
+| MinIO (`pgsty/minio:RELEASE.2026-08-04T00-00-00Z`) `wardx-lab-ha-minio` | container, bucket `wardx-lab-ha-recordings` (created by PAMX) | 19000 (S3), 19001 (console) |
 | Linux SSH target `wardx-lab-linux-ha` | `wardx-lab/linux-ssh:1` with `wardx_rot_ha` (sudo) and `wardx_rot_sess` | 2242 |
 | API nodes `api-1`, `api-2` | host processes (uvicorn, `WARDX_APP_ROLE=api_only`) | 18010, 18011 |
 | Gateway nodes `gw-a`, `gw-b` | host processes, one shared host key | 12222, 12223 |

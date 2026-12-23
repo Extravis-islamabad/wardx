@@ -7,7 +7,7 @@ import { notify } from '@/utils/notify';
 
 const MASK = '•'.repeat(24);
 
-/** A new client secret, shown once: WardX keeps only its hash and can never show it again. */
+/** A new client secret, shown once: PAMX keeps only its hash and can never show it again. */
 export function SecretOnceModal({ created, onClose }: { created: NewAppSecret | null; onClose: () => void }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => setVisible(false), [created]);
@@ -32,7 +32,7 @@ export function SecretOnceModal({ created, onClose }: { created: NewAppSecret | 
           className="!mb-3"
           type="warning"
           showIcon
-          title="Copy the client secret now. It is shown only once; Monetx PAM stores only a hash of it."
+          title="Copy the client secret now. It is shown only once; PAMX stores only a hash of it."
           description="Put it in the collector's secret store or environment, never in MonetX's database or a ticket."
         />
         {created && (

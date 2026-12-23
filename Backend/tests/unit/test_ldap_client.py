@@ -77,7 +77,7 @@ def test_role_resolution_ignores_dn_case_and_spacing():
 
 
 # ── Nested groups (Active Directory LDAP_MATCHING_RULE_IN_CHAIN) ──
-# ldap3's mock rejects extensible-match filters, so these check what WardX sends
+# ldap3's mock rejects extensible-match filters, so these check what PAMX sends
 # with a recording wrapper around a mock connection.
 
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-time setup for a fresh WardX clone: installs the pinned gitleaks binary
+# One-time setup for a fresh PAMX clone: installs the pinned gitleaks binary
 # (checksum-verified) into ~/.local/bin and turns on the repo's git hooks.
 #   sh scripts/dev-setup.sh
 set -eu

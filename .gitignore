@@ -1,6 +1,6 @@
 .devdb/
 .DS_Store
-# Dev secrets, wherever WardX was started from.
+# Dev secrets, wherever PAMX was started from.
 .wardx/
 
 # Docker deployment secrets (see .env.docker.example).

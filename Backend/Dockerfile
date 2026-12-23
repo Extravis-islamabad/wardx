@@ -1,4 +1,4 @@
-# WardX backend: API, scheduler and SSH session gateway share this image;
+# PAMX backend: API, scheduler and SSH session gateway share this image;
 # WARDX_APP_ROLE picks which one a container runs (see docker-compose.yml).
 FROM python:3.12-slim AS base
 

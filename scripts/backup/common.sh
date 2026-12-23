@@ -1,5 +1,5 @@
-# Shared settings for the WardX backup scripts (HA_DR.md §7). Sourced, not run.
-#   WARDX_BACKEND          WardX Backend/ directory (its .venv runs `wardx`)
+# Shared settings for the PAMX backup scripts (HA_DR.md §7). Sourced, not run.
+#   WARDX_BACKEND          PAMX Backend/ directory (its .venv runs `wardx`)
 #   WARDX_BACKUP_DIR       where encrypted base backups go (one install's dir only)
 #   WARDX_WAL_ARCHIVE_DIR  where encrypted WAL segments go
 #   WARDX_BACKUP_RETENTION_DAYS  default 35
@@ -10,7 +10,7 @@
 set -eu
 # A failed producer in a pipeline must fail the script (dash and bash both support it).
 set -o pipefail 2>/dev/null || true
-: "${WARDX_BACKEND:?set WARDX_BACKEND to the WardX Backend directory}"
+: "${WARDX_BACKEND:?set WARDX_BACKEND to the PAMX Backend directory}"
 WARDX="$WARDX_BACKEND/.venv/bin/python -m src.cli"
 RETENTION_DAYS=${WARDX_BACKUP_RETENTION_DAYS:-35}
 PG_EXEC=${PG_EXEC:-}

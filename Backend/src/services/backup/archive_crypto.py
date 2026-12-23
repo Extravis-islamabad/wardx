@@ -79,7 +79,7 @@ async def decrypt_stream(provider: KeyProvider, src: BinaryIO, dst: BinaryIO) ->
     """Decrypt ``src`` into ``dst``; returns the archive name. Raises on any tampering."""
     head = src.read(len(MAGIC) + _LEN.size)
     if not head.startswith(MAGIC) or len(head) < len(MAGIC) + _LEN.size:
-        raise ArchiveIntegrityError("not a WardX encrypted backup archive")
+        raise ArchiveIntegrityError("not a PAMX encrypted backup archive")
     (length,) = _LEN.unpack_from(head, len(MAGIC))
     if length > 4096:
         raise ArchiveIntegrityError("archive header is malformed")

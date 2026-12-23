@@ -30,7 +30,7 @@ class Capability(StrEnum):
 
 
 class Identity(StrEnum):
-    """A device identity WardX pins: the SSH host key, or a TLS certificate."""
+    """A device identity PAMX pins: the SSH host key, or a TLS certificate."""
 
     SSH = "ssh"
     TLS = "tls"
@@ -48,7 +48,7 @@ class Outcome(StrEnum):
     # The secure channel the driver must use is not offered (MikroTik: API-SSL off).
     # Nothing was sent; an administrator must enable it (needs attention).
     CHANNEL_UNAVAILABLE = "channel_unavailable"
-    # WardX refused before sending anything (e.g. an identity is not pinned).
+    # PAMX refused before sending anything (e.g. an identity is not pinned).
     REFUSED = "refused"
 
 

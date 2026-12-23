@@ -1,4 +1,4 @@
-/** Response envelopes shared by every WardX endpoint. Domain types live beside their service. */
+/** Response envelopes shared by every PAMX endpoint. Domain types live beside their service. */
 export interface ApiResponse<T> {
   success: boolean;
   data: T;

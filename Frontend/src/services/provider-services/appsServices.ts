@@ -41,7 +41,7 @@ export interface AppInput {
   secret_expires_at?: string | null;
 }
 
-/** Shown once: WardX keeps only a hash of client_secret. */
+/** Shown once: PAMX keeps only a hash of client_secret. */
 export interface NewAppSecret {
   app: AppIdentity;
   secret_id: string;

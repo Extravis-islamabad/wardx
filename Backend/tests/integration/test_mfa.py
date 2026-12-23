@@ -189,7 +189,7 @@ async def test_gateway_asks_for_the_code(client, make_user, gateway, lab):
     result = await conn.run("show version", timeout=5)
     conn.close()
     assert "FakeOS" in result.stdout
-    assert holder["c"].prompts == ["WardX password: ", "Authenticator or recovery code: "]
+    assert holder["c"].prompts == ["PAMX password: ", "Authenticator or recovery code: "]
 
     # A wrong code is refused, and a client that keeps retrying is cut off
     # after MAX_AUTH_TRIES instead of hanging until the login timeout.

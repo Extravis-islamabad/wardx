@@ -37,7 +37,7 @@ failover risks a split brain for a vault (two primaries rotating the same device
 
    - It lists every account with rotation activity from `--since` to now (`--until` to set
      the failover time), from the promoted database's audit trail and rotation jobs **and** the
-     forwarded audit / SIEM export (JSON lines of WardX audit events), which catches rotations
+     forwarded audit / SIEM export (JSON lines of PAMX audit events), which catches rotations
      the DR copy never received. Accounts only in the export are marked `UNKNOWN HERE`.
    - It queues a normal **verify** on each (negative check included) and waits for the
      scheduler leader to run them (`--wait-seconds`, default 900; rotation must be enabled).

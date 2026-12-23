@@ -48,10 +48,10 @@ def test_provisioning_uri_is_what_authenticator_apps_scan():
     uri = totp.provisioning_uri("ABCDEF", account="alice")
     parsed = urlparse(uri)
     assert parsed.scheme == "otpauth" and parsed.netloc == "totp"
-    assert parsed.path == "/WardX%3Aalice"
+    assert parsed.path == "/PAMX%3Aalice"
     assert parse_qs(parsed.query) == {
         "secret": ["ABCDEF"],
-        "issuer": ["WardX"],
+        "issuer": ["PAMX"],
         "digits": ["6"],
         "period": ["30"],
     }

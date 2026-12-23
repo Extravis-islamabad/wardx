@@ -1,4 +1,4 @@
-/** WardX roles, as the backend issues them on `/auth/me`. */
+/** PAMX roles, as the backend issues them on `/auth/me`. */
 export enum Role {
   ADMIN = 'admin',
   APPROVER = 'approver',

@@ -44,7 +44,7 @@ from src.gateway.policy import CommandPolicy
 from src.models import utcnow
 from src.services.inventory.account_service import ACCOUNT_SECRET
 
-GATEWAY_REASON = "Interactive session via WardX gateway"
+GATEWAY_REASON = "Interactive session via PAMX gateway"
 SUPPORTED_PROTOCOLS = {Protocol.SSH}
 
 
@@ -134,7 +134,7 @@ class Broker:
             mfa = build_mfa_service(session)
             if mfa.is_required(actor.role) and not await mfa.is_enabled(actor.id):
                 raise GatewayDenied(
-                    "Your role requires MFA. Set it up in the WardX console, then reconnect."
+                    "Your role requires MFA. Set it up in the PAMX console, then reconnect."
                 )
             target = await build_target_service(session).find_by_name(target_name)
             if target is None or not target.is_active:
@@ -234,7 +234,7 @@ class Broker:
             if request is None:
                 raise GatewayDenied(
                     f"{account.username} needs an approved request. Request access in the "
-                    "WardX console, then reconnect once it is approved."
+                    "PAMX console, then reconnect once it is approved."
                 )
             body = {"account_id": account.id, "request_id": request.id, "for_session": True}
         try:

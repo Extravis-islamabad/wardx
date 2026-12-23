@@ -1,42 +1,42 @@
-# WardX credential provider API: contract for MonetX
+# PAMX credential provider API: contract for MonetX
 
-Version 1 (WardX Phase 1). This document is the complete contract between WardX and MonetX
+Version 1 (PAMX Phase 1). This document is the complete contract between PAMX and MonetX
 (the MonetX server and its collectors). It is handed over as-is; nothing else is needed to
 build the integration.
 
 ## 1. Overview
 
 MonetX does not store device credentials. When a collector polls a device (or NCM takes a
-backup), it asks WardX for the device's current credential, uses it, and keeps it in memory for
-a short time. WardX is the only place the credential lives, rotates it on its own schedule, and
+backup), it asks PAMX for the device's current credential, uses it, and keeps it in memory for
+a short time. PAMX is the only place the credential lives, rotates it on its own schedule, and
 records every fetch in its tamper-evident audit trail.
 
 - MonetX authenticates as an **application identity** (for example `monetx-prod` or
   `monetx-collector-karachi`) with a `client_id` and `client_secret`, exchanged for a
   5-minute access token.
-- An application identity only reaches the credentials of the WardX safes it was added to,
-  with the `fetch` permission. It can never sign in to the WardX console or session gateway.
-- Devices are matched by MonetX's own device id: in WardX every target can carry an
+- An application identity only reaches the credentials of the PAMX safes it was added to,
+  with the `fetch` permission. It can never sign in to the PAMX console or session gateway.
+- Devices are matched by MonetX's own device id: in PAMX every target can carry an
   `external_ref`, which is set to the MonetX device id (`device_registry.id`, a UUID string).
 - A fetch is **not** a check-out: it is never blocked by a person holding the account, never
   waits for approvals, and never triggers a rotation.
 
-All paths below are relative to the WardX base URL, for example
+All paths below are relative to the PAMX base URL, for example
 `https://wardx.example.net`. All bodies are JSON (`Content-Type: application/json`).
 
 ## 2. Setup
 
-What a WardX administrator does, once per MonetX deployment or collector:
+What a PAMX administrator does, once per MonetX deployment or collector:
 
 1. **Create the application identity** (Console: Identity → Application identities → Add
    application). Settings:
    - **Name**: e.g. `monetx-collector-karachi`.
    - **Allowed source networks**: the CIDRs the collector calls from, e.g. `10.20.30.0/24`.
-     **An empty list means no access at all.** Through a reverse proxy, WardX uses the
-     connection's address unless the proxy is listed in WardX's `WARDX_TRUSTED_PROXIES`.
-   - **Fetches per minute**: default 600, counted across every WardX API worker.
+     **An empty list means no access at all.** Through a reverse proxy, PAMX uses the
+     connection's address unless the proxy is listed in PAMX's `WARDX_TRUSTED_PROXIES`.
+   - **Fetches per minute**: default 600, counted across every PAMX API worker.
 2. **Copy the client secret.** It is shown **once**, at creation (or when a second secret is
-   added). WardX keeps only a hash and can never show it again.
+   added). PAMX keeps only a hash and can never show it again.
 3. **Give the application access**: add it as a member of each safe whose credentials it may
    fetch (Safes → a safe → Members → Add member → Application). The only permission an
    application can hold is `fetch`.
@@ -45,15 +45,15 @@ What a WardX administrator does, once per MonetX deployment or collector:
      to MonetX as `max_cache_seconds`.
    - **Allow app fetches despite approval** (`allow_app_fetch`, off by default): a safe that
      requires approval for people refuses application fetches unless this is on.
-5. **Link devices**: set each WardX target's `external_ref` to the MonetX device id. Accounts
+5. **Link devices**: set each PAMX target's `external_ref` to the MonetX device id. Accounts
    on that target in a safe the application can fetch from are then served.
 
-What MonetX receives from the WardX administrator, through a secure channel:
+What MonetX receives from the PAMX administrator, through a secure channel:
 
 | Item | Example | Where MonetX keeps it |
 |---|---|---|
-| WardX base URL | `https://wardx.example.net` | configuration |
-| WardX CA certificate (PEM) | `wardx-ca.pem` | configuration (for pinning) |
+| PAMX base URL | `https://wardx.example.net` | configuration |
+| PAMX CA certificate (PEM) | `wardx-ca.pem` | configuration (for pinning) |
 | `client_id` | `wxa_3f9c0e…` | configuration |
 | `client_secret` | `wxs_…` (secret) | the collector's secret store or environment variable, **never** MonetX's database |
 
@@ -94,14 +94,14 @@ If both are sent, the JSON body is used.
 - The token is valid for **300 seconds** (5 minutes). There is no refresh token: ask again
   with the client secret.
 - Send it on every provider call: `Authorization: Bearer <access_token>`.
-- The token works only on the provider endpoints below. It is refused on every other WardX
-  route, and WardX user tokens are refused on the provider endpoints.
+- The token works only on the provider endpoints below. It is refused on every other PAMX
+  route, and PAMX user tokens are refused on the provider endpoints.
 - A token dies at once, before it expires, when the application is disabled or when the
   secret it was issued for is revoked or expires. Every call is also checked against the
   allowlist (`ip_not_allowed`).
 
 **Refusals of the token route:** `invalid_client` (401) for any wrong `client_id` or
-`client_secret` or a disabled application (WardX never says which), `ip_not_allowed` (403),
+`client_secret` or a disabled application (PAMX never says which), `ip_not_allowed` (403),
 and `rate_limited` (429) after **10 failed attempts within a minute** for the same
 `client_id` or from the same source address. Every attempt, successful or not, is audited.
 
@@ -110,11 +110,11 @@ and `rate_limited` (429) after **10 failed attempts within a minute** for the sa
 An application identity holds **at most two active secrets**, so collectors can move to a new
 secret while the old one still works:
 
-1. In WardX (Application identities → the app → Client secrets), **Add secret**. Copy it; it is
+1. In PAMX (Application identities → the app → Client secrets), **Add secret**. Copy it; it is
    shown once.
 2. Put the new secret in every collector's secret store or environment, and restart or reload
    the collectors one by one. During this time both secrets work.
-3. Confirm in WardX that the new secret is in use ("Last used" moves on the new secret's row)
+3. Confirm in PAMX that the new secret is in use ("Last used" moves on the new secret's row)
    and the old one's "Last used" has stopped moving.
 4. **Revoke** the old secret. Revocation is immediate: tokens issued for it stop working at
    once, so any collector still on it gets `invalid_token`, then `invalid_client`.
@@ -143,9 +143,9 @@ POST (not GET) so nothing is cached or prefetched on the way; every response car
 
 | Field | Required | Values |
 |---|---|---|
-| `target` | yes | **exactly one** of `external_ref` (the MonetX device id; preferred), `address` (the target's address as stored in WardX, case-insensitive) or `name` (the WardX target name, case-insensitive) |
+| `target` | yes | **exactly one** of `external_ref` (the MonetX device id; preferred), `address` (the target's address as stored in PAMX, case-insensitive) or `name` (the PAMX target name, case-insensitive) |
 | `kind` | yes | `ssh` \| `snmp` \| `api` \| `enable` |
-| `username` | when needed | the account's user name (exact). Required when the application can fetch more than one account of that kind on the device; without it WardX answers `credential_ambiguous` and never guesses |
+| `username` | when needed | the account's user name (exact). Required when the application can fetch more than one account of that kind on the device; without it PAMX answers `credential_ambiguous` and never guesses |
 | `purpose` | yes | `poll` \| `ncm_backup` \| `onboarding` \| `other`; recorded in the audit trail |
 
 **Response (200):**
@@ -173,13 +173,13 @@ POST (not GET) so nothing is cached or prefetched on the way; every response car
 ```
 
 - `version_id`: opaque (do not parse). It stays the same while the stored credential is the
-  same, and changes whenever WardX rotates or replaces it. Key the cache on it.
+  same, and changes whenever PAMX rotates or replaces it. Key the cache on it.
 - `max_cache_seconds`: the longest MonetX may keep this credential in memory (0 = do not cache).
-- `issued_at`: when WardX served it (UTC).
+- `issued_at`: when PAMX served it (UTC).
 
 **`secret` by kind:**
 
-| `kind` | Account type in WardX | `secret` |
+| `kind` | Account type in PAMX | `secret` |
 |---|---|---|
 | `ssh` | password | `{"password": "…"}` |
 | `ssh` | SSH private key | `{"private_key": "<the OpenSSH private key, PEM text>"}` |
@@ -221,7 +221,7 @@ the SSH response above):
 
 `POST /api/v1/provider/credentials/{account_id}/fetch`
 
-For an application that already knows WardX's `account_id` (from an earlier response).
+For an application that already knows PAMX's `account_id` (from an earlier response).
 
 ```json
 {"purpose": "poll"}
@@ -253,18 +253,18 @@ Match on `error.code`, never on `message` (human text, may change).
 | 401 | `invalid_token` | Token missing, malformed, expired, or revoked (app disabled, its secret revoked or expired) | Get a new token once and repeat the call once. If that fails too, stop and alert |
 | 401 | `invalid_client` | Token route: wrong `client_id` or `client_secret`, or the application is disabled | Do not retry in a loop; alert an operator (the secret is wrong, revoked or expired) |
 | 403 | `ip_not_allowed` | The calling address is not in the application's allowlist | Do not retry; alert an operator (allowlist or proxy configuration) |
-| 404 | `credential_not_found` | No account matches that the application may fetch (WardX does not say whether the device or account exists) | Do not retry until the next poll; report "credential unavailable" |
+| 404 | `credential_not_found` | No account matches that the application may fetch (PAMX does not say whether the device or account exists) | Do not retry until the next poll; report "credential unavailable" |
 | 409 | `credential_ambiguous` | Several accounts of that kind match; `details.matches` gives the count | Send `username`; fix the device's credential mapping in MonetX |
-| 409 | `credential_unavailable.approval_required` | The safe requires approval and does not allow applications | Report "credential unavailable"; a WardX admin must allow app fetches on that safe |
-| 409 | `credential_unavailable.verify_untrustworthy` | WardX cannot vouch for the stored password (the device accepted a wrong one) | Report "credential unavailable"; retry at the next poll |
+| 409 | `credential_unavailable.approval_required` | The safe requires approval and does not allow applications | Report "credential unavailable"; a PAMX admin must allow app fetches on that safe |
+| 409 | `credential_unavailable.verify_untrustworthy` | PAMX cannot vouch for the stored password (the device accepted a wrong one) | Report "credential unavailable"; retry at the next poll |
 | 409 | `credential_unavailable.rotation_needs_attention` | A rotation of this account needs an administrator | Report "credential unavailable"; retry at the next poll |
 | 409 | `credential_unavailable.no_secret` | Nothing is stored for the account, or the stored secret is empty | Report "credential unavailable"; retry at the next poll |
 | 429 | `rate_limited` | Too many fetches for this application this minute, or too many failed token attempts; `Retry-After` header (seconds) and `details.retry_after` | Wait at least `Retry-After` seconds plus jitter, then retry |
 | 422 | `validation_error` | The request body is malformed (e.g. two target keys, unknown `kind`) | Fix the request; do not retry |
-| 5xx | `internal_error` / `vault_error` | WardX-side failure | Retry with exponential backoff and jitter, at most a few times per poll |
+| 5xx | `internal_error` / `vault_error` | PAMX-side failure | Retry with exponential backoff and jitter, at most a few times per poll |
 
 **Show any `credential_unavailable.*` as "credential unavailable" in MonetX, never as "device
-down".** The device may be perfectly healthy; WardX is deliberately not serving its
+down".** The device may be perfectly healthy; PAMX is deliberately not serving its
 credential right now.
 
 ## 6. Client rules (MonetX must follow these)
@@ -287,8 +287,8 @@ credential right now.
 
 ## 7. Security requirements
 
-- **TLS only.** Never call WardX over plain HTTP.
-- **Verify WardX's certificate and pin its CA**: configure the HTTP client with the WardX CA
+- **TLS only.** Never call PAMX over plain HTTP.
+- **Verify PAMX's certificate and pin its CA**: configure the HTTP client with the PAMX CA
   certificate as the only trust anchor (`verify="/etc/monetx/wardx-ca.pem"`), with hostname
   verification on. Never disable verification.
 - **Where the client secret lives:** in the collector's secret store (Vault, a KMS-backed
@@ -299,7 +299,7 @@ credential right now.
   `account_id` and `error.code` instead.
 - **One application identity per deployment or collector site**, each with the narrowest
   allowlist, so one can be disabled without affecting the others.
-- Everything MonetX does is audited in WardX: application, source address, device, account,
+- Everything MonetX does is audited in PAMX: application, source address, device, account,
   kind, purpose, `version_id` and the error code of a refusal.
 
 ## 8. Reference client (Python)
@@ -307,7 +307,7 @@ credential right now.
 A minimal client following every rule above (Python 3.11+, `httpx`).
 
 ```python
-"""Minimal WardX credential provider client for a MonetX collector."""
+"""Minimal PAMX credential provider client for a MonetX collector."""
 
 from __future__ import annotations
 
@@ -323,7 +323,7 @@ MAX_RETRIES = 4
 
 
 class CredentialUnavailable(Exception):
-    """WardX will not serve this credential now: show "credential unavailable"."""
+    """PAMX will not serve this credential now: show "credential unavailable"."""
 
     def __init__(self, code: str, message: str) -> None:
         super().__init__(f"{code}: {message}")
@@ -339,10 +339,10 @@ class _Cached:
 
 
 @dataclass
-class WardXProvider:
+class PAMXProvider:
     base_url: str
     client_id: str
-    ca_file: str  # WardX's CA certificate: the only trust anchor
+    ca_file: str  # PAMX's CA certificate: the only trust anchor
     client_secret: str = field(repr=False, default="")
     _token: str | None = field(default=None, repr=False)
     _token_expires: float = 0.0
@@ -385,7 +385,7 @@ class WardXProvider:
                 raise CredentialUnavailable(code, resp.json()["error"]["message"])
             resp.raise_for_status()  # 401 invalid_client, 403, 409 ambiguous, 422: no retry
         resp.raise_for_status()
-        raise RuntimeError(f"WardX kept refusing: {resp.status_code}")
+        raise RuntimeError(f"PAMX kept refusing: {resp.status_code}")
 
     # ── fetch with the cache rules ──
     def fetch(self, device_id: str, kind: str, username: str | None = None,
@@ -421,7 +421,7 @@ class WardXProvider:
 Usage in a collector:
 
 ```python
-provider = WardXProvider(
+provider = PAMXProvider(
     base_url="https://wardx.example.net",
     client_id="wxa_3f9c0e7a1b2c3d4e5f6a7b8c",
     ca_file="/etc/monetx/wardx-ca.pem",
@@ -434,5 +434,5 @@ except PermissionError:
     mark_device(device_id, status="authentication failed")
 ```
 
-A runnable version that behaves like a collector against a lab device is in WardX's repository
+A runnable version that behaves like a collector against a lab device is in PAMX's repository
 at `tools/demo/monetx_fetch_demo.py`.

@@ -4,15 +4,14 @@ import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   MoonOutlined,
-  SafetyCertificateOutlined,
   SunOutlined,
 } from '@ant-design/icons';
 import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Tooltip } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import logo from '@/assets/pamx-logo.png';
 import StatusTag from '@/components/status/StatusTag';
 import SuspenseBoundary from '@/components/SuspenseBoundary';
-import Text from '@/components/text';
 import { PageHeadingSlotContext } from './PageHeadingSlot';
 import { PanelLabel, PanelLink } from './PanelLink';
 import { VaultPanel } from './VaultPanel';
@@ -92,10 +91,7 @@ export function BaseLayout() {
     <Layout className="!min-h-screen">
       <header className="sticky top-0 z-20 flex h-12 items-stretch gap-1 bg-(--nav-background) pr-3 pl-4 text-(--nav-item-color)">
         <div className="flex shrink-0 items-center gap-2 pr-3">
-          <SafetyCertificateOutlined className="text-lg text-(--nav-accent)!" />
-          <Text as="span" variant="h3" className="hidden font-bold! text-(--nav-foreground)! sm:inline">
-            WardX
-          </Text>
+          <img src={logo} alt="PAMX" className="h-9 w-auto" />
         </div>
         <nav aria-label="Areas" className="flex min-w-0 flex-1 items-stretch overflow-x-auto">
           {sections.map((s) => {

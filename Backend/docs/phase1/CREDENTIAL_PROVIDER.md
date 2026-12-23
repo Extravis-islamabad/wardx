@@ -1,7 +1,7 @@
 # Phase 1 (d) MonetX credential provider: spec
 
 Status: **approved design, 2026-10-29** (security decisions answered by the product owner).
-MonetX and its collectors fetch device credentials (SSH, SNMP, API) from WardX at poll time
+MonetX and its collectors fetch device credentials (SSH, SNMP, API) from PAMX at poll time
 instead of storing them. This file is the internal design. The contract for the MonetX team
 is `docs/integrations/monetx-credential-provider-api.md` and must always match it.
 
@@ -145,7 +145,7 @@ Every refusal uses the standard error envelope.
 | 404 | `credential_not_found` | No fetchable account matches (or the app has no `fetch` there): don't distinguish |
 | 409 | `credential_ambiguous` | Several accounts match: send `username` |
 | 409 | `credential_unavailable.approval_required` | The safe requires approval and doesn't allow apps |
-| 409 | `credential_unavailable.verify_untrustworthy` | WardX can't vouch for the current password |
+| 409 | `credential_unavailable.verify_untrustworthy` | PAMX can't vouch for the current password |
 | 409 | `credential_unavailable.rotation_needs_attention` | A rotation needs an administrator |
 | 409 | `credential_unavailable.no_secret` | Nothing stored, or the stored secret is empty |
 | 429 | `rate_limited` | Back off (`Retry-After` header) |
@@ -163,7 +163,7 @@ MonetX shows any `credential_unavailable.*` as "credential unavailable", never "
 3. **Tokens:** reuse a token until shortly before it expires. On `invalid_token`, get a new one
    once, then fail.
 4. **Retries:** back off on 429 and on 5xx with jitter, and never retry 403 or 404 in a loop.
-5. **Transport:** TLS only, and verify WardX's certificate (pin its CA).
+5. **Transport:** TLS only, and verify PAMX's certificate (pin its CA).
 6. **Secrets:** `client_secret` lives in the collector's secret store or environment, never in
    MonetX's database. Rotating it uses the two-secret overlap (§1).
 
@@ -269,7 +269,7 @@ Choices made during the build (the more restrictive option where the spec was si
   `rotation_status`) → `verify_untrustworthy` → no secret / empty flag / blank plaintext.
   `confirmed_untrustworthy` (an admin accepted the risk) is served, as for people.
 - `version_id` = `cv_` + the first 32 hex of SHA-256(account id : secret version).
-- `ssh_key` accounts return `{private_key}` only: WardX stores no passphrase.
+- `ssh_key` accounts return `{private_key}` only: PAMX stores no passphrase.
 - Audit details: app id and name, kind, purpose, match key and value, username, account,
   target, safe, `version_id`, `error_code`. Refusals before an account is matched
   (not found, ambiguous, rate limited) are recorded with object type `app`.

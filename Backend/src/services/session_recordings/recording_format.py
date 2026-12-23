@@ -120,7 +120,7 @@ class RecordingEncryptor:
 def parse_header(data: bytes) -> tuple[Header, int]:
     """The header and the offset where chunk frames start."""
     if not data.startswith(MAGIC) or len(data) < len(MAGIC) + _LEN.size:
-        raise RecordingIntegrityError("not a WardX encrypted recording")
+        raise RecordingIntegrityError("not a PAMX encrypted recording")
     (length,) = _LEN.unpack_from(data, len(MAGIC))
     end = len(MAGIC) + _LEN.size + length
     if length > _MAX_HEADER or end > len(data):

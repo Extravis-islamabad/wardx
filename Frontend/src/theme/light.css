@@ -1,5 +1,5 @@
-/* WardX light theme. The MoneTX NOC palette (surfaces, text, status, dark nav)
-   with WardX's own accent: a vault teal in place of MoneTX indigo. Every colour
+/* PAMX light theme. The MoneTX NOC palette (surfaces, text, status, dark nav)
+   with PAMX's own accent: a vault teal in place of MoneTX indigo. Every colour
    in the app resolves through these tokens. */
 html[data-theme='light'] {
   /* Surfaces — cool off-white layers: ground, then cards a clear step lighter; never pure #fff */
@@ -14,7 +14,7 @@ html[data-theme='light'] {
   /* Modal / overlay scrim. */
   --scrim: rgba(15, 23, 42, 0.55);
 
-  /* Accent — WardX teal. Deep enough for white text (5.5:1) and for links on --card. */
+  /* Accent — PAMX teal. Deep enough for white text (5.5:1) and for links on --card. */
   --primary: #0f766e;
   --primary-hover: #115e59;
   --primary-foreground: #ffffff;

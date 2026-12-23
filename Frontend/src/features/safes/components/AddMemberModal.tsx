@@ -15,7 +15,7 @@ import { notify } from '@/utils/notify';
 
 const USER_SEARCH_PAGE = { page: 1, page_size: 20 } as const;
 
-/** Add a WardX user (searched by name) or a directory group (by DN) with chosen permissions. */
+/** Add a PAMX user (searched by name) or a directory group (by DN) with chosen permissions. */
 export function AddMemberModal({ safe, onClose }: { safe: Safe | null; onClose: () => void }) {
   const { canAccess } = useAuth();
   // Searching users needs users.manage; others enter the user's id.
@@ -83,7 +83,7 @@ export function AddMemberModal({ safe, onClose }: { safe: Safe | null; onClose: 
                   );
                 }}
                 options={[
-                  { value: PrincipalType.USER, label: 'Monetx PAM user' },
+                  { value: PrincipalType.USER, label: 'PAMX user' },
                   { value: PrincipalType.GROUP, label: 'Directory group' },
                   { value: PrincipalType.APP, label: 'Application (MonetX)' },
                 ]}

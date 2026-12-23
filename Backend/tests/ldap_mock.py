@@ -37,7 +37,7 @@ def build_directory() -> ldap3.Server:
     # Two entries share a login name: the gateway must refuse, not guess.
     person("Dup One", "dupe", "Dir-Pass-dupe1", [OPERATORS])
     person("Dup Two", "dupe", "Dir-Pass-dupe2", [ADMINS])
-    # A directory user whose name collides with a local WardX account.
+    # A directory user whose name collides with a local PAMX account.
     person("Admin Impostor", "admin", "Dir-Pass-admin1", [ADMINS])
     return server
 

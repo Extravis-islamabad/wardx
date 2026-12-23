@@ -80,7 +80,7 @@ class EmergencyAccessService:
                 actor,
                 account_id,
                 "holder_not_local",
-                ForbiddenError("Break-glass needs an active local WardX account"),
+                ForbiddenError("Break-glass needs an active local PAMX account"),
             )
         if not (mfa and mfa.enabled):
             await self._refuse(

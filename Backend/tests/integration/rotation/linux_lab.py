@@ -83,7 +83,7 @@ class LinuxContainer:
         return out.stdout + out.stderr
 
     def set_password(self, user: str, password: str) -> None:
-        """Change a lab user's password behind WardX's back (chpasswd reads stdin)."""
+        """Change a lab user's password behind PAMX's back (chpasswd reads stdin)."""
         assert user.startswith("wardx_rot_")
         _docker("exec", "-i", self.name, "chpasswd", stdin=f"{user}:{password}\n")
 

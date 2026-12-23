@@ -1,5 +1,5 @@
 #!/bin/sh
-# WardX rotation lab. Touches ONLY containers named wardx-lab-* on the
+# PAMX rotation lab. Touches ONLY containers named wardx-lab-* on the
 # wardx-lab network; never prunes or stops anything else on this Docker host.
 #   sh lab/lab.sh build | up-mikrotik | status | down
 set -eu

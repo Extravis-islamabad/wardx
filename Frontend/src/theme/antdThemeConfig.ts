@@ -1,6 +1,6 @@
 /**
  * Maps the theme's CSS variables to antd tokens — the MoneTX mapping, trimmed
- * to the components WardX renders. Call it only after `<html data-theme>` is
+ * to the components PAMX renders. Call it only after `<html data-theme>` is
  * set, since it reads the computed values of the active theme.
  */
 import { theme, type ThemeConfig } from 'antd';

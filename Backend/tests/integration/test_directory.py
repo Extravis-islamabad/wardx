@@ -27,7 +27,7 @@ CONFIG = {
     "user_base_dn": f"ou=people,{BASE}",
     # ldap3's mock cannot evaluate the AD in-chain matching rule (it rejects the
     # extensible-match filter), so nested groups stay off against the mock;
-    # tests/unit/test_ldap_client.py checks the filter WardX sends.
+    # tests/unit/test_ldap_client.py checks the filter PAMX sends.
     "nested_groups": False,
     "role_mappings": [
         {"group_dn": ADMINS, "role": "admin"},
@@ -44,7 +44,7 @@ async def directory(client, admin):
     resp = await client.put("/directory", headers=admin, json=CONFIG)
     assert resp.status_code == 200, resp.text
     yield server
-    # Other test files must see a directory-free WardX again.
+    # Other test files must see a directory-free PAMX again.
     await client.put("/directory", headers=admin, json={**CONFIG, "enabled": False})
     directory_service.set_connection_factory(directory_service.default_connection)
 
@@ -104,7 +104,7 @@ async def test_group_change_updates_role_and_removal_blocks_sign_in(client, admi
 
 
 async def test_local_account_is_never_taken_over(client, directory):
-    # The directory has an "admin" with its own password; WardX's local admin wins.
+    # The directory has an "admin" with its own password; PAMX's local admin wins.
     assert (await _login(client, "admin", "Dir-Pass-admin1")).status_code == 401
 
 

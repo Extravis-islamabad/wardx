@@ -43,7 +43,7 @@ class CredentialAmbiguous(AppError):
 
 
 class CredentialUnavailable(AppError):
-    """The account exists and the app may fetch it, but WardX will not serve it now."""
+    """The account exists and the app may fetch it, but PAMX will not serve it now."""
 
     status_code = 409
     code = "credential_unavailable"

@@ -1,6 +1,6 @@
 """Cross-tenant isolation: tenant A's credentials never reach tenant B's data.
 
-WardX is single-tenant until the tenancy step (Backend/TENANCY_KEYS.md, then the
+PAMX is single-tenant until the tenancy step (Backend/TENANCY_KEYS.md, then the
 tenancy build). These tests state the contract that step must satisfy, and are
 skipped until the ``two_tenants`` fixture exists. The Phase 1 gate requires them
 to run and pass: skipped does not count.

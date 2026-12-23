@@ -52,7 +52,7 @@ def match_step(
     return None
 
 
-def provisioning_uri(seed: str, *, account: str, issuer: str = "WardX") -> str:
+def provisioning_uri(seed: str, *, account: str, issuer: str = "PAMX") -> str:
     label = quote(f"{issuer}:{account}")
     query = urlencode({"secret": seed, "issuer": issuer, "digits": DIGITS, "period": STEP_SECONDS})
     return f"otpauth://totp/{label}?{query}"

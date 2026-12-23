@@ -38,7 +38,7 @@ class AppResponse(BaseModel):
 
 
 class NewAppSecretResponse(BaseModel):
-    """Shown once: WardX stores only a hash of client_secret and can never show it again."""
+    """Shown once: PAMX stores only a hash of client_secret and can never show it again."""
 
     app: AppResponse
     secret_id: uuid.UUID

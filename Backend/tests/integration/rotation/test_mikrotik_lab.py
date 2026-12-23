@@ -119,7 +119,7 @@ class ChrLab(Lab):
         return target
 
     async def chr_account(self, purpose: str, *, group="read", target=None, safe_id=None):
-        """A new wardx_rot_* user on the CHR and its WardX account (same password)."""
+        """A new wardx_rot_* user on the CHR and its PAMX account (same password)."""
         name, password = await self.box.add_user(purpose, group)
         account = await self.account(
             password=password,
@@ -185,7 +185,7 @@ async def test_reconcile_via_an_api_ssl_reconcile_account(chr_lab, chr_box, clie
     )
     assert resp.status_code == 200, resp.text
     drifted = new_password()
-    await chr_box.set_password(account["username"], drifted)  # behind WardX's back
+    await chr_box.set_password(account["username"], drifted)  # behind PAMX's back
     done = await chr_lab.run((await chr_lab.request(account["id"], "reconcile"))["id"])
     assert done["status"] == "succeeded", done
     reconcile = next(s for s in done["steps"] if s["step"] == "reconcile")

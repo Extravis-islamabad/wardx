@@ -28,7 +28,7 @@ class DirectoryError(Exception):
 
 
 class DirectoryAuthFailed(Exception):
-    """Unknown user, wrong password, ambiguous match, or no WardX role for the user."""
+    """Unknown user, wrong password, ambiguous match, or no PAMX role for the user."""
 
 
 class UserNotFound(DirectoryAuthFailed):
@@ -226,5 +226,5 @@ class DirectoryClient:
         finally:
             conn.unbind()
         if user.role is None:
-            raise DirectoryAuthFailed("user is in no group mapped to a WardX role")
+            raise DirectoryAuthFailed("user is in no group mapped to a PAMX role")
         return user

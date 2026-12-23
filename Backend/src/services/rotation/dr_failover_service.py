@@ -2,7 +2,7 @@
 
 1. List every account rotated in the possible loss window (``since`` = last confirmed
    replication, ``until`` = failover), from the promoted database's audit trail and rotation
-   jobs and, if given, a forwarded audit or SIEM export (JSON lines of WardX audit events),
+   jobs and, if given, a forwarded audit or SIEM export (JSON lines of PAMX audit events),
    which catches rotations the DR copy never received.
 2. Queue a normal verify job on each (negative check included).
 3. Reconcile each account whose verify fails, through its reconcile account; accounts

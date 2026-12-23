@@ -1,4 +1,4 @@
-"""HA lab fixtures (opt-in: WARDX_LAB=ha). Brings lab/ha up fresh, starts the six WardX
+"""HA lab fixtures (opt-in: WARDX_LAB=ha). Brings lab/ha up fresh, starts the six PAMX
 nodes, seeds a user, a Linux lab target and accounts, and tears everything down after.
 
 The gate is checked before anything is started or probed (tests/lab_gate.py).

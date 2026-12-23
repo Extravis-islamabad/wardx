@@ -4,7 +4,7 @@ Split from rotation_run.py. ``empty_on_device`` runs only when the stored passwo
 just refused and the driver can probe emptiness without side effects (MikroTik: one
 empty-password login over API-SSL). It takes the place of that run's single negative
 check, which only follows an accepted login, so a run still makes at most one login
-with a password WardX did not store.
+with a password PAMX did not store.
 """
 
 from __future__ import annotations

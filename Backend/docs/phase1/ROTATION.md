@@ -28,7 +28,7 @@ through the vault service (key provider).
    - **Telnet-only devices are never rotated.** They can still be vaulted, and are flagged
      `non-rotatable (Telnet)` in the API and UI; a rotate request on them is refused with that
      reason.
-6. **Testing only on lab devices and containers** set up for WardX. Never rotate an existing
+6. **Testing only on lab devices and containers** set up for PAMX. Never rotate an existing
    account on any real or shared device. Destructive tests create dedicated accounts first
    (`wardx_rot_<random>`), and clean-up removes only accounts the test itself created. The
    existing dev-DB accounts are never rotated: tests make their own targets and accounts.
@@ -175,13 +175,13 @@ Each state is committed **before** the next step touches the device, so a crash 
 is recoverable. On restart, a job found in a non-final state is resumed by the recovery rule
 for its state.
 
-| Failure | What WardX does | Why the working password survives |
+| Failure | What PAMX does | Why the working password survives |
 |---|---|---|
 | Vault write of C fails (step 2) | Job fails. The device is never touched. | N unchanged everywhere. |
 | Can't connect, or N is rejected (step 3) | Job fails. Account marked `out_of_sync` if N was rejected; alert; reconcile path. C is marked `abandoned`, kept, never promoted. | N still current in the vault. |
 | Device rejects C, e.g. its complexity rule (step 4) | Job fails with the device's reason; C abandoned. | Device still on N, vault still on N. |
-| **Device accepted C, but WardX failed to record it** (crash or DB down after step 4) | Recovery: verify with C. If it works, promote. If not, verify with N: if N works, the change never happened, so retry. If neither works, `needs_attention` and reconcile. | C was stored in the vault **before** the device changed, so WardX already holds the device's new password. |
-| **WardX recorded the change, but the device didn't keep it** (for example save failed, or a reboot reverted it) | Persist fails: retry the save once. If it still fails, roll the device back to N, then verify N. If the rollback fails, `needs_attention`. A later periodic verify catches a device that reverts after a reboot: N still works and C doesn't. | N is never deleted, so WardX can always fall back to it. |
+| **Device accepted C, but PAMX failed to record it** (crash or DB down after step 4) | Recovery: verify with C. If it works, promote. If not, verify with N: if N works, the change never happened, so retry. If neither works, `needs_attention` and reconcile. | C was stored in the vault **before** the device changed, so PAMX already holds the device's new password. |
+| **PAMX recorded the change, but the device didn't keep it** (for example save failed, or a reboot reverted it) | Persist fails: retry the save once. If it still fails, roll the device back to N, then verify N. If the rollback fails, `needs_attention`. A later periodic verify catches a device that reverts after a reboot: N still works and C doesn't. | N is never deleted, so PAMX can always fall back to it. |
 | Ambiguous (connection dropped mid-change) | Same as the "device accepted" recovery: verify C, then N. | Both versions are in the vault. |
 | Verify with C fails after the device said OK | Verify with N. If N works, the change didn't apply, so retry. If neither works, `needs_attention`. | Both versions kept. |
 
@@ -209,7 +209,7 @@ waits for release, no holder is ever left with a stale password mid-session.
 **Reconcile account:**
 - A privileged account on the same target (or one designated per safe or platform), for
   example root via sudo, a Windows local admin, or a network admin user.
-- It is itself a WardX account, stored in a safe and protected like any other.
+- It is itself a PAMX account, stored in a safe and protected like any other.
 - Linked by `accounts.reconcile_account_id`. It must be a different account, on the same target
   or one the platform allows (Windows domain admin, later).
 
@@ -223,7 +223,7 @@ waits for release, no holder is ever left with a stale password mid-session.
 
 **Rules:**
 - **Auto-reconcile** on `out_of_sync` is off by default per safe (question Q5). When it's on,
-  WardX reconciles automatically and still alerts.
+  PAMX reconciles automatically and still alerts.
 - **The reconcile account itself** can't be reconciled through itself. If it goes out of sync,
   it needs another reconcile account or a manual reset. Rotating it follows the normal
   self-change path.
@@ -284,7 +284,7 @@ waits for release, no holder is ever left with a stale password mid-session.
 **Integration (lab only, see §1):**
 - **Linux:** the existing OpenSSH container pattern, building a throwaway container per test
   run with dedicated `wardx_rot_*` users. Covers self change, sudo reconcile, verify, and the
-  "device changed, then WardX crashed" recovery.
+  "device changed, then PAMX crashed" recovery.
 - **MikroTik:** the CHR 7.25 lab container (`lab/`), plus a simulated dialect for edge cases.
 - **Cisco, Huawei:** simulated CLIs (prompts, confirmations, rejections, save behaviour), marked
   **lab-unverified** until an office lab device is confirmed. Never a production or customer
@@ -392,7 +392,7 @@ network dialects.
 
 ### 12.2 Onboarding check: empty passwords
 
-- WardX refuses to store an empty or blank password for a password account (422
+- PAMX refuses to store an empty or blank password for a password account (422
   `empty_secret`), on create, on set secret and on resolving a job by hand.
 - Existing empty ones are flagged `high_risk_empty_password` by the scheduler's scan
   (each stored version is looked at once): high alert, audit with the safe, shown on the
@@ -553,7 +553,7 @@ either blocks, and nothing ever falls back to another channel because an identit
   makes one API-SSL login with an empty password (`empty_password_probe`). Accepted means the
   device password is empty: the account is flagged `high_risk_empty_password` (high alert) and
   the job stops. The probe takes the place of the run's single negative check (which only
-  follows an accepted login), so a run still makes at most one login with a password WardX did
+  follows an accepted login), so a run still makes at most one login with a password PAMX did
   not store. Never over SSH, where such an account accepts anything; there the negative check
   catches it.
 

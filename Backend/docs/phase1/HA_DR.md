@@ -1,10 +1,10 @@
 # Phase 1 (e) High availability and disaster recovery: spec (draft for review)
 
 Status: **approved 2026-10-29, built 2026-10-29** (build log in §12; decisions in §9, with the product owner's changes to D3, D5
-and D7; new sections §5.1 and §6.1). Scope: a **single-tenant** WardX install (multi-tenancy is deferred; `TENANCY_KEYS.md`
+and D7; new sections §5.1 and §6.1). Scope: a **single-tenant** PAMX install (multi-tenancy is deferred; `TENANCY_KEYS.md`
 covers the per-tenant backup design for later). Windows and AD work stay out of scope.
 
-## 1. What WardX is made of, and what each part keeps locally
+## 1. What PAMX is made of, and what each part keeps locally
 
 | Role (`WARDX_APP_ROLE`) | State | HA property today |
 |---|---|---|
@@ -59,7 +59,7 @@ Two simpler supported profiles, chosen at deployment:
   table in `ROTATION.md` §5 still applies (verify C, then N), and the rotation runbook covers a
   DR activation (§6).
 - **Failover tooling** (§9 D2):
-  - WardX doesn't depend on any particular tool. It connects through a multi-host URL with
+  - PAMX doesn't depend on any particular tool. It connects through a multi-host URL with
     `target_session_attrs=read-write` (asyncpg supports it), or a VIP or DNS name that points
     at the primary.
   - Recommended: **Patroni** (with etcd or Consul) on-prem, or the cloud's managed HA
@@ -73,7 +73,7 @@ Two simpler supported profiles, chosen at deployment:
 - **Replication lag and health:** exposed on a new admin-only `/api/v1/health/cluster`
   endpoint and as dashboard warnings (lag above threshold, no synchronous standby).
 - **Degraded mode (D3):** if the synchronous standby is unavailable, the primary **falls back
-  to asynchronous replication instead of blocking writes**. WardX raises a **high-severity
+  to asynchronous replication instead of blocking writes**. PAMX raises a **high-severity
   alert** for as long as no synchronous standby is attached, and clears it when one returns.
   The check reads `pg_stat_replication` (`sync_state = 'sync'`) on the primary.
   - **Patroni:** `synchronous_mode: true` with `synchronous_mode_strict: false` (the default).
@@ -84,7 +84,7 @@ Two simpler supported profiles, chosen at deployment:
     standby that is too far behind.
   - **Plain PostgreSQL without Patroni:** `synchronous_standby_names = 'ANY 1 (standby1)'`
     blocks commits while the standby is down; there is no built-in fallback. Manual installs
-    run asynchronous, or use the WardX watchdog in the HA lab
+    run asynchronous, or use the PAMX watchdog in the HA lab
     (`lab/ha/sync-watchdog.sh`) that clears and restores `synchronous_standby_names`. It
     must never be enabled together with Patroni.
 
@@ -227,7 +227,7 @@ password the DR copy of the vault doesn't know about.
   1. **List every account rotated in the possible loss window** (from
      `--since <time of last confirmed replication>` to failover). It uses the promoted
      database's audit trail **and**, if given, the forwarded audit or SIEM export
-     (`--audit-export <file>`, JSON lines of WardX audit events). The export catches
+     (`--audit-export <file>`, JSON lines of PAMX audit events). The export catches
      rotations the DR copy never received.
   2. **Run verify immediately** on each listed account (normal verify jobs, negative check
      included).
@@ -291,7 +291,7 @@ password the DR copy of the vault doesn't know about.
      rotation commit ordering. (b) stays available as the "single node + warm standby"
      profile.
 2. **D2. Database failover tooling.**
-   - Options: (a) tool-agnostic WardX, recommending Patroni on-prem and managed HA in cloud,
+   - Options: (a) tool-agnostic PAMX, recommending Patroni on-prem and managed HA in cloud,
      plus a manual runbook; (b) bundle Patroni in the on-prem installer; (c) manual only.
    - **Recommend (a) now, (b) later for the packaged appliance.**
 3. **D3. Replication mode.** **Decided:** synchronous within the primary site and

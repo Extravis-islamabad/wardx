@@ -21,11 +21,11 @@ _READ = 65536
 
 
 def banner(text: str) -> bytes:
-    return f"\r\n\x1b[1;36m[WardX]\x1b[0m {text}\r\n".encode()
+    return f"\r\n\x1b[1;36m[PAMX]\x1b[0m {text}\r\n".encode()
 
 
 def alert(text: str) -> bytes:
-    return f"\r\n\x1b[1;31m[WardX] {text}\x1b[0m\r\n".encode()
+    return f"\r\n\x1b[1;31m[PAMX] {text}\x1b[0m\r\n".encode()
 
 
 class Bridge:

@@ -113,7 +113,7 @@ async def open_ssh(
         raise HostKeyMismatch(
             f"HOST KEY MISMATCH for {target.name}: it presented "
             f"{presented or 'an unknown key'}, not the pinned key. The credential was not "
-            "sent. Ask an administrator to check the device and reset its host key in WardX."
+            "sent. Ask an administrator to check the device and reset its host key in PAMX."
         ) from exc
     except asyncssh.PermissionDenied as exc:
         raise CredentialRejected(

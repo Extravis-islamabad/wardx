@@ -12,9 +12,9 @@ data: migrations only add, backfill and move.
   to **exactly one** safe (`inventory.accounts.safe_id NOT NULL`). Targets stay global; a
   target's accounts may sit in different safes.
 - **Member:** `(safe, principal, permissions)`. A principal is one of:
-  - `user`: a WardX user, by id;
+  - `user`: a PAMX user, by id;
   - `group`: a directory group, by normalised DN;
-  - `role`: a WardX role. **Roles are for the migration only.** The UI offers users and groups;
+  - `role`: a PAMX role. **Roles are for the migration only.** The UI offers users and groups;
     the API accepts roles so the Default safe can keep today's access.
 - **Safe permissions (7):**
 
@@ -72,18 +72,18 @@ data: migrations only add, backfill and move.
     `nested_groups` flag is an off-switch for very large directories where the in-chain
     query is slow. Defaults: on for the AD preset (`attr_username` `sAMAccountName`), off
     for OpenLDAP. Migration 013 turns it on for an existing AD config.
-  - WardX searches `(&(objectClass=group)(member:1.2.840.113556.1.4.1941:=<user DN>))` under
+  - PAMX searches `(&(objectClass=group)(member:1.2.840.113556.1.4.1941:=<user DN>))` under
     the group base DN, or the domain root (the user base DN's `dc=` suffix), and adds the
     results to the user's direct `memberOf` groups.
   - Other directories: direct groups only, a documented limitation.
   - **Test limitation:** ldap3's mock (`MOCK_SYNC`) rejects extensible-match filters, so the
-    in-chain query can't run against it. Unit tests check the filter and base WardX sends,
+    in-chain query can't run against it. Unit tests check the filter and base PAMX sends,
     and that its results are added to `memberOf`. Integration tests run with
     `nested_groups` off. Verify against a real AD before release.
 - **Implementation:**
   - Cache refreshes are written on their own short session, so a read-only or failing
     request still keeps them.
-  - After a failed contact, WardX doesn't retry the directory for
+  - After a failed contact, PAMX doesn't retry the directory for
     `WARDX_DIRECTORY_RETRY_SECONDS` (default 60). During that time, groups fail closed at
     once, without a connect timeout on every request. Any successful contact ends the wait:
     a sign-in, a sync, or the admin's test lookup.
@@ -142,7 +142,7 @@ data: migrations only add, backfill and move.
 
 ### Directory outage, safe health and break-glass coverage
 
-- **Directory reachability:** WardX records the outcome of its latest directory contact:
+- **Directory reachability:** PAMX records the outcome of its latest directory contact:
   a sign-in, a service-account lookup or group refresh, the admin's test lookup, or a
   sync. Group access still fails closed while the directory is unreachable.
 - **Dashboard outage warning:** while the directory is enabled and unreachable, the

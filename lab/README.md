@@ -1,4 +1,4 @@
-# WardX rotation lab
+# PAMX rotation lab
 
 > **Lab tests are opt-in.** A plain `pytest` run never touches a device, lab VM or lab container:
 > those tests run only with `WARDX_LAB` naming their lab, e.g. `WARDX_LAB=mikrotik`,
@@ -117,13 +117,13 @@ What is configured on `wardx-lab-mikrotik` (checked read-only on 2026-10-28):
 | Users | `admin` only (password in `lab/.secrets/mikrotik-admin`). Tests create and remove their own `wardx_rot_*` users; nothing else is ever changed on `admin`. |
 | Certificate | `wardx-lab-api`: self-signed, RSA 2048, SHA-256, created **on the device**. Its private key exists only on the CHR; no certificate or key file is kept on this machine. |
 | `api-ssl` (8729, host 8739) | enabled, using `wardx-lab-api` |
-| `api` (8728, host 8738) and `telnet` | still enabled (CHR defaults), so tests can check that WardX **refuses** rotation over cleartext. Disable them on real devices (see `Backend/docs/phase1/ONBOARDING_MIKROTIK.md`). |
+| `api` (8728, host 8738) and `telnet` | still enabled (CHR defaults), so tests can check that PAMX **refuses** rotation over cleartext. Disable them on real devices (see `Backend/docs/phase1/ONBOARDING_MIKROTIK.md`). |
 
 RouterOS 7.25 self-signs only with `key-cert-sign` in `key-usage` (`wardx-lab-api` has the
 default key usage, which includes it).
 
 The certificate was created with the same commands as the product onboarding doc. Trust in
-WardX comes from pinning its SHA-256 fingerprint through the Host key flow, never from turning
+PAMX comes from pinning its SHA-256 fingerprint through the Host key flow, never from turning
 off certificate checks. If the CHR container is ever rebuilt, recreate the certificate with those
-commands and accept the new fingerprint in WardX.
+commands and accept the new fingerprint in PAMX.
 

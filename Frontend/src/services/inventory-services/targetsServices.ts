@@ -1,4 +1,4 @@
-/** Wraps /api/v1/targets/*: the devices and hosts WardX brokers access to. */
+/** Wraps /api/v1/targets/*: the devices and hosts PAMX brokers access to. */
 import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse, PageQuery, Paginated } from '@/types/api';
 

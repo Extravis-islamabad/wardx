@@ -1,4 +1,4 @@
-"""``wardx``: operator commands, run on a WardX host with that node's configuration.
+"""``wardx``: operator commands, run on a PAMX host with that node's configuration.
 
     wardx recordings encrypt [--limit N]            migrate plaintext recordings (HA_DR.md §5.1)
     wardx recordings encrypt --remove-verified-originals [--limit N]

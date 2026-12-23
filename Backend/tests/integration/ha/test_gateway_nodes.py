@@ -111,7 +111,7 @@ async def test_lost_node_sessions_terminated_and_checkouts_closed(gateway, lab, 
         assert rec.status_code == 200, rec.text
         assert rec.headers["x-wardx-recording-incomplete"] == "true"
         assert rec.headers["x-wardx-recording-verified"] == "false"
-        assert "[WardX]" in rec.text
+        assert "[PAMX]" in rec.text
         flags = (
             await rows(
                 "SELECT recording_encrypted, recording_incomplete, recording_sha256 "

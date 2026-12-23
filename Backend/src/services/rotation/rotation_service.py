@@ -156,7 +156,7 @@ class RotationService:
         if fixed:
             return f"{target.name} is {fixed}"
         if not self._settings.rotation_enabled:
-            return "Rotation is switched off on this WardX instance (WARDX_ROTATION_ENABLED)"
+            return "Rotation is switched off on this PAMX instance (WARDX_ROTATION_ENABLED)"
         if not target.rotation_allowed:
             return f"Rotation is not allowed on target {target.name} (rotation_allowed is off)"
         if not target.is_active:

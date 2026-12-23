@@ -2,12 +2,12 @@
 # Scripted restore drill into a SCRATCH database (HA_DR.md §7), never over a live one:
 #   1. dump the source database and encrypt the dump (as a backup would be stored);
 #   2. decrypt it and restore it into a new scratch database wardx_drill_<time>;
-#   3. start WardX against the scratch database (KEK canary), verify the audit chain,
+#   3. start PAMX against the scratch database (KEK canary), verify the audit chain,
 #      sample-decrypt secrets, list accounts rotated after the restore point;
 #   4. record the result on the source database (shown on the dashboard), drop the scratch.
 # Environment: the source node's WARDX_* configuration (WARDX_DATABASE_URL, WARDX_VAULT_KEK,
 # ...), PGUSER/PGPASSWORD for the PostgreSQL tools, PG_EXEC as in common.sh, and
-# WARDX_DRILL_DB_URL_TEMPLATE: the WardX database URL with {db} in place of the database name.
+# WARDX_DRILL_DB_URL_TEMPLATE: the PAMX database URL with {db} in place of the database name.
 . "$(dirname "$0")/common.sh"
 : "${WARDX_DRILL_DB_URL_TEMPLATE:?set WARDX_DRILL_DB_URL_TEMPLATE (with {db})}"
 SOURCE_DB=${WARDX_DRILL_SOURCE_DB:-wardx}

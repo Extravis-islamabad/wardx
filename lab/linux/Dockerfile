@@ -1,4 +1,4 @@
-# Throwaway Linux SSH target for WardX rotation tests. Accounts are created per
+# Throwaway Linux SSH target for PAMX rotation tests. Accounts are created per
 # test run (wardx_rot_*); nothing here is a real or shared machine.
 FROM debian:12-slim
 RUN apt-get update \

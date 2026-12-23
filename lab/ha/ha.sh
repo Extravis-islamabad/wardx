@@ -1,5 +1,5 @@
 #!/bin/sh
-# WardX HA lab (Backend/docs/phase1/HA_DR.md §8). Lab only: touches ONLY the containers,
+# PAMX HA lab (Backend/docs/phase1/HA_DR.md §8). Lab only: touches ONLY the containers,
 # network and volumes named wardx-lab-ha-* (plus the wardx-lab-linux-ha target), on
 # 127.0.0.1 ports 15432-15433 (Postgres), 19000-19001 (MinIO) and 2242 (Linux target).
 # Never prunes; never stops anything else.

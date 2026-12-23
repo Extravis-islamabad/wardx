@@ -1,4 +1,4 @@
-# Runs a MikroTik CHR (RouterOS arm64) VM under QEMU, for WardX rotation tests only.
+# Runs a MikroTik CHR (RouterOS arm64) VM under QEMU, for PAMX rotation tests only.
 FROM alpine:3.20
 RUN apk add --no-cache qemu-system-aarch64 qemu-img
 # EDK2 UEFI firmware for the aarch64 "virt" machine ships with QEMU on Alpine.

@@ -7,7 +7,7 @@ Safe rules (docs/phase1/SAFES_AND_APPROVALS.md):
   the account's safe, and on the destination safe too when an edit moves it.
 - New accounts without a safe go into the Default safe (still needing
   ``manage_accounts`` there).
-- A password account never stores an empty (or blank) password: WardX refuses it.
+- A password account never stores an empty (or blank) password: PAMX refuses it.
   Existing empty ones are flagged high_risk_empty_password by the scheduler's scan.
 - A reconcile account (rotation) is another password account on the same target that
   is not itself reconciled through this one.

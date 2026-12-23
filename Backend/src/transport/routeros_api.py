@@ -1,6 +1,6 @@
 """RouterOS API over TLS (API-SSL), with the device certificate pinned.
 
-Trust comes only from the certificate WardX pinned for the target: it is the single
+Trust comes only from the certificate PAMX pinned for the target: it is the single
 trust anchor of a CERT_REQUIRED context (partial chains allowed, so a self-signed
 device certificate is accepted when it IS the pinned one), and the SHA-256 fingerprint
 of the presented DER certificate must equal the pin before anything is sent. Host name

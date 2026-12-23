@@ -1,4 +1,4 @@
-# WardX — Privileged Access Management
+# PAMX — Privileged Access Management
 
 Working name (trademark check pending). Stands alone, or plugs into MonetX.
 Same stack as MonetX so engineers move between them freely.
@@ -20,7 +20,7 @@ Same stack as MonetX so engineers move between them freely.
 - **Directory sign-in (LDAP / Active Directory):** configured in the console (Directory page, AD and
   OpenLDAP presets, "test a user" lookup). Search-then-bind with RFC 4515 filter escaping; empty
   passwords refused before any bind; ambiguous matches refused. Groups (AD `memberOf`, or a group
-  search for OpenLDAP `groupOfNames`) map to WardX roles, highest wins, refreshed every sign-in —
+  search for OpenLDAP `groupOfNames`) map to PAMX roles, highest wins, refreshed every sign-in —
   removing someone from the group locks them out at their next sign-in. Users are created on first
   sign-in; local accounts always win a name clash. Lockout, MFA and audit apply; the service
   account's password is kept in the vault. Works for console and SSH gateway logins alike.
@@ -43,7 +43,7 @@ Same stack as MonetX so engineers move between them freely.
 - **Audit:** every action, success or failure, in a SHA-256 hash chain; table is append-only by
   trigger; `POST /audit/verify` pinpoints the first tampered event.
 - **SSH session gateway** (`WARDX_APP_ROLE=gateway`): `ssh -p 2222 you%account%target@wardx`.
-  Signs in with the WardX password (same lockout), checks the account out for the session (or uses
+  Signs in with the PAMX password (same lockout), checks the account out for the session (or uses
   your approved request / existing check-out), injects the vaulted password or key — the user never
   sees it — and hands the account back on disconnect. Records every session (asciicast, SHA-256
   stored in the audit chain), logs each command *before* it runs, erases commands that match deny

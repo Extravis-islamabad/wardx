@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Behaves like a MonetX collector against the WardX credential provider (lab demo).
+"""Behaves like a MonetX collector against the PAMX credential provider (lab demo).
 
 What it does, following docs/integrations/monetx-credential-provider-api.md:
 1. gets an application token with client credentials (reused until shortly before expiry);
@@ -113,9 +113,9 @@ class Provider:
             if code.startswith("credential_unavailable") or code == "credential_not_found":
                 raise CredentialUnavailable(code)
             raise SystemExit(
-                f"WardX refused: HTTP {resp.status_code} {code}: {error.get('message')}"
+                f"PAMX refused: HTTP {resp.status_code} {code}: {error.get('message')}"
             )
-        raise SystemExit(f"WardX kept refusing (HTTP {resp.status_code if resp else '?'})")
+        raise SystemExit(f"PAMX kept refusing (HTTP {resp.status_code if resp else '?'})")
 
     async def fetch(
         self, ref: str, kind: str, username: str | None, purpose: str, fresh: bool = False
@@ -257,15 +257,15 @@ def check_transport(url: str, ca_file: str | None) -> str | bool:
     except ValueError:
         loopback = False
     if parsed.scheme == "http" and loopback:
-        say("WARNING: plain HTTP to a loopback WardX (local lab only; MonetX must use TLS)")
+        say("WARNING: plain HTTP to a loopback PAMX (local lab only; MonetX must use TLS)")
         return True
-    raise SystemExit("Refusing plain HTTP to a non-loopback WardX: use https:// and --ca-file")
+    raise SystemExit("Refusing plain HTTP to a non-loopback PAMX: use https:// and --ca-file")
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("--url", required=True, help="WardX base URL, e.g. https://wardx.example.net")
-    p.add_argument("--ca-file", help="WardX CA certificate (PEM) to pin")
+    p.add_argument("--url", required=True, help="PAMX base URL, e.g. https://wardx.example.net")
+    p.add_argument("--ca-file", help="PAMX CA certificate (PEM) to pin")
     p.add_argument("--client-id", required=True)
     p.add_argument("--client-secret-file", help="file holding the client secret (never the secret)")
     p.add_argument("--external-ref", required=True, help="MonetX device id (target external_ref)")

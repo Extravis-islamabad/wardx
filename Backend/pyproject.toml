@@ -1,7 +1,7 @@
 [project]
 name = "wardx-backend"
 version = "0.1.0"
-description = "WardX privileged access management — API, vault and workers"
+description = "PAMX privileged access management — API, vault and workers"
 requires-python = ">=3.11"
 
 [tool.ruff]

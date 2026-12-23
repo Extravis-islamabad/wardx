@@ -47,7 +47,7 @@ export interface DirectoryConfig {
   last_sync_at: string | null;
   last_sync_status: SyncStatus | null;
   last_sync_summary: SyncResult | null;
-  /** Outcome of the most recent directory contact (null until WardX has tried). */
+  /** Outcome of the most recent directory contact (null until PAMX has tried). */
   reachable: boolean | null;
   reachability_checked_at: string | null;
   reachability_error: string | null;

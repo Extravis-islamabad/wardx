@@ -1,7 +1,7 @@
 """Crash and resume from every persisted state (ROTATION.md §5 recovery table).
 
 A checkpoint kills the engine right after a state is committed (or, for
-"device_answered", after the device accepted C but before WardX recorded it). The
+"device_answered", after the device accepted C but before PAMX recorded it). The
 lease then expires, as it would for a dead worker, and a fresh worker resumes the job.
 """
 
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.asyncio(loop_scope="session")
 CRASH_POINTS = [
     "candidate_stored",  # C in the vault, device untouched
     "change_sent",  # change about to be sent (committed), not sent yet
-    "device_answered",  # device accepted C, WardX did not record it
+    "device_answered",  # device accepted C, PAMX did not record it
     "device_changed",
     "persisted",
 ]

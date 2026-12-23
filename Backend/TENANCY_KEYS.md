@@ -9,7 +9,7 @@ Revision 2 adds:
 - master key loss and HSM failure, §8.2.
 
 Revision 3 records the review decisions in §10 and aligns the sections they touch.
-Scope: how WardX encrypts tenant data once it is multi-tenant (MonetX style: a parent control-plane
+Scope: how PAMX encrypts tenant data once it is multi-tenant (MonetX style: a parent control-plane
 database plus one database per tenant), how keys rotate without manual re-encryption, and how
 backups are encrypted and restored one tenant at a time.
 
@@ -27,9 +27,9 @@ backups are encrypted and restored one tenant at a time.
 | T8 | Tenant offboarded | Crypto-shred: destroying its keys makes its data, including backups, unrecoverable. |
 | T9 | DB superuser drops triggers and rewrites or truncates the audit chain | Detected: keyed chain, signed checkpoints and an external copy (§8.1). |
 | T10 | Master key lost, or HSM fails | No silent loss: HSM cluster and backup, M-of-N escrow, enforced checks (§8.2). |
-| T11 | Parent DB host or admin compromised (it serves every tenant) | Minimum blast radius. The parent holds no vault ciphertext. Identity secrets are sealed per tenant (§8). The MK provider only accepts unwrap calls from the WardX service identity, so a parent DB admin can't unwrap keys. Separate DB host with no tenant workloads, app role not a superuser, DB activity forwarded to the external sink (§8.1), encrypted backups, and admin access brokered through WardX itself. |
+| T11 | Parent DB host or admin compromised (it serves every tenant) | Minimum blast radius. The parent holds no vault ciphertext. Identity secrets are sealed per tenant (§8). The MK provider only accepts unwrap calls from the PAMX service identity, so a parent DB admin can't unwrap keys. Separate DB host with no tenant workloads, app role not a superuser, DB activity forwarded to the external sink (§8.1), encrypted backups, and admin access brokered through PAMX itself. |
 
-Non-goals: protecting secrets from a fully compromised running WardX process (it holds unwrapped
+Non-goals: protecting secrets from a fully compromised running PAMX process (it holds unwrapped
 keys in memory by design), and side channels on the host.
 
 ## 2. Key hierarchy
@@ -121,14 +121,14 @@ class KeyProvider(Protocol):
 |---|---|---|
 | `pkcs11` | on-prem / air-gapped (banks, telco, government) | **Vendor-neutral** PKCS#11 (decision 4), tested on SoftHSM2 in CI. No vendor committed yet; Thales Luna is a candidate, pending what pipeline customers run. AES key-wrap (KWP) or AES-GCM inside the HSM. |
 | `aws-kms`, `azure-kv`, `gcp-kms` | SaaS and cloud installs | Envelope via `GenerateDataKey`/`Encrypt`. Encryption context = AAD. Multi-region keys for DR. |
-| `tpm2` | single-appliance on-prem without an HSM | Allowed **only with mandatory escrow** (decision 2). Ceremony order: generate the MK in the ceremony → split it into M-of-N shares → seal it into the TPM (optionally to PCRs). The working copy is then bound to one machine; the shares are the only DR and hardware-replacement path. WardX refuses a `tpm2` MK without verified escrow. |
+| `tpm2` | single-appliance on-prem without an HSM | Allowed **only with mandatory escrow** (decision 2). Ceremony order: generate the MK in the ceremony → split it into M-of-N shares → seal it into the TPM (optionally to PCRs). The working copy is then bound to one machine; the shares are the only DR and hardware-replacement path. PAMX refuses a `tpm2` MK without verified escrow. |
 | `file` | development and tests only | Today's `.wardx/kek.key` behaviour. Startup refuses it in production. |
 
 **Failure behaviour.**
 - Startup checks the provider. If the provider can't be reached, `/health/ready` reports the vault
   as sealed and secret routes return `503 vault_sealed`.
 - Unwrapped TKEKs are cached in process memory for a configured TTL (default 15 minutes), so a
-  short provider blip doesn't stop sessions. After that, WardX fails closed.
+  short provider blip doesn't stop sessions. After that, PAMX fails closed.
 - No other key ever acts as a fallback.
 
 ## 5. Runtime flow
@@ -205,7 +205,7 @@ material, or an insider report. It is a separate, audited runbook, not the rotat
    - The job is resumable and audited like rotation, but it runs at incident priority and
      touches ciphertext.
 4. **Rotate the real credentials.**
-   - Re-encryption protects WardX's copy only. Anyone who held the old key may already have
+   - Re-encryption protects PAMX's copy only. Anyone who held the old key may already have
      decrypted the passwords, SSH keys, SNMP communities and API tokens of the actual devices,
      servers, databases and cloud accounts.
    - So every in-scope account gets a credential rotation **on the target itself** through CPM
@@ -319,14 +319,14 @@ Three layers close this. Each one alone is not enough.
 1. **Keyed chain (HMAC).**
    - `hash_n = HMAC-SHA256(K_audit, prev_hash || canonical(event))`.
    - `K_audit` is a per-tenant key with purpose `audit`. It is stored only MK-wrapped in the
-     **parent** DB (like every TKEK) and unwrapped only in WardX process memory.
+     **parent** DB (like every TKEK) and unwrapped only in PAMX process memory.
    - It is never in the tenant DB, so tenant-DB access alone, even as superuser, can't produce a
      valid chain for edited events.
    - Each event records the `K_audit` version. Rotation writes an `audit.key_rotated` event that
      links the old segment to the new one, so verification follows key versions across the
      whole history.
 2. **Signed checkpoints.**
-   - Every N minutes (default 5) and on shutdown, WardX signs the chain head (tenant, seq, hash,
+   - Every N minutes (default 5) and on shutdown, PAMX signs the chain head (tenant, seq, hash,
      time, key version) with a per-tenant Ed25519 key under the PKEK.
    - Checkpoints are stored in the **parent** DB and sent to the external sink (layer 3).
    - Verification fails if the chain ends before the last checkpoint (tail truncation), or if a
@@ -342,7 +342,7 @@ Three layers close this. Each one alone is not enough.
      duplicates, never gaps, and `seq` lets it de-duplicate.
    - Each forwarded record carries `seq`, `hash` and `prev_hash`, so the external copy can be
      verified on its own and compared against the DB.
-   - The sink is administered by someone other than the WardX DB admin. That separation of duties
+   - The sink is administered by someone other than the PAMX DB admin. That separation of duties
      is what puts the copy out of the DB admin's reach.
    - Forwarding lag and failures are monitored. An outbox older than a threshold raises an alert
      and shows on the platform dashboard.
@@ -351,12 +351,12 @@ Three layers close this. Each one alone is not enough.
      missing range raises an alert and is recorded in the platform audit.
 
 **Supporting controls.**
-- The WardX application role is not a superuser and doesn't own the audit tables or triggers.
+- The PAMX application role is not a superuser and doesn't own the audit tables or triggers.
   A separate owner role does.
 - Trigger drops and `ALTER TABLE ... DISABLE TRIGGER` are caught by an event trigger that writes
   to the outbox, and by PostgreSQL logging forwarded to the same sink.
 
-**Residual risk:** someone who controls a running WardX process (and so holds `K_audit`) *and*
+**Residual risk:** someone who controls a running PAMX process (and so holds `K_audit`) *and*
 the database *and* the external sink can still forge history. That is the §1 non-goal, and the
 reason the sink must be run separately.
 
@@ -396,7 +396,7 @@ something that can happen silently.
 - Custodian changes re-split the shares in a new ceremony. Old shares are destroyed under
   witness.
 
-**WardX enforces it; it doesn't just document it.**
+**PAMX enforces it; it doesn't just document it.**
 - Each MK version records `escrow_verified_at` and `backup_verified_at` in the parent DB.
 - A production install refuses to create tenants or generate keys under an MK version whose
   escrow or backup hasn't been confirmed (by the ceremony tooling or a two-admin attestation).
@@ -410,7 +410,7 @@ something that can happen silently.
    modified.
 2. Restore the MK from the HSM cluster peer or the vendor backup. If both are gone, M custodians
    rebuild it from their shares into a replacement HSM, in a witnessed recovery ceremony.
-3. WardX verifies the recovered MK by unwrapping a known **canary** key row stored with each MK
+3. PAMX verifies the recovered MK by unwrapping a known **canary** key row stored with each MK
    version, then unseals.
 4. Rotate to a fresh MK (§6) and redo escrow for it, since the recovery exposed the shares.
 
@@ -420,7 +420,7 @@ the canary. The result is recorded and shown on the platform dashboard.
 **If every copy is truly lost** (all HSMs, the vendor backup and more than N−M shares), the
 encrypted secrets can't be recovered. That is the cost of real encryption, and the reason the
 layers above are mandatory. The documented fallback is operational:
-- WardX still holds the inventory: targets, accounts and policies are not encrypted.
+- PAMX still holds the inventory: targets, accounts and policies are not encrypted.
 - Credentials are re-established on each target out-of-band and re-onboarded. CPM can set fresh
   passwords only where it has another valid admin path to the target.
 

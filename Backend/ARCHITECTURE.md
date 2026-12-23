@@ -1,6 +1,6 @@
-# WardX backend architecture
+# PAMX backend architecture
 
-WardX mirrors the MonetX 3.0 backend layering exactly, so engineers move between
+PAMX mirrors the MonetX 3.0 backend layering exactly, so engineers move between
 the two without relearning anything. Every module is built the same way:
 
 ```

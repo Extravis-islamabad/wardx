@@ -1,6 +1,6 @@
 """Onboarding checks and rotation settings on accounts, targets and safes.
 
-- WardX refuses an empty password; an existing empty one is flagged
+- PAMX refuses an empty password; an existing empty one is flagged
   high_risk_empty_password (alert, account, dashboard).
 - Reconcile accounts, target policy overrides and safe rotation policy are validated.
 """

@@ -178,7 +178,7 @@ async def test_directory_down_fails_closed_for_groups_only(client, admin, ad):
     finally:
         directory_service.set_connection_factory(mock_factory(ad))
 
-    # Within the retry window WardX does not try again; a successful contact
+    # Within the retry window PAMX does not try again; a successful contact
     # (here the admin's test lookup) ends it.
     assert (await client.get(url, headers=state["headers"])).status_code == 404
     resp = await client.post("/directory/test", headers=admin, json={"username": GROUP_USER})

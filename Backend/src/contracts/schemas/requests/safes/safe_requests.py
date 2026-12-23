@@ -39,7 +39,7 @@ class SafeAppFetchIn(BaseModel):
 
 
 class SafeMemberCreate(BaseModel):
-    # user: the user's id; group: the directory group's DN; role: a WardX role
+    # user: the user's id; group: the directory group's DN; role: a PAMX role
     # (kept for the Default safe's migrated members; the console offers users and groups);
     # app: an application identity's id (holds only 'fetch').
     principal_type: PrincipalType

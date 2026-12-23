@@ -118,7 +118,7 @@ def refusal(ctx: RotationContextDTO, driver: PlatformDriver | None, *, enabled: 
     """Why this job must not touch the device at all (checked before any connection)."""
     target, account, job = ctx.target, ctx.account, ctx.job
     if not enabled:
-        return "Rotation is switched off on this WardX instance (WARDX_ROTATION_ENABLED)"
+        return "Rotation is switched off on this PAMX instance (WARDX_ROTATION_ENABLED)"
     if not target.rotation_allowed:
         return f"Rotation is not allowed on target {target.name}"
     if target.protocol == Protocol.TELNET:

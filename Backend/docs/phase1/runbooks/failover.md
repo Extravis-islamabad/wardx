@@ -47,7 +47,7 @@ bootstrap:
 ```
 
 Patroni keeps one synchronous standby while one is healthy and clears
-`synchronous_standby_names` when none is, so writes continue asynchronously and WardX raises
+`synchronous_standby_names` when none is, so writes continue asynchronously and PAMX raises
 the high **cluster.sync_degraded** alert until a synchronous standby is back (then the alert is
 acknowledged by the system and the recovery audited). Do **not** run `lab/ha/sync-watchdog.sh`
 with Patroni.

@@ -5,7 +5,7 @@
 # (instead of blocking every commit) while it does not:
 #   standby streaming and synchronous_standby_names empty  -> set 'ANY 1 (<standby>)'
 #   standby not streaming and synchronous_standby_names set -> clear it
-# WardX's degraded-sync alert fires while the primary runs without a synchronous standby.
+# PAMX's degraded-sync alert fires while the primary runs without a synchronous standby.
 #   sh lab/ha/sync-watchdog.sh <primary container> <standby application_name>
 set -u
 PRIMARY=${1:-wardx-lab-ha-pg1}

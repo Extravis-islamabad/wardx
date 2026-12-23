@@ -1,11 +1,11 @@
 # MonetX fetch demo
 
-`monetx_fetch_demo.py` behaves like a MonetX collector against the WardX credential provider
+`monetx_fetch_demo.py` behaves like a MonetX collector against the PAMX credential provider
 (contract: `docs/integrations/monetx-credential-provider-api.md`): it gets an application token,
 fetches a device credential by `external_ref`, caches it in memory by `version_id`, logs in to
-the Linux lab container with it, and, after WardX rotates the password, shows the client rule
+the Linux lab container with it, and, after PAMX rotates the password, shows the client rule
 "device rejected the cached credential → re-fetch once → retry once".
-`seed_demo.py` prepares a scratch WardX through its admin API.
+`seed_demo.py` prepares a scratch PAMX through its admin API.
 
 Lab only: a scratch database and a throwaway `wardx-lab-linux-demo` container. Every secret
 lives in a file (mode 0600) and is never printed or passed on a command line.
@@ -31,7 +31,7 @@ python3 -c 'import secrets; print(secrets.token_urlsafe(48))' > $DEMO/jwt
 LAB_USERS="wardx_rot_demo:$(cat lab/.secrets/linux-demo)" docker run -d --name wardx-lab-linux-demo \
   --network wardx-lab -p 127.0.0.1:2242:22 -e LAB_USERS wardx-lab/linux-ssh:1
 
-# 4. WardX API on 8011 with rotation on (second terminal, or append & to background it).
+# 4. PAMX API on 8011 with rotation on (second terminal, or append & to background it).
 (cd Backend && WARDX_ENVIRONMENT=test WARDX_APP_ROLE=api \
   WARDX_DATABASE_URL="postgresql+asyncpg://postgres:@/wardx_demo?host=$PGHOST" \
   WARDX_JWT_SECRET="$(cat $DEMO/jwt)" WARDX_VAULT_KEK="$(cat $DEMO/kek)" \
@@ -53,7 +53,7 @@ WARDX_CLIENT_SECRET_FILE=$DEMO/client-secret Backend/.venv/bin/python tools/demo
   --url http://127.0.0.1:8011 --client-id $CLIENT_ID --external-ref monetx-demo-device-1 \
   --login 127.0.0.1:2242 --known-hosts $DEMO/known_hosts --polls 2 --interval 40 &
 
-# 8. Meanwhile WardX rotates the device password (its own engine, a real password change).
+# 8. Meanwhile PAMX rotates the device password (its own engine, a real password change).
 sleep 5; WARDX_ADMIN_PASSWORD_FILE=$DEMO/admin-password Backend/.venv/bin/python tools/demo/seed_demo.py rotate \
   --url http://127.0.0.1:8011
 wait

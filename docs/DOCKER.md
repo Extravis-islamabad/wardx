@@ -4,7 +4,7 @@ One Compose file runs the whole product:
 
 | Service   | Image            | What it does                                              | Port (host)      |
 |-----------|------------------|-----------------------------------------------------------|------------------|
-| `db`      | postgres:16      | WardX database (`pg-data` volume)                         | internal only    |
+| `db`      | postgres:16      | PAMX database (`pg-data` volume)                         | internal only    |
 | `api`     | `Backend/`       | FastAPI + scheduler (`WARDX_APP_ROLE=api`); runs migrations and creates the first admin on start | internal only |
 | `gateway` | `Backend/`       | SSH session gateway (`WARDX_APP_ROLE=gateway`)            | `2222`           |
 | `web`     | `Frontend/`      | nginx serving the console, proxying `/api/` to `api`      | `3741`           |

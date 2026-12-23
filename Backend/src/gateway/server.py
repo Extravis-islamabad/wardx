@@ -40,7 +40,7 @@ def load_host_key(path: Path) -> asyncssh.SSHKey:
 
 
 class _Listener(asyncssh.SSHServer):
-    """One instance per incoming connection: password auth against WardX users."""
+    """One instance per incoming connection: password auth against PAMX users."""
 
     def __init__(self, gateway: Gateway) -> None:
         self.gateway = gateway
@@ -110,7 +110,7 @@ class _Listener(asyncssh.SSHServer):
 
     def get_kbdint_challenge(self, username: str, lang: str, submethods: str):
         self._stage, self._pending = "password", None
-        return ("WardX sign-in", "", "", [("WardX password: ", False)])
+        return ("PAMX sign-in", "", "", [("PAMX password: ", False)])
 
     async def validate_kbdint_response(self, username: str, responses: list[str]):
         if len(responses) != 1:
@@ -122,7 +122,7 @@ class _Listener(asyncssh.SSHServer):
             if not await self.gateway.broker.mfa_enabled(checked[1]):
                 return self._accept(*checked)
             self._stage, self._pending = "code", checked
-            return ("WardX sign-in", "", "", [("Authenticator or recovery code: ", True)])
+            return ("PAMX sign-in", "", "", [("Authenticator or recovery code: ", True)])
         if self._stage == "code" and self._pending is not None:
             login, actor = self._pending
             if await self.gateway.broker.verify_mfa(actor, responses[0]):

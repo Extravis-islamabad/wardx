@@ -1,4 +1,4 @@
-"""The HA lab's WardX nodes (lab/ha, HA_DR.md §8): two API, two gateway and two scheduler
+"""The HA lab's PAMX nodes (lab/ha, HA_DR.md §8): two API, two gateway and two scheduler
 nodes as host processes from Backend/.venv, against the lab's Postgres primary + standby and
 MinIO containers (started by lab/ha/ha.sh).
 
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import os
 import signal
-import subprocess  # noqa: S404 - lab only: starts WardX nodes and lab/ha/ha.sh
+import subprocess  # noqa: S404 - lab only: starts PAMX nodes and lab/ha/ha.sh
 import sys
 import time
 from dataclasses import dataclass

@@ -1,4 +1,4 @@
-# WardX production-style stack: PostgreSQL, API (+ scheduler), SSH session gateway, web console.
+# PAMX production-style stack: PostgreSQL, API (+ scheduler), SSH session gateway, web console.
 #
 #   cp .env.docker.example .env      # then fill in the secrets (see docs/DOCKER.md)
 #   docker compose up -d --build

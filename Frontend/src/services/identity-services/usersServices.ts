@@ -1,4 +1,4 @@
-/** Wraps /api/v1/users/*: local and directory WardX users. */
+/** Wraps /api/v1/users/*: local and directory PAMX users. */
 import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse, PageQuery, Paginated } from '@/types/api';
 import type { User } from '@/services/auth-services';

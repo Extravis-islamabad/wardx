@@ -115,7 +115,7 @@ async def test_sudo_reconcile(linux, box, client, admin):
         f"/accounts/{account['id']}", headers=admin, json={"reconcile_account_id": rec["id"]}
     )
     assert resp.status_code == 200, resp.text
-    # The device password drifted: WardX's copy no longer works.
+    # The device password drifted: PAMX's copy no longer works.
     box.set_password("wardx_rot_rec", "Drifted-Passw0rd-Lab-1")
     done = await linux.run((await linux.request(account["id"], "reconcile"))["id"])
     assert done["status"] == "succeeded", done
@@ -143,7 +143,7 @@ async def test_verify_in_sync_then_out_of_sync(linux, box):
     done = await linux.run((await linux.request(account["id"], "verify"))["id"])
     assert done["status"] == "succeeded" and done["verify_result"] == "verified"
     assert (await linux.state(account["id"]))["sync_status"] == "in_sync"
-    box.set_password("wardx_rot_sync", "Changed-Behind-WardX-1")
+    box.set_password("wardx_rot_sync", "Changed-Behind-PAMX-1")
     done = await linux.run((await linux.request(account["id"], "verify"))["id"])
     assert done["status"] == "failed"
     assert (await linux.state(account["id"]))["sync_status"] == "out_of_sync"
@@ -153,7 +153,7 @@ async def test_verify_in_sync_then_out_of_sync(linux, box):
 async def test_device_changed_then_crash_before_promote(linux, box):
     account = await linux.linux_account("wardx_rot_crash")
     job = await linux.request(account["id"])
-    crash = CrashAt("device_answered")  # passwd succeeded; WardX dies before recording it
+    crash = CrashAt("device_answered")  # passwd succeeded; PAMX dies before recording it
     await linux.run(job["id"], crash, rounds=1)
     mid = await linux.job(job["id"])
     assert mid["status"] == "candidate_stored", (

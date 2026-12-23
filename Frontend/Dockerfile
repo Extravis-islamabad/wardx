@@ -1,4 +1,4 @@
-# WardX web console: build with Node, serve the static bundle with nginx,
+# PAMX web console: build with Node, serve the static bundle with nginx,
 # which also proxies /api to the backend so the browser sees one origin.
 FROM node:20-alpine AS build
 WORKDIR /src

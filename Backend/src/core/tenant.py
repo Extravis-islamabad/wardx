@@ -1,6 +1,6 @@
 """The current tenant: the one seam new modules take their DB session and keys from.
 
-WardX is single-tenant until the tenancy step (Backend/TENANCY_KEYS.md), so
+PAMX is single-tenant until the tenancy step (Backend/TENANCY_KEYS.md), so
 ``current_tenant`` always returns the default tenant and its session factory is
 the one database. When tenancy lands, only this module and the request
 dependency that picks the tenant change; modules keep asking the context.

@@ -1,4 +1,4 @@
-/* WardX dark theme (the default). The MoneTX NOC palette with WardX's own
+/* PAMX dark theme (the default). The MoneTX NOC palette with PAMX's own
    accent: a bright vault teal, carrying dark text on solid fills. */
 html[data-theme='dark'] {
   /* Surfaces */
@@ -14,7 +14,7 @@ html[data-theme='dark'] {
   /* Modal / overlay scrim. */
   --scrim: rgba(7, 10, 17, 0.72);
 
-  /* Accent — WardX teal. Bright on dark, so solid fills carry dark text. */
+  /* Accent — PAMX teal. Bright on dark, so solid fills carry dark text. */
   --primary: #2dd4bf;
   --primary-hover: #5eead4;
   --primary-foreground: #042f2e;

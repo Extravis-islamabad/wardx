@@ -1,14 +1,14 @@
-# WardX roadmap
+# PAMX roadmap
 
 Scope (changed 2026-12-23): feature and functionality parity with **Delinea Secret Server**,
 built as one product on the MonetX architecture, sellable standalone or integrated with MonetX.
-WardX keeps its own look: its own colours, wording and layout, clearly not a copy of Delinea's
+PAMX keeps its own look: its own colours, wording and layout, clearly not a copy of Delinea's
 screens. Before this the target was the CyberArk feature set; the phases below still hold what
 was planned then.
 
 ## Delinea parity
 
-| Delinea capability | WardX | Status |
+| Delinea capability | PAMX | Status |
 |---|---|---|
 | Nested folders with inherited permissions | Folders (safes with a parent, `027_folders.sql`) | ✅ |
 | Favorites, Recent, Most Used, Checked Out | Starred, Recently opened, Opened most, In my hands | ✅ |
@@ -57,7 +57,7 @@ cross-tenant isolation, which is deferred with tenancy (below).
 | MonetX envelope and pagination shape; MonetX integration contract (SSO, device sync, credential provider for NCM) | ⬜ |
 
 > **Tenancy deferred (2026-10-28).** Parts A and B are on hold. `Backend/TENANCY_KEYS.md`
-> (revision 3) is the approved design to build from when it resumes. Until then WardX runs as a
+> (revision 3) is the approved design to build from when it resumes. Until then PAMX runs as a
 > single default tenant behind the tenancy seams above. `tests/security/test_cross_tenant.py`
 > stays skipped; **when tenancy resumes, those tests passing (none skipped) is the gate for
 > shipping it.**
@@ -99,13 +99,13 @@ every holder (normal and emergency) has released the account.
 - **Dependent usages:** Windows services, scheduled tasks, IIS app pools and config files
   updated on rotation.
 - **MonetX credential provider API:** MonetX fetches device credentials (SSH, SNMP v2c
-  community and v3 auth/priv, API tokens) from WardX at poll time instead of storing them.
+  community and v3 auth/priv, API tokens) from PAMX at poll time instead of storing them.
   - App authentication: each MonetX instance or collector gets its own app identity (mTLS
     client certificate or a signed short-lived token), bound to a tenant and limited to the
     safes and targets it is allowed to read. No user accounts are used.
   - Every fetch is audited: app identity, target, account, purpose (poll, NCM backup,
     onboarding) and outcome.
-  - Short client-side cache with TTL, so a WardX outage doesn't stop polling at once. Values
+  - Short client-side cache with TTL, so a PAMX outage doesn't stop polling at once. Values
     are never written to MonetX's database.
   - Rotation is coordinated: MonetX picks up the new credential on its next fetch.
 - **High availability:** active/passive vault, a DR replica, distributed vaults for
@@ -113,7 +113,7 @@ every holder (normal and emergency) has released the account.
 
 ## Hardening backlog (required before the first customer deployment)
 
-Agreed on 2026-10-29. Not needed before the next module; all of it must ship before WardX is
+Agreed on 2026-10-29. Not needed before the next module; all of it must ship before PAMX is
 deployed for a customer.
 
 | Item | What | Notes |
@@ -186,7 +186,7 @@ deployed for a customer.
 > **Evaluate first:** reuse AgentX components (agent runtime, enrolment, update channel,
 > transport) before building a new endpoint agent. Decide build vs reuse before this phase starts.
 
-- **Agents** for Windows, Linux and macOS, managed from WardX policies.
+- **Agents** for Windows, Linux and macOS, managed from PAMX policies.
 - **Local admin removal** and least privilege. Application control (allow, deny, restrict) and
   controlled elevation of specific apps. JIT elevation requests with justification.
 - **Credential theft protection:** LSASS, browsers and the credential store.
@@ -196,11 +196,11 @@ deployed for a customer.
 
 ## Phase 8: Workforce and customer identity, and governance (later)
 
-> **Evaluate first:** integrate with Entra ID and Okta (WardX as a relying party and
+> **Evaluate first:** integrate with Entra ID and Okta (PAMX as a relying party and
 > provisioning target, with step-up for privileged actions) instead of building our own SSO
 > identity provider. Build only what those platforms don't cover for privileged access.
 
-- **Single sign-on:** WardX as the identity provider (SAML 2.0 and OIDC) to apps.
+- **Single sign-on:** PAMX as the identity provider (SAML 2.0 and OIDC) to apps.
 - **Adaptive MFA:** risk-based step-up, and passwordless (FIDO2/WebAuthn, push).
 - **Workforce password management:** business app credentials.
 - **Secure web sessions:** records and audits sensitive web app sessions.
@@ -224,6 +224,6 @@ deployed for a customer.
 - **MonetX:**
   - SSO.
   - Device inventory sync.
-  - NCM and onboarding fetch device credentials from WardX.
+  - NCM and onboarding fetch device credentials from PAMX.
   - PAM alerts into MonetX.
   - Sessions launched from a MonetX device page.

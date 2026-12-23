@@ -156,7 +156,7 @@ class Chr:
         return name, password
 
     async def set_password(self, name: str, password: str) -> None:
-        """Change a test user's password behind WardX's back."""
+        """Change a test user's password behind PAMX's back."""
         assert name.startswith(PREFIX) and name in self.created
         async with self.api() as conn:
             rows = await conn.call("/user/print", queries=[f"?name={name}"])

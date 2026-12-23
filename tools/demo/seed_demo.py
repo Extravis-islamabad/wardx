@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Prepares a scratch WardX for the MonetX fetch demo, through WardX's own admin API.
+"""Prepares a scratch PAMX for the MonetX fetch demo, through PAMX's own admin API.
 
     seed    a Linux lab target (external_ref = a MonetX-style device id, host key pinned
             after a probe, rotation allowed), its account in the Default safe, an
             application identity allowed from 127.0.0.1 with 'fetch' on that safe.
             The client secret goes to --secret-out (mode 0600) and is never printed.
-    rotate  asks WardX to rotate the account now (the scheduler's worker runs it) and
+    rotate  asks PAMX to rotate the account now (the scheduler's worker runs it) and
             waits for the job to finish.
 
-Lab and scratch databases only. Secrets come from files: the WardX admin password
+Lab and scratch databases only. Secrets come from files: the PAMX admin password
 (WARDX_ADMIN_PASSWORD_FILE) and the lab account's password (--device-password-file).
 """
 

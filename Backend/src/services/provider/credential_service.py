@@ -156,7 +156,7 @@ class CredentialService:
                 app,
                 c,
                 base,
-                VerifyUntrustworthy("WardX cannot vouch for this account's current password"),
+                VerifyUntrustworthy("PAMX cannot vouch for this account's current password"),
             )
         if not c.secret_version or HIGH_RISK_EMPTY_PASSWORD in c.risk_flags:
             await self._refuse(app, c, base, NoSecret("No usable secret is stored"))
