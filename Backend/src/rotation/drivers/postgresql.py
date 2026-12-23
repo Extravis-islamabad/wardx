@@ -21,6 +21,7 @@ from src.rotation.drivers.base import (
     Credential,
     DriverContext,
     DriverError,
+    FoundAccount,
     Outcome,
     StepResult,
     TargetRef,
@@ -190,3 +191,21 @@ class PostgresqlDriver(PinnedTlsDriver):
         except (OSError, TimeoutError, asyncpg.InterfaceError) as exc:
             return self.result(ctx, Outcome.AMBIGUOUS, f"no answer to the change: {exc}")
         return self.result(ctx, Outcome.OK, "password changed (ALTER ROLE over TLS)")
+
+    async def list_accounts(self, session: TlsSession, ctx: DriverContext) -> list[FoundAccount]:
+        try:
+            rows = await session.conn.fetch(
+                "SELECT rolname, rolsuper, rolcreaterole FROM pg_roles "
+                "WHERE rolcanlogin ORDER BY rolname"
+            )
+        except (OSError, TimeoutError, asyncpg.PostgresError, asyncpg.InterfaceError) as exc:
+            detail = f"could not list the roles: {exc}"
+            raise DriverError(self.result(ctx, Outcome.REJECTED_BY_DEVICE, detail)) from exc
+        return [
+            FoundAccount(
+                r["rolname"],
+                privileged=r["rolsuper"] or r["rolcreaterole"],
+                detail="superuser" if r["rolsuper"] else None,
+            )
+            for r in rows
+        ]

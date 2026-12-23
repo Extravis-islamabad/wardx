@@ -20,6 +20,7 @@ from src.core.config import Settings, get_settings
 from src.core.tenant import DEFAULT_TENANT, TenantContext, current_tenant, tenant_scope
 from src.dependencies.access import build_checkout_service
 from src.dependencies.directory import build_directory_sync_service
+from src.dependencies.discovery import run_due_discovery
 from src.dependencies.health import build_cluster_service
 from src.dependencies.rotation import build_rotation_scheduler_service, build_rotation_worker
 from src.errors.exceptions import ConflictError
@@ -251,6 +252,15 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         # at tick time: switches, jitter and worker limits must match the scheduler.
         kwargs={"settings": settings},
         id="rotation",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        leader_only(elector, every_tenant(run_due_discovery)),
+        "interval",
+        seconds=20,
+        kwargs={"settings": settings},
+        id="discovery",
         max_instances=1,
         coalesce=True,
     )

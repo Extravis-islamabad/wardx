@@ -6,6 +6,7 @@ from src.routers.v1.access import checkouts, emergency, requests
 from src.routers.v1.audit import audit_events
 from src.routers.v1.dashboard import dashboard
 from src.routers.v1.directory import directory
+from src.routers.v1.discovery import discovery
 from src.routers.v1.health import health
 from src.routers.v1.identity import auth, mfa, roles, sign_in_networks, users
 from src.routers.v1.inventory import accounts, targets, templates
@@ -31,6 +32,7 @@ for _module in (
     targets,
     templates,
     accounts,
+    discovery,
     account_rotation,
     jobs,
     safe_policy,

@@ -24,6 +24,7 @@ from src.rotation.drivers.base import (
     Credential,
     DriverContext,
     DriverError,
+    FoundAccount,
     Outcome,
     StepResult,
     TargetRef,
@@ -34,6 +35,8 @@ from src.rotation.policy import PasswordPolicy, platform_default
 # POSIX-ish user names: never a colon or newline (they would break chpasswd's input).
 _USERNAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_.-]{0,31}\$?$")
 PASSWD_COMMAND = "env LC_ALL=C passwd"
+# Local and directory accounts, then the groups that usually give root through sudo.
+LIST_COMMAND = "getent passwd; echo; getent group sudo wheel admin"
 CHPASSWD_COMMAND = "sudo -n /usr/sbin/chpasswd"
 
 _CURRENT = r"(current|old)[^\n]*password[^\n]*:\s*$"
@@ -174,3 +177,30 @@ class LinuxDriver:
             return exc.result
         conn.close()
         return StepResult(Outcome.OK, f"logged in as {account.username}")
+
+    async def list_accounts(self, session: LinuxSession, ctx: DriverContext) -> list[FoundAccount]:
+        """Everyone who can log in; privileged: root itself, and members of a sudo group."""
+        try:
+            done = await asyncio.wait_for(session.conn.run(LIST_COMMAND), ctx.command_timeout)
+        except (TimeoutError, OSError, asyncssh.Error) as exc:
+            detail = f"could not list the accounts: {exc or 'no answer'}"
+            raise DriverError(StepResult(Outcome.UNREACHABLE, detail)) from exc
+        users, _, groups = str(done.stdout or "").partition("\n\n")
+        rows = [r for r in (line.split(":") for line in users.splitlines()) if len(r) >= 7]
+        if not rows:
+            detail = "the system did not list its accounts (getent passwd)"
+            raise DriverError(StepResult(Outcome.REJECTED_BY_DEVICE, detail))
+        sudo_ids, sudoers = set(), set()
+        for row in (line.split(":") for line in groups.splitlines()):
+            if len(row) >= 4:
+                sudo_ids.add(row[2])
+                sudoers.update(row[3].split(","))
+        return [
+            FoundAccount(
+                username=name,
+                privileged=uid == "0" or gid in sudo_ids or name in sudoers,
+                detail=f"uid {uid}, {shell}",
+            )
+            for name, _, uid, gid, _, _, shell in (r[:7] for r in rows)
+            if not shell.endswith(("/nologin", "/false", "/sync", "/shutdown", "/halt"))
+        ]

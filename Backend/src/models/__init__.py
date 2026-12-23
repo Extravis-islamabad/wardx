@@ -7,6 +7,7 @@ from src.models.access.rotation_job import RotationJob
 from src.models.access.rotation_job_step import RotationJobStep
 from src.models.audit.audit_event import AuditEvent
 from src.models.base import TZ, Base, utcnow
+from src.models.discovery.discovery import DiscoveryFinding, DiscoveryRule, DiscoverySource
 from src.models.identity.custom_role import CustomRole
 from src.models.identity.directory_config import DirectoryConfig
 from src.models.identity.sign_in_network import SignInNetwork
@@ -47,6 +48,9 @@ __all__ = [
     "CustomRole",
     "SignInNetwork",
     "DirectoryConfig",
+    "DiscoveryFinding",
+    "DiscoveryRule",
+    "DiscoverySource",
     "GatewaySession",
     "MfaRecoveryCode",
     "Notification",

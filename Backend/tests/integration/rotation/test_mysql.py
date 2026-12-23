@@ -268,6 +268,18 @@ async def test_what_could_not_work_changes_nothing(real):
     assert "read-only" in replica.detail and await _works(target, name, START)
 
 
+async def test_the_users_of_a_server_are_listed(real):
+    target, name = await real.target(), real.user()
+    session = await driver.connect(target, Credential("root", ROOT), _ctx())
+    try:
+        found = {a.username: a for a in await driver.list_accounts(session, _ctx())}
+    finally:
+        await session.close()
+    assert found["root"].privileged and not found[name].privileged
+    assert found[name].detail == "from %"
+    assert not [n for n in found if n.startswith(("mysql.", "mariadb."))]
+
+
 async def test_an_unknown_login_is_refused(real):
     with pytest.raises(DriverError) as failed:
         await driver.connect(await real.target(), Credential("nobody-here", START), _ctx())

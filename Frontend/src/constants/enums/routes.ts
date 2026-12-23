@@ -11,6 +11,8 @@ export enum ROUTES {
   /** Folders (the API calls them safes). */
   SAFES = '/safes',
   TEMPLATES = '/templates',
+  /** Systems and accounts PAMX does not manage yet. */
+  DISCOVERY = '/discovery',
   ROTATION = '/rotation',
 
   // Access

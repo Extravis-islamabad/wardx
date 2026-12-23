@@ -20,6 +20,7 @@ from src.rotation.drivers.base import (
     Credential,
     DriverContext,
     DriverError,
+    FoundAccount,
     Outcome,
     StepResult,
     TargetRef,
@@ -214,3 +215,29 @@ class MysqlDriver(PinnedTlsDriver):
 
     def _unchanged(self, ctx: DriverContext, why: str) -> StepResult:
         return self.result(ctx, Outcome.REJECTED_BY_DEVICE, f"{why}. Nothing was changed.")
+
+    async def list_accounts(self, session: TlsSession, ctx: DriverContext) -> list[FoundAccount]:
+        conn: _AsyncConnection = session.conn
+        try:
+            ((version,),) = await conn.run("SELECT VERSION()")
+            # Roles share the table: MariaDB marks them, MySQL keeps them locked.
+            login = "is_role = 'N'" if "mariadb" in str(version).lower() else "account_locked = 'N'"
+            rows = await conn.run(
+                "SELECT User, Host, Super_priv FROM mysql.user "  # noqa: S608 - fixed text
+                f"WHERE User <> '' AND {login} ORDER BY User, Host"
+            )
+        except pymysql.MySQLError as exc:
+            detail = f"{session.login.username} may not list the users: {_text(exc)}"
+            raise DriverError(self.result(ctx, Outcome.REJECTED_BY_DEVICE, detail)) from exc
+        users: dict[str, list[tuple[str, bool]]] = {}
+        for user, host, is_super in rows:
+            users.setdefault(str(user), []).append((str(host), is_super == "Y"))
+        return [
+            FoundAccount(
+                user,
+                privileged=any(is_super for _, is_super in where),
+                detail="from " + ", ".join(host for host, _ in where),
+            )
+            for user, where in users.items()
+            if user != "mariadb.sys"
+        ]

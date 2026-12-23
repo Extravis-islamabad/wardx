@@ -180,3 +180,12 @@ async def test_against_a_real_domain_controller():
     assert short.outcome == Outcome.REJECTED_BY_DEVICE and "policy" in short.detail, short
     missing = await change(admin, "nobody-here", None, first)
     assert "no single account" in missing.detail
+
+    session = await driver.connect(target, admin, ctx())
+    try:
+        found = {a.username: a.privileged for a in await driver.list_accounts(session, ctx())}
+        systems = await driver.list_systems(session, ctx())
+    finally:
+        await session.close()
+    assert found["Administrator"] and found["svc-own"] is False and "krbtgt" not in found
+    assert systems, "the controller itself is a computer of the domain"

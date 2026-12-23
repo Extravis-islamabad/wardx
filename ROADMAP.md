@@ -22,7 +22,7 @@ was planned then.
 | Heartbeat and remote password changing | Verify and rotation: Linux, MikroTik, Cisco IOS/IOS-XE and Huawei VRP (Cisco and Huawei tested on simulators only), PostgreSQL, MySQL, MariaDB and Active Directory; local Windows accounts, SQL Server and other network vendors next | 🟡 |
 | Dependency changers | | ⬜ |
 | Launchers: SSH, RDP, web | SSH gateway with recording and command rules | 🟡 |
-| Discovery, import rules | | ⬜ |
+| Discovery, import rules | Setup → Discovery: network scans, accounts on Linux, PostgreSQL, MySQL, MariaDB and Active Directory (with its computers), schedules, import and ignore rules (`034_discovery.sql`, `Backend/docs/phase1/DISCOVERY.md`); local Windows accounts, SQL Server, network devices and service dependencies still to come | 🟡 |
 | Reports, schedules, user audit report | Every action, view and refusal in the audit trail, with filters and CSV export; no schedules yet | 🟡 |
 | Event subscriptions, pipelines, inbox rules | Notifications and alerts | 🟡 |
 | Distributed engine, sites | | ⬜ |

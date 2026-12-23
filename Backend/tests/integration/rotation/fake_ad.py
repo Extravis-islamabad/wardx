@@ -55,6 +55,7 @@ class FakeAd:
         self.states: dict[str, str] = {}  # what a correct password still answers: "533", ...
         self.refuse_policy = False
         self.logins: list[str] = []
+        self.computers: dict[str, str] = {}  # name -> operating system
 
     def start(self) -> FakeAd:
         self._listener = socket.create_server(("127.0.0.1", 0))
@@ -140,6 +141,22 @@ class FakeAd:
             capabilities = [READ_ONLY] if self.read_only else ["1.2.840.113556.1.4.800"]
             root = entry("", defaultNamingContext=[BASE], supportedCapabilities=capabilities)
             return [root, done(0x65)]
+        if b"operatingSystem" in request:
+            rows = [
+                entry(f"CN={n},{BASE}", dNSHostName=[n], operatingSystem=[system])
+                for n, system in self.computers.items()
+            ]
+            return [*rows, done(0x65)]
+        if b"adminCount" in request:
+            rows = [
+                entry(
+                    f"CN={n},CN=Users,{BASE}",
+                    sAMAccountName=[n],
+                    **({"adminCount": ["1"]} if n in self.admins else {}),
+                )
+                for n in self.users
+            ]
+            return [*rows, done(0x65)]
         wanted = re.search(rb"sAMAccountName\x04(.)", request, re.S)
         found = []
         if wanted:

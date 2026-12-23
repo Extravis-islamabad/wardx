@@ -26,6 +26,8 @@ from src.rotation.drivers.base import (
     Credential,
     DriverContext,
     DriverError,
+    FoundAccount,
+    FoundSystem,
     Outcome,
     StepResult,
     TargetRef,
@@ -47,6 +49,9 @@ _WHY_NOT = {
     "773": "must change its password first; reset it through a reconcile account",
     "775": "is locked out",
 }
+# "userAccountControl has the disabled bit" as an LDAP filter.
+_IS_DISABLED = "(userAccountControl:1.2.840.113556.1.4.803:=2)"
+_PAGE = 500
 _POLICY = "0000052D"
 _WRONG_OLD = "00000056"
 
@@ -262,6 +267,66 @@ class ActiveDirectoryDriver(PinnedTlsDriver):
         else:
             detail = f"the controller refused: {answer} {message[:200]}"
         return self.result(ctx, Outcome.REJECTED_BY_DEVICE, detail)
+
+    def _entries(
+        self, session: TlsSession, ctx: DriverContext, what: str, attributes: list[str]
+    ) -> list[dict[str, str]]:
+        domain: _Domain = session.conn
+        try:
+            rows = domain.conn.extend.standard.paged_search(
+                domain.base,
+                f"(&{what}(!{_IS_DISABLED}))",
+                attributes=attributes,
+                paged_size=_PAGE,
+                generator=True,
+            )
+            return [
+                {
+                    name: values[0].decode("utf-8", "replace")
+                    for name, values in row["raw_attributes"].items()
+                    if values
+                }
+                for row in rows
+                if row["type"] == "searchResEntry"
+            ]
+        except LDAPException as exc:
+            detail = f"could not read the directory: {exc}"
+            raise DriverError(self.result(ctx, Outcome.UNREACHABLE, detail)) from exc
+
+    async def list_accounts(self, session: TlsSession, ctx: DriverContext) -> list[FoundAccount]:
+        """Enabled people and service accounts; privileged: whoever Active Directory itself
+        protects as a member of an administrative group (adminCount)."""
+        found = await asyncio.to_thread(
+            self._entries,
+            session,
+            ctx,
+            "(objectCategory=person)(objectClass=user)",
+            ["sAMAccountName", "adminCount", "displayName"],
+        )
+        return [
+            FoundAccount(
+                row["sAMAccountName"],
+                privileged=row.get("adminCount") == "1",
+                detail=row.get("displayName"),
+            )
+            for row in found
+            if "sAMAccountName" in row
+        ]
+
+    async def list_systems(self, session: TlsSession, ctx: DriverContext) -> list[FoundSystem]:
+        """The computers joined to the domain."""
+        found = await asyncio.to_thread(
+            self._entries,
+            session,
+            ctx,
+            "(objectCategory=computer)",
+            ["dNSHostName", "operatingSystem"],
+        )
+        return [
+            FoundSystem(row["dNSHostName"].lower(), row.get("operatingSystem"))
+            for row in found
+            if "dNSHostName" in row
+        ]
 
 
 class _CertificateRefused(Exception):

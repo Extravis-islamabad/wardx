@@ -113,6 +113,23 @@ class Credential:
     enable_secret: str | None = field(default=None, repr=False)
 
 
+@dataclass(frozen=True)
+class FoundAccount:
+    """An account a driver's ``list_accounts`` saw on the device (discovery)."""
+
+    username: str
+    privileged: bool = False
+    detail: str | None = None
+
+
+@dataclass(frozen=True)
+class FoundSystem:
+    """A system a directory knows of (``list_systems``)."""
+
+    address: str
+    detail: str | None = None
+
+
 class Transcript:
     """Collects a step's device conversation, replacing every known secret with ****."""
 
