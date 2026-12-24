@@ -28,6 +28,7 @@ from src.models.inventory.site import Site, SiteEngine
 from src.models.inventory.target import Target
 from src.models.keys.tenant_key import TenantKey
 from src.models.notify.event_rule import EventCursor, EventRule, EventTask
+from src.models.notify.log_receiver import LogReceiver
 from src.models.notify.notification import Notification
 from src.models.provider.app import App
 from src.models.provider.app_secret import AppSecret
@@ -78,6 +79,7 @@ __all__ = [
     "ReportSchedule",
     "GatewaySession",
     "MfaRecoveryCode",
+    "LogReceiver",
     "Notification",
     "PasswordChanger",
     "RateCounter",

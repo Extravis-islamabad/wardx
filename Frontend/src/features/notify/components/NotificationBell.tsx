@@ -18,7 +18,7 @@ const DRAWER_SIZE = 420;
 
 /** Header bell: unread count (polled), and a drawer of your notifications. */
 /** Where a notification about such an object leads. */
-const OPENS: Record<string, ROUTES> = { request: ROUTES.REQUESTS, report: ROUTES.REPORTS, audit: ROUTES.AUDIT, event_rule: ROUTES.EVENT_RULES };
+const OPENS: Record<string, ROUTES> = { request: ROUTES.REQUESTS, report: ROUTES.REPORTS, audit: ROUTES.AUDIT, event_rule: ROUTES.EVENT_RULES, log_receiver: ROUTES.LOG_FORWARDING };
 
 export function NotificationBell() {
   const navigate = useNavigate();

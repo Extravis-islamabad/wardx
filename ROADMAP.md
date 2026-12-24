@@ -216,7 +216,8 @@ deployed for a customer.
 
 - **Admin:** single admin portal and unified audit across modules. Identity security
   intelligence dashboards.
-- **SIEM:** syslog (CEF/LEEF), plus Splunk, QRadar, Sentinel and Cortex XSIAM connectors.
+- **SIEM:** syslog (CEF, LEEF, JSON) is done (`Backend/docs/phase1/LOG_FORWARDING.md`). Splunk,
+  QRadar, Sentinel and Cortex XSIAM connectors of their own later.
 - **ITSM:** ServiceNow and BMC Remedy are done (`Backend/docs/phase1/TICKET_SYSTEMS.md`): access
   requires a ticket that is open there. Jira later.
 - **Signing in:** through any OpenID Connect or SAML 2.0 provider is done

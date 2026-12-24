@@ -118,4 +118,4 @@ cd Frontend && npm run build                  # tsc strict + vite build
 3. Discovery (subnets, AD, MonetX device registry sync via `targets.external_ref`).
 4. Duo Verified Push. (Security keys, RADIUS and Duo: `Backend/docs/phase1/SECOND_STEP.md`; single
    sign-on: `Backend/docs/phase1/SINGLE_SIGN_ON.md`.)
-5. RDP gateway (guacd), break-glass, SIEM export.
+5. RDP gateway (guacd), break-glass. (SIEM: `Backend/docs/phase1/LOG_FORWARDING.md`.)
