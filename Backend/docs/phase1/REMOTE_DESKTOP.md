@@ -86,9 +86,23 @@ client. It opens one desktop, once, within two minutes, from the address it was 
 ## Recording
 
 Everything drawn is recorded, with the pointer, encrypted like SSH recordings, and replays under
-Sessions. Keys are left out: they would include passwords typed on the remote screen. No
-recording, no session. A session ends when its recording reaches
+Sessions. No recording, no session. A session ends when its recording reaches
 `WARDX_DESKTOP_RECORDING_MAX_MB` (256), because a replay is read into memory.
+
+### Keys typed
+
+Off at first: a folder's "Remote desktop" tab has "Record the keys typed" (`058_desktop_keys.sql`),
+inherited like its other settings, for desktops and web sites, in the browser and in an RDP client.
+
+- The keys go into the recording itself, so they are encrypted, checked, kept and deleted with it,
+  and whoever may replay the session may read them; every replay is audited. In the replay they are
+  listed as lines below the picture, with a search; a line leads to its moment.
+- **Passwords typed on the remote screen are among them**: PAMX cannot tell a password box from
+  another. The vaulted password is not: PAMX signs in with it itself. Text that is pasted is not
+  either; "Transfers" has its size.
+- The person is told at the start of the session. In many countries that is not enough for people
+  who work there: ask whoever is responsible for data protection before turning it on.
+- They are the keys as pressed: what an input method (Chinese, Japanese) made of them is not there.
 
 ## Settings
 

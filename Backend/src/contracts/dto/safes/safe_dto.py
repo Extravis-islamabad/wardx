@@ -31,6 +31,8 @@ class SafeDTO:
     owner_id: uuid.UUID | None = None
     # What may cross its remote desktops: any of Transfer.
     desktop_transfers: tuple[str, ...] = ()
+    # The keys typed there are kept in the recording.
+    desktop_keys: bool = False
 
     @property
     def is_personal(self) -> bool:

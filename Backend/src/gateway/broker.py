@@ -95,6 +95,8 @@ class Grant:
     policy: CommandPolicy
     # What may cross a remote desktop: any of Transfer.
     transfers: frozenset[str] = frozenset()
+    # The keys typed there go into the recording.
+    keep_keys: bool = False
 
 
 @dataclass(frozen=True)
@@ -254,9 +256,11 @@ class Broker:
         policy = await build_command_rule_service(session).policy_for(
             RuleScopeDTO(account_id=account.id, target_id=target.id, platform=target.platform)
         )
+        folder = build_safe_desktop_service(session)
         transfers: frozenset[str] = frozenset()
         if target.protocol == Protocol.RDP:
-            transfers = await build_safe_desktop_service(session).allowed(account.safe_id)
+            transfers = await folder.allowed(account.safe_id)
+        keep_keys = target.protocol in SCREEN_MODES and await folder.keeps_keys(account.safe_id)
         session_id = await build_gateway_session_service(session).start(
             actor,
             checkout_id=checkout.id,
@@ -292,6 +296,7 @@ class Broker:
             expires_at=checkout.expires_at,
             policy=policy,
             transfers=transfers & self.settings.desktop_transfers,
+            keep_keys=keep_keys,
         )
 
     async def _obtain_checkout(

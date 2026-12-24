@@ -31,6 +31,7 @@ POLICY_COLUMNS = (
     "app_cache_seconds",
     # remote desktops
     "desktop_transfers",
+    "desktop_keys",
 )
 _LEVEL_COLUMNS = ("position", "required_approvals", "approver_type", "approver_key")
 

@@ -46,6 +46,8 @@ class SafeAppFetchIn(BaseModel):
 class SafeDesktopIn(BaseModel):
     # What may cross between the folder's remote desktops and people's own computers.
     desktop_transfers: list[Transfer] = Field(max_length=len(Transfer))
+    # Keep the keys typed there in the recording; left out, it stays as it is.
+    desktop_keys: bool | None = None
 
 
 class SafeMemberCreate(BaseModel):

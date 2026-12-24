@@ -3,6 +3,7 @@ import { Alert, Slider, Spin } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components';
 import { Guacamole, type GuacRecording } from '@/lib/guacamole';
+import { TypedKeys } from './TypedKeys';
 import { useSessionRecording } from '@/features/sessions/hooks';
 import { errorMessage } from '@/utils/notifyApiError';
 
@@ -103,6 +104,15 @@ export function DesktopPlayer({ sessionId, onVerified }: { sessionId: string; on
             {clock(position)} / {clock(duration)}
           </span>
         </div>
+      )}
+      {data && (
+        <TypedKeys
+          recording={data.data as Blob}
+          onPick={(ms) => {
+            player.current?.pause();
+            player.current?.seek(ms);
+          }}
+        />
       )}
     </>
   );

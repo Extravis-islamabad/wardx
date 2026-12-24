@@ -34,6 +34,7 @@ def _to_response(dto: SafeDTO) -> SafeDesktopResponse:
     return SafeDesktopResponse(
         safe_id=dto.id,
         desktop_transfers=list(dto.desktop_transfers),
+        desktop_keys=dto.desktop_keys,
         available=sorted(get_settings().desktop_transfers),
     )
 
@@ -67,5 +68,7 @@ async def get_desktop(
 async def save_desktop(
     safe_id: uuid.UUID, request: SafeDesktopIn, service: SafeDesktopServiceDep, actor: ActorDep
 ) -> APIResponse[SafeDesktopResponse]:
-    values = {"desktop_transfers": sorted({str(t) for t in request.desktop_transfers})}
+    values: dict = {"desktop_transfers": sorted({str(t) for t in request.desktop_transfers})}
+    if request.desktop_keys is not None:
+        values["desktop_keys"] = request.desktop_keys
     return ok(_to_response(await service.save(actor, safe_id, values)), "Saved")

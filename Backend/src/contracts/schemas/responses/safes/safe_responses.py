@@ -60,6 +60,7 @@ class SafeAppFetchResponse(BaseModel):
 class SafeDesktopResponse(BaseModel):
     safe_id: uuid.UUID
     desktop_transfers: list[str]
+    desktop_keys: bool
     # What this server is set up for.
     available: list[str]
 

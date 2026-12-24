@@ -49,6 +49,8 @@ class Safe(Base):
     app_cache_seconds: Mapped[int] = mapped_column(Integer, default=300)
     # What may cross its remote desktops (docs/phase1/REMOTE_DESKTOP.md).
     desktop_transfers: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
+    # Whether the keys typed there are kept in the recording.
+    desktop_keys: Mapped[bool] = mapped_column(Boolean, default=False)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(TZ, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TZ, default=utcnow, onupdate=utcnow)

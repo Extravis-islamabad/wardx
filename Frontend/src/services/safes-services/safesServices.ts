@@ -128,6 +128,8 @@ export interface ApprovalPolicy {
 export interface SafeDesktop {
   safe_id: string;
   desktop_transfers: Transfer[];
+  /** The keys typed there are kept in the recording. */
+  desktop_keys: boolean;
   /** What this server is set up for. */
   available: Transfer[];
 }
@@ -198,8 +200,11 @@ export const safesService = {
     return data;
   },
 
-  async saveDesktop(safeId: string, desktop_transfers: Transfer[]): Promise<ApiResponse<SafeDesktop>> {
-    const { data } = await apiClient.put<ApiResponse<SafeDesktop>>(`${BASE}/${safeId}/desktop`, { desktop_transfers });
+  async saveDesktop(
+    safeId: string,
+    payload: Pick<SafeDesktop, 'desktop_transfers' | 'desktop_keys'>,
+  ): Promise<ApiResponse<SafeDesktop>> {
+    const { data } = await apiClient.put<ApiResponse<SafeDesktop>>(`${BASE}/${safeId}/desktop`, payload);
     return data;
   },
 

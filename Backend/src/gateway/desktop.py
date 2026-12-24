@@ -3,8 +3,8 @@
 The gateway logs in with the vaulted password; the browser only ever receives the picture.
 What the browser sends is limited to keyboard, mouse and window size, and to clipboard texts
 and files where the folder allows them (transfers.py, file_transfers.py). Everything drawn is
-recorded as it is forwarded, with the pointer but not the keys (they would include any
-password typed on the remote screen).
+recorded as it is forwarded, with the pointer, and with the keys only where the folder keeps
+them: any password typed on the remote screen is among them.
 """
 
 from __future__ import annotations
@@ -44,6 +44,8 @@ _SEND_SECONDS = 5
 _PROBE_SECONDS = 8
 _WAITING_REPORTS = 100  # beyond these the session waits for the database
 _REPORT_SECONDS = 15
+_EARLY_KEYS = 1000
+_KEYS_KEPT = "The keys you type in this session are recorded."
 _DRIVE_NAME = "Files"  # Windows shows it as "Files on PAMX"
 _CLIENT_NAME = "PAMX"
 
@@ -68,14 +70,33 @@ class _Recording:
         self._hash = hashlib.sha256()
         self.size = 0
         self._last_sync: tuple[int, float] | None = None
+        self._early: list[tuple[str, ...]] = []  # keys from before the first picture
 
     def set_watched(self, watched: bool) -> None:
         self._writer.watched = watched
 
     def synced(self, timestamp: str) -> None:
-        """guacd's clock, which a replay goes by."""
+        """guacd's clock, which a replay goes by. Called once its instruction is recorded."""
         if timestamp.isdigit():
             self._last_sync = int(timestamp), time.monotonic()
+            early, self._early = self._early, []
+            for args in early:
+                self.key(args)
+
+    def _now(self) -> int:
+        timestamp, seen = self._last_sync
+        return timestamp + int((time.monotonic() - seen) * 1000)
+
+    def key(self, args: tuple[str, ...]) -> None:
+        """As Guacamole's own recordings have it: key, pressed or not, when. A player fails on
+        one that comes before the first picture."""
+        if len(args) < 2 or not (args[0].isdigit() and args[1] in ("0", "1")):
+            return
+        if self._last_sync is None:
+            if len(self._early) < _EARLY_KEYS:
+                self._early.append(args)
+        else:
+            self.add(encode("key", args[0], args[1], self._now()))
 
     def add(self, text: str) -> None:
         data = text.encode()
@@ -87,8 +108,7 @@ class _Recording:
         if self._last_sync is not None:
             # Nothing is sent while a screen stands still: without this, the replay would
             # end at the last change instead of at the end of the session.
-            timestamp, seen = self._last_sync
-            self.add(encode("sync", timestamp + int((time.monotonic() - seen) * 1000)))
+            self.add(encode("sync", self._now()))
         stored = await self._writer.close()
         return {
             "recording_sha256": self._hash.hexdigest(),
@@ -366,8 +386,9 @@ class DesktopSession:
         if self._files is not None:
             await self._send(self._files.greeting())
         limit = self._settings.desktop_recording_max_mb * 1_000_000
+        said = not self.grant.keep_keys
         while found := await self._guacd.read():
-            shown, kept = [], []
+            shown, kept, clock = [], [], None
             for instruction in found:
                 if instruction.opcode == "error" and len(instruction.args) > 1:
                     text, code = instruction.args[:2]
@@ -376,7 +397,7 @@ class DesktopSession:
                 if instruction.opcode == "disconnect":
                     return
                 if instruction.opcode == "sync" and instruction.args:
-                    self._recording.synced(instruction.args[0])
+                    clock = instruction.args[0]
                 to_browser, to_recording = self._texts.from_target(instruction)
                 if to_browser:
                     shown.append(instruction.raw)
@@ -386,10 +407,15 @@ class DesktopSession:
             text = "".join(shown)
             self._from_target += len(text)
             self._recording.add("".join(kept))
+            if clock is not None:
+                self._recording.synced(clock)
             if self._recording.size > limit:
                 raise SessionFailed("The recording reached its size limit. Connect again to go on.")
             if text:
                 await self._ws.send_text(text)
+            if clock is not None and not said:
+                said = True
+                self.tell(_KEYS_KEPT)
 
     async def _to_target(self) -> None:
         parser = InstructionParser()
@@ -412,6 +438,8 @@ class DesktopSession:
                     forward.append(instruction.raw)
                     if instruction.opcode == "mouse":
                         self._recording.add(instruction.raw)
+                    elif instruction.opcode == "key" and self.grant.keep_keys:
+                        self._recording.key(tuple(instruction.args))
                 elif instruction.opcode in _CLIPBOARD:
                     onward, answer = self._texts.from_user(instruction)
                     if onward:

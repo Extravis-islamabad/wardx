@@ -13,7 +13,7 @@ from sqlalchemy import text
 
 from src.core.config import get_settings
 from src.core.db import session_factory
-from src.gateway.guac import encode
+from src.gateway.guac import InstructionParser, encode
 from tests.integration.safes_support import tag
 from tests.integration.test_desktop import (  # noqa: F401 — fixtures
     _reset,
@@ -230,3 +230,35 @@ async def test_who_decides_and_what_follows(make_desk, client, admin, make_user)
     assert (await client.put(below, headers=admin, json=body)).status_code == 409
     wrong = {"desktop_transfers": ["print"]}
     assert (await client.put(url, headers=d.admin, json=wrong)).status_code == 422
+
+
+async def test_keys_are_kept_only_where_the_folder_says_so(make_desk, guacd):  # noqa: F811
+    d = await make_desk()
+    url = f"/safes/{d.account['safe']['id']}/desktop"
+    saved = await d.client.put(
+        url, headers=d.admin, json={"desktop_transfers": [], "desktop_keys": True}
+    )
+    assert saved.json()["data"]["desktop_keys"] is True
+    # Left out, it stays.
+    saved = await d.client.put(url, headers=d.admin, json={"desktop_transfers": []})
+    assert saved.json()["data"]["desktop_keys"] is True
+
+    async with d.connect(await d.ticket()) as ws:
+        # The person is told, and even a key pressed before the first picture is kept.
+        await ws.send(encode("key", 104, 1) + encode("key", 104, 0))
+        seen = await _until(ws, "msg")
+        assert any("recorded" in i[2] for i in seen if i[0] == "msg")
+        await ws.send(encode("key", 105, 1) + encode("key", "x", 1))
+        await _received(guacd, "key", "105", "1")
+        await asyncio.sleep(0.1)
+    row = await d.session()
+    rec = await d.client.get(f"/sessions/{row['id']}/recording", headers=d.admin)
+    assert rec.headers["x-wardx-recording-verified"] == "true"
+    kept = [i for i in InstructionParser().feed(rec.text) if i.opcode in ("sync", "key")]
+    assert kept[0].opcode == "sync"  # a player fails on a key before it
+    assert [i.args[:2] for i in kept if i.opcode == "key"] == [
+        ("104", "1"),
+        ("104", "0"),
+        ("105", "1"),
+    ]
+    assert all(int(i.args[2]) >= int(kept[0].args[0]) for i in kept if i.opcode == "key")

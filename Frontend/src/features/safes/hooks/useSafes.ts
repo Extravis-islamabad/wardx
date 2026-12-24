@@ -1,4 +1,3 @@
-import type { Transfer } from '@/constants/enums/sessions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   safesService,
@@ -154,7 +153,7 @@ export function useSafeDesktop(safeId: string) {
 export function useSaveSafeDesktop(safeId: string) {
   const invalidate = useInvalidateSafes();
   return useMutation({
-    mutationFn: (transfers: Transfer[]) => safesService.saveDesktop(safeId, transfers),
+    mutationFn: (payload: Parameters<typeof safesService.saveDesktop>[1]) => safesService.saveDesktop(safeId, payload),
     onSuccess: invalidate,
   });
 }

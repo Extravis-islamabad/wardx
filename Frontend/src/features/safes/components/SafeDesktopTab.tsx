@@ -17,13 +17,16 @@ export function SafeDesktopTab({ safeId, canEdit }: { safeId: string; canEdit: b
   const { data } = useSafeDesktop(safeId);
   const { mutateAsync: save, isPending } = useSaveSafeDesktop(safeId);
   const [chosen, setChosen] = useState<Transfer[]>([]);
+  const [keys, setKeys] = useState(false);
   useEffect(() => {
-    if (data) setChosen(data.desktop_transfers);
+    if (!data) return;
+    setChosen(data.desktop_transfers);
+    setKeys(data.desktop_keys);
   }, [data]);
 
   const submit = async () => {
     try {
-      await save(chosen);
+      await save({ desktop_transfers: chosen, desktop_keys: keys });
       notify.success('Remote desktop settings saved');
     } catch {
       // apiClient's interceptor already toasted the failure.
@@ -57,6 +60,13 @@ export function SafeDesktopTab({ safeId, canEdit }: { safeId: string; canEdit: b
             </FormField>
           );
         })}
+        <FormField
+          label="Record the keys typed"
+          htmlFor="sdt-keys"
+          hint="Readable next to the replay, also for web sites. Passwords typed on the remote screen are among them, so the person is told at the start."
+        >
+          <Switch id="sdt-keys" checked={keys} disabled={!canEdit} onChange={setKeys} />
+        </FormField>
       </div>
       {canEdit && (
         <ModalFooter>
