@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -24,7 +24,8 @@ jobs:
           - { name: unit-security, paths: "tests/unit tests/security" }
           - { name: rotation, paths: "tests/integration/rotation" }
           - { name: provider-ha, paths: "tests/integration/provider tests/integration/ha" }
-          - { name: integration, paths: "tests/integration --ignore=tests/integration/rotation --ignore=tests/integration/provider --ignore=tests/integration/ha" }
+          # The xrdp of Ubuntu 26.04 is built without FUSE, so its desktops show no drives.
+          - { name: integration, os: ubuntu-24.04, paths: "tests/integration --ignore=tests/integration/rotation --ignore=tests/integration/provider --ignore=tests/integration/ha" }
     name: backend (${{ matrix.name }})
     defaults:
       run:

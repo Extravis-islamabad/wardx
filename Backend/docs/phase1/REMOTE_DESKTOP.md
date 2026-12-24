@@ -55,6 +55,8 @@ afterwards.
 - The drive itself is attached when upload or download is allowed, and the target can read and
   write it either way: with only "upload", what the target writes there cannot be fetched.
 - Files are not scanned for malware.
+- A Linux target shows the drive only if its xrdp was built with FUSE. Ubuntu 24.04's is (under
+  `~/thinclient_drives`), Ubuntu 26.04's is not; the clipboard works on both.
 
 The gateway and guacd share the volume `desktop-files` at the same path and run as the same user
 (10001). It belongs to one gateway: with several, each has its own guacd and its own volume.
