@@ -73,7 +73,7 @@ class FakeCisco(FakeCli):
 
     def _running(self) -> list[str]:
         users = [
-            f"username {u} privilege {self.privilege} "
+            f"username {u} privilege {1 if u == 'viewer' else self.privilege} "
             + ("password 7 0822455D0A16" if u in self.old_style else f"secret 9 {self.hash_of(u)}")
             for u in self.users
         ]

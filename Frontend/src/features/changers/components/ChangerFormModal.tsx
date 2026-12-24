@@ -27,6 +27,12 @@ const LISTS = [
   { name: 'success', label: 'Changed when it says', hint: 'Optional, one text per line.' },
 ] as const;
 
+const LISTING = [
+  { name: 'list_send', label: 'List the accounts', hint: 'Optional, for Discovery: the command that shows them.' },
+  { name: 'list_line', label: 'A line looks like', hint: 'Like user {username} role {any}' },
+  { name: 'list_admin', label: 'Privileged when it has', hint: 'Optional, like role admin' },
+] as const;
+
 const PARTS = [
   {
     name: 'change',
@@ -138,6 +144,24 @@ export function ChangerFormModal({ open, changer, onClose }: ChangerFormModalPro
                 name={l.name}
                 render={({ field }) => (
                   <Input.TextArea {...field} id={`changer-${l.name}`} rows={3} className="font-mono" />
+                )}
+              />
+            </FormField>
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-x-3 md:grid-cols-3">
+          {LISTING.map((l) => (
+            <FormField key={l.name} label={l.label} htmlFor={`changer-${l.name}`} hint={l.hint} error={errors[l.name]?.message}>
+              <Controller
+                control={control}
+                name={l.name}
+                render={({ field }) => (
+                  <Input
+                    {...field}
+                    id={`changer-${l.name}`}
+                    className="font-mono"
+                    status={errors[l.name] ? 'error' : undefined}
+                  />
                 )}
               />
             </FormField>

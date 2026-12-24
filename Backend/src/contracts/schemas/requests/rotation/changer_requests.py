@@ -26,6 +26,14 @@ class ScriptLineIn(BaseModel):
     must_show: Text | None = None
 
 
+class AccountsIn(BaseModel):
+    """Discovery: the command that shows the accounts, and what one line of it looks like."""
+
+    send: Line
+    line: Text
+    admin: Text | None = None
+
+
 class ScriptIn(BaseModel):
     prompt_ends: str = Field(min_length=1, max_length=6, pattern=r"^[!-/:-@\[-`{-~]+$")
     setup: list[Line] = Field(default_factory=list, max_length=10)
@@ -34,6 +42,7 @@ class ScriptIn(BaseModel):
     save: list[ScriptLineIn] = Field(default_factory=list, max_length=10)
     errors: list[Text] = Field(default_factory=list, max_length=20)
     success: list[Text] = Field(default_factory=list, max_length=20)
+    accounts: AccountsIn | None = None
 
 
 class ChangerCreate(BaseModel):

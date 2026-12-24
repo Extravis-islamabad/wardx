@@ -82,6 +82,11 @@ class FakeNxos(FakeVendor):
                 self.write("        roles:network-admin\n")
                 if name in self.remote:
                     self.write("account created through REMOTE authentication\n")
+        elif line == "show user-account":
+            for name in self.users:
+                role = "network-operator" if name == "viewer" else "network-admin"
+                self.write(f"user:{name}\n        this user account has no expiry date\n")
+                self.write(f"        roles:{role}\n")
         elif line == "show aaa authentication":
             how = "group tacacs-isb" if self.remote_first else "local"
             self.write(f"         default: {how}\n         console: local\n")
@@ -131,6 +136,12 @@ class FakeJunos(FakeVendor):
                 self.write(f"set system login user {m[1]} class super-user\n")
                 kept = f'encrypted-password "{digest(self.users[m[1]])}"'
                 self.write(f"set system login user {m[1]} authentication {kept}\n")
+        elif line == f"{show}login | display set":
+            for name, secret in self.users.items():
+                role = "read-only" if name == "viewer" else "super-user"
+                self.write(f"set system login user {name} class {role}\n")
+                kept = f'encrypted-password "{digest(secret)}"'
+                self.write(f"set system login user {name} authentication {kept}\n")
         elif line == f"{show}root-authentication | display set":
             self.write('set system root-authentication encrypted-password "$9$x"\n')
         elif line == "configure exclusive":
@@ -190,6 +201,16 @@ class FakeFortios(FakeVendor):
             self.mode = "global"
         elif line == "config system admin" and self.mode == above and self.admin:
             self.mode = "admin"
+        elif line == "show system admin" and self.mode == above and self.admin:
+            self.write("config system admin\n")
+            for name, secret in self.users.items():
+                role = "viewers" if name == "viewer" else "super_admin"
+                self.write(f'    edit "{name}"\n        set accprofile "{role}"\n')
+                self.write("        config gui-dashboard\n            edit 1\n--More-- ")
+                await self.press()
+                self.write("\r            next\n        end\n")
+                self.write(f"        set password ENC {digest(secret)}\n    next\n")
+            self.write("end\n")
         elif words[0] == "edit" and self.mode == "admin":
             if words[1] not in self.users:
                 self.write(f"new entry '{words[1]}' added\n")
@@ -268,6 +289,13 @@ class FakePanos(FakeVendor):
             if m[1] in self.remote:
                 self.write("  authentication-profile radius-isb;\n")
             self.write(f"  phash {digest(self.users[m[1]])};\n}}\n")
+        elif self.mode and line == "show mgt-config users":
+            self.write("users {\n")
+            for name, secret in self.users.items():
+                self.write(f"  {name} {{\n    phash {digest(secret)};\n    permissions {{\n")
+                role = "superreader" if name == "viewer" else "superuser"
+                self.write(f"      role-based {{\n        {role} yes;\n      }}\n    }}\n  }}\n")
+            self.write("}\n")
         elif self.mode and (m := re.fullmatch(r"set mgt-config users (\S+) password", line)):
             await self._new(m[1], None)
         elif self.mode and line.startswith("commit partial admin "):
@@ -313,6 +341,12 @@ class FakeComware(FakeVendor):
                 self.write("Total 1 local users matched.\n\n")
                 self.write(f"Device management user {m[1]}:\n  State:   Active\n")
                 self.write("  Service type:  SSH\n  Role:  network-admin\n")
+        elif line == "display local-user class manage":
+            self.write(f"Total {len(self.users)} local users matched.\n\n")
+            for name in self.users:
+                role = "network-operator" if name == "viewer" else "network-admin"
+                self.write(f"Device management user {name}:\n  State:   Active\n")
+                self.write(f"  Service type:  SSH\n  User role list:  {role}\n")
         elif line == "system-view":
             self.write("System View: return to User View with Ctrl+Z.\n")
             self.mode = "-"

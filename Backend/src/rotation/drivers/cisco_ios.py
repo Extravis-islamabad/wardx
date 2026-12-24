@@ -25,6 +25,7 @@ from src.rotation.drivers.base import (
     Credential,
     DriverContext,
     DriverError,
+    FoundAccount,
     Outcome,
     StepResult,
     TargetRef,
@@ -37,6 +38,7 @@ from src.rotation.drivers.network_cli import (
     reason,
     typeable,
 )
+from src.rotation.drivers.network_users import list_users
 from src.rotation.drivers.ssh_login import ssh_login
 from src.rotation.policy import PasswordPolicy, platform_default
 
@@ -242,6 +244,9 @@ class CiscoIosDriver:
         return self._done(
             session, ctx, Outcome.REJECTED_BY_DEVICE, "the device did not save its configuration"
         )
+
+    async def list_accounts(self, session: CliSession, ctx: DriverContext) -> list[FoundAccount]:
+        return await list_users(self.platform, session, ctx)
 
     async def verify(
         self, target: TargetRef, account: AccountRef, secret: str, ctx: DriverContext

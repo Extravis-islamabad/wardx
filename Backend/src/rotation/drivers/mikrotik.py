@@ -35,6 +35,7 @@ from src.rotation.drivers.base import (
     Credential,
     DriverContext,
     DriverError,
+    FoundAccount,
     Identity,
     Outcome,
     StepResult,
@@ -305,6 +306,20 @@ class MikroTikDriver:
                 detail = "the reconcile account may not set user passwords (needs write, policy)"
             return self._result(conn, ctx, Outcome.REJECTED_BY_DEVICE, detail)
         return self._result(conn, ctx, Outcome.OK, "password set (/user/set over API-SSL)")
+
+    async def list_accounts(
+        self, session: MikroTikSession, ctx: DriverContext
+    ) -> list[FoundAccount]:
+        try:
+            rows = await session.conn.call("/user/print")
+        except (api.ApiError, api.ConnectionLost) as exc:
+            detail = f"could not list the accounts: {ctx.transcript.redact(str(exc))}"
+            raise DriverError(StepResult(Outcome.REJECTED_BY_DEVICE, detail[:300])) from exc
+        return [
+            FoundAccount(r["name"], r.get("group") == "full", f"group {r.get('group', '?')}")
+            for r in rows
+            if r.get("name") and r.get("disabled") != "true"
+        ]
 
     async def verify(
         self, target: TargetRef, account: AccountRef, secret: str, ctx: DriverContext

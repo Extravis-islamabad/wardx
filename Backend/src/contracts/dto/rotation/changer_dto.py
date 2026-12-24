@@ -18,6 +18,17 @@ class ScriptLine:
 
 
 @dataclass(frozen=True)
+class AccountsStep:
+    """How discovery lists the system's accounts: ``send`` shows them, one per line that looks
+    like ``line``, where ``{username}`` is the name and ``{any}`` any other word. A line with
+    ``admin`` in it is a privileged account."""
+
+    send: str
+    line: str
+    admin: str | None = None
+
+
+@dataclass(frozen=True)
 class ChangerScript:
     # The characters the device's prompt can end with.
     prompt_ends: str
@@ -33,6 +44,7 @@ class ChangerScript:
     errors: tuple[str, ...] = ()
     # When given, one of these has to show, or the change counts as unclear.
     success: tuple[str, ...] = ()
+    accounts: AccountsStep | None = None
 
     @classmethod
     def load(cls, raw: dict[str, Any]) -> ChangerScript:
@@ -41,7 +53,8 @@ class ChangerScript:
             for part in ("change", "reset", "save")
         }
         texts = {part: tuple(raw.get(part) or ()) for part in ("setup", "errors", "success")}
-        return cls(prompt_ends=raw["prompt_ends"], **lines, **texts)
+        listing = AccountsStep(**raw["accounts"]) if raw.get("accounts") else None
+        return cls(prompt_ends=raw["prompt_ends"], **lines, **texts, accounts=listing)
 
     def dump(self) -> dict[str, Any]:
         return {k: list(v) if isinstance(v, tuple) else v for k, v in asdict(self).items()}

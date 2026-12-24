@@ -12,10 +12,19 @@ import re
 from src.contracts.dto.rotation.changer_dto import ChangerScript, ScriptLine
 from src.core.enums import Platform
 from src.rotation.cli import CliError
-from src.rotation.drivers.base import Capability
-from src.rotation.drivers.network_cli import CliSession, PromptStyle, first_line
+from src.rotation.drivers.base import (
+    Capability,
+    DriverContext,
+    DriverError,
+    FoundAccount,
+    Outcome,
+    StepResult,
+)
+from src.rotation.drivers.network_cli import CliSession, PromptStyle, first_line, reason
 from src.rotation.drivers.network_driver import NetworkDriver, Refused, Step, Unclear
+from src.rotation.drivers.network_users import refuse, said_by
 
+_LINE_KEPT = 500
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
@@ -31,6 +40,24 @@ def _question(text: str) -> str:
     return rf"\n[^\n]*{re.escape(text)}[^\n]*\Z"
 
 
+def _line_of(looks_like: str) -> re.Pattern[str]:
+    """username {username} role {any}: spaces match any run of them."""
+    words = {"username": r"[\"']?(?P<name>[^\s\"',:;]+)[\"']?", "any": r"\S+"}
+    out, at = [], 0
+    for m in PLACEHOLDER.finditer(looks_like):
+        out += [looks_like[at : m.start()], m]
+        at = m.end()
+    out.append(looks_like[at:])
+    return re.compile(
+        r"^\s*"
+        + "".join(
+            words[p[1]] if isinstance(p, re.Match) else r"\s+".join(map(re.escape, p.split(" ")))
+            for p in out
+        ),
+        re.IGNORECASE,
+    )
+
+
 class ScriptedDriver(NetworkDriver):
     platform = Platform.GENERIC
     hashes = re.compile(r"(\$\w{1,2}\$)\S+")
@@ -39,6 +66,8 @@ class ScriptedDriver(NetworkDriver):
         self._script = script
         self.style = _style(script.prompt_ends)
         self.prelude = script.setup
+        # Discovery asks before it offers to list accounts.
+        self.can_list = script.accounts is not None
         able = {Capability.VERIFY}
         if script.change:
             able.add(Capability.CHANGE_SELF)
@@ -62,6 +91,25 @@ class ScriptedDriver(NetworkDriver):
     async def save(self, session: CliSession, wait: float) -> str:
         await self._play(session, self._script.save, Step("", None, "", wait), wait)
         return "saved"
+
+    async def list_accounts(self, session: CliSession, ctx: DriverContext) -> list[FoundAccount]:
+        how = self._script.accounts
+        try:
+            text = await said_by(session, how.send, ctx.command_timeout)
+        except CliError as exc:
+            detail = f"could not list the accounts: {reason(exc)}"
+            raise DriverError(StepResult(Outcome.UNREACHABLE, detail)) from exc
+        if error := self._find(self._script.errors, text):
+            raise refuse(f"the accounts could not be listed: {error}")
+        looks_like = _line_of(how.line)
+        found: dict[str, bool] = {}
+        for line in text.replace("\r", "\n").splitlines():
+            if m := looks_like.match(line[:_LINE_KEPT]):
+                # Without the name itself: "netadmin" is no sign of an administrator.
+                rest = f"{line[: m.start('name')]}\n{line[m.end('name') :]}".lower()
+                admin = how.admin is not None and how.admin.lower() in rest
+                found[m["name"]] = found.get(m["name"], False) or admin
+        return [FoundAccount(name, admin) for name, admin in found.items()]
 
     async def _play(
         self,

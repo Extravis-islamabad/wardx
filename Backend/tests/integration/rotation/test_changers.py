@@ -44,6 +44,11 @@ class FakeAppliance(FakeVendor):
         elif m := re.fullmatch(r"set user=(\S+) password='(\S+)'", line):
             self.users[m[1]] = m[2]
             self.write("Changed.\n")
+        elif line == "list":
+            self.write("name       role\n")
+            self.write(
+                "".join(f"user={u}   {'admin' if u != USER else 'plain'}\n" for u in self.users)
+            )
         elif line == "store":
             self.saved = dict(self.users)
             self.write("Stored.\n")
@@ -178,12 +183,13 @@ async def test_it_is_for_other_systems_over_ssh_only(netlab, client, admin):
 @pytest.mark.parametrize(
     ("part", "says"),
     [
-        ({"change": [], "reset": []}, "a change, a reset, or both"),
+        ({"change": [], "reset": []}, "a change, a reset, or a list"),
         ({"setup": ["echo {new}"]}, "cannot be used in the setup"),
         ({"reset": [{"send": "set {username} {current} {new}"}]}, "{current} cannot be used"),
         ({"reset": [{"send": "set {new}"}]}, "never say {username}"),
         ({"change": [{"send": "password"}]}, "never type {new}"),
         ({"change": [{"wait": "x", "send": "{new}"}]}, "typed at the prompt"),
+        ({"accounts": {"send": "list", "line": "user="}}, "has {username} once"),
         ({"change": [{"send": "{pasword} {new}"}]}, "{pasword} cannot be used"),
     ],
 )

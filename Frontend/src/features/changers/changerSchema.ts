@@ -19,10 +19,17 @@ export const changerFormSchema = z
     change: z.array(lineSchema),
     reset: z.array(lineSchema),
     save: z.array(lineSchema),
+    list_send: z.string().max(500),
+    list_line: z.string().max(200),
+    list_admin: z.string().max(200),
   })
-  .refine((v) => v.change.length + v.reset.length > 0, {
+  .refine((v) => v.change.length + v.reset.length > 0 || v.list_send.trim(), {
     path: ['change'],
-    message: 'Write the steps for a change, a reset, or both',
+    message: 'Write the steps for a change, a reset, or a list of accounts',
+  })
+  .refine((v) => !v.list_send.trim() || v.list_line.split('{username}').length === 2, {
+    path: ['list_line'],
+    message: 'Has {username} once',
   });
 
 export type ChangerFormValues = z.infer<typeof changerFormSchema>;
@@ -49,6 +56,9 @@ export const changerFormValues = (changer: PasswordChanger | null): ChangerFormV
   change: linesIn(changer?.script.change ?? []),
   reset: linesIn(changer?.script.reset ?? []),
   save: linesIn(changer?.script.save ?? []),
+  list_send: changer?.script.accounts?.send ?? '',
+  list_line: changer?.script.accounts?.line ?? '',
+  list_admin: changer?.script.accounts?.admin ?? '',
 });
 
 export const changerPayload = (v: ChangerFormValues): ChangerPayload => ({
@@ -62,5 +72,6 @@ export const changerPayload = (v: ChangerFormValues): ChangerPayload => ({
     change: linesOut(v.change),
     reset: linesOut(v.reset),
     save: linesOut(v.save),
+    accounts: v.list_send.trim() ? { send: v.list_send, line: v.list_line, admin: text(v.list_admin) } : null,
   },
 });

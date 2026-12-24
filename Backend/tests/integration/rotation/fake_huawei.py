@@ -64,6 +64,8 @@ class FakeHuawei(FakeCli):
                         digest = hashlib.sha256(p.encode()).hexdigest()
                         write(f" local-user {u} password irreversible-cipher $1c${digest}\n")
                         write(f" local-user {u} service-type ssh\n")
+                        level = 1 if u == "viewer" else 15
+                        write(f" local-user {u} privilege level {level}\n")
             elif line == "save" and not view:
                 write("The current configuration will be written to flash:/vrpcfg.zip.\n")
                 write("Are you sure to continue?[Y/N]")

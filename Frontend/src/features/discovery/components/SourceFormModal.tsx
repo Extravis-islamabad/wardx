@@ -156,7 +156,7 @@ export function SourceFormModal({ open, source, onClose }: SourceFormModalProps)
             htmlFor="source-account"
             required
             error={errors.account_id?.message}
-            hint="PAMX lists the accounts of this account's system. On a domain controller, also the domain's computers. Works with Linux, Active Directory, PostgreSQL and MySQL."
+            hint="PAMX lists the accounts of this account's system. On a domain controller, also the domain's computers. Works with Linux, Windows, Active Directory, databases, network devices, and password changers that list accounts."
           >
             <Controller
               control={control}

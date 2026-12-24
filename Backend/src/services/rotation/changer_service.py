@@ -36,8 +36,16 @@ def _names(text: str | None) -> set[str]:
 
 def check_script(script: ChangerScript) -> None:
     """Refuse a script that could not work, or would set a password it never asked for."""
-    if not script.change and not script.reset:
-        raise InvalidChanger("Write the steps for a change, a reset, or both")
+    listing = script.accounts
+    if not (script.change or script.reset or listing):
+        raise InvalidChanger("Write the steps for a change, a reset, or a list of accounts")
+    if listing:
+        if _names(listing.send):
+            raise InvalidChanger("The command that lists the accounts is typed as it is")
+        if listing.line.count("{username}") != 1 or _names(listing.line) - {"username", "any"}:
+            raise InvalidChanger(
+                "The line of an account has {username} once, and {any} for other words"
+            )
     parts = {
         "setup": tuple(ScriptLine(s) for s in script.setup),
         "change": script.change,

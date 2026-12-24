@@ -8,7 +8,7 @@ Discovery. Permission: `inventory.manage`. Tables: schema `discovery` (`034_disc
 | Kind | What PAMX does | What it finds |
 |---|---|---|
 | Systems on a network | A TCP connection per address and port, and on SSH the greeting the server sends by itself. Nothing is sent and no login is tried. | Systems, with a platform guessed from the port and greeting |
-| Accounts on a system | Logs in with a stored account, on that account's own target, and reads the list of accounts | Linux: accounts with a login shell. PostgreSQL: roles that may log in. MySQL and MariaDB: users. Active Directory: enabled domain accounts and joined computers |
+| Accounts on a system | Logs in with a stored account, on that account's own target, and reads the list of accounts | Linux: accounts with a login shell. PostgreSQL: roles that may log in. MySQL and MariaDB: users. SQL Server: enabled logins. Windows: enabled local accounts, over OpenSSH. Active Directory: enabled domain accounts and joined computers. Network devices: the local users in the configuration of Cisco IOS and NX-OS, Junos, FortiOS, PAN-OS, VRP and Comware, and of RouterOS over API-SSL. Other systems: what their password changer lists (ROTATION.md §19) |
 
 - A source scans at most 2048 addresses, never loopback, link-local or multicast ones.
 - An account scan follows the rules of rotation: the target's SSH host key or certificate has
@@ -18,7 +18,11 @@ Discovery. Permission: `inventory.manage`. Tables: schema `discovery` (`034_disc
   never lock an account.
 - "Privileged" means: root or a member of `sudo`, `wheel` or `admin`; a superuser or a role that
   may create roles; a MySQL user with SUPER; a domain account that Active Directory protects as
-  an administrator (`adminCount`).
+  an administrator (`adminCount`); on a network device, the full administrator role (privilege 15,
+  network-admin, super-user, super_admin, superuser, level 3 and up, the group full).
+- A Cisco IOS login below privilege 15 uses its stored enable password.
+- Users that only sign in to the network (802.1X, PPP) are left out on Huawei.
+- Network devices, SQL Server and written lists were tested on simulated systems only.
 
 The scheduler starts due sources every 20 seconds, so "Scan now" can take that long to begin.
 
@@ -40,8 +44,8 @@ folder, and so does importing into a folder.
 - Systems are compared by address and port. A target saved by name and found by IP address is
   shown as new; ignore it.
 
-Not covered yet: local Windows accounts, SQL Server, network devices, clouds, and the services
-and scheduled tasks that use an account.
+Not covered yet: clouds. Services and scheduled tasks that use an account are found from the
+account itself (ROTATION.md §18).
 
 Tests: `tests/integration/rotation/test_discovery.py`; the real MySQL, MariaDB and Samba servers
 in GitHub's tests list their accounts too.

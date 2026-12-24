@@ -10,6 +10,14 @@ export interface ScriptLine {
   must_show: string | null;
 }
 
+/** Discovery: the command that shows the accounts, and what one line of it looks like. */
+export interface AccountsStep {
+  send: string;
+  line: string;
+  /** A line with this in it is a privileged account. */
+  admin: string | null;
+}
+
 export interface ChangerScript {
   prompt_ends: string;
   setup: string[];
@@ -18,6 +26,7 @@ export interface ChangerScript {
   save: ScriptLine[];
   errors: string[];
   success: string[];
+  accounts?: AccountsStep | null;
 }
 
 export interface ChangerPayload {

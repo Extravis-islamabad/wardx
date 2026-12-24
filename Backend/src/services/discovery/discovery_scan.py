@@ -6,19 +6,29 @@ from __future__ import annotations
 from src.contracts.dto.discovery.discovery_dto import FoundDTO
 from src.contracts.dto.rotation.rotation_dto import RotationTargetDTO
 from src.core.enums import Platform, Protocol
-from src.rotation.drivers.base import Credential, DriverContext, FoundSystem, TargetRef, Transcript
+from src.rotation.drivers.base import (
+    Credential,
+    DriverContext,
+    FoundSystem,
+    PlatformDriver,
+    TargetRef,
+    Transcript,
+)
 from src.rotation.drivers.registry import DriverRegistry
 from src.services.rotation.rotation_engine import identity_refusal
 
 
-def can_list_accounts(registry: DriverRegistry, platform: str) -> bool:
-    return hasattr(registry.get(platform), "list_accounts")
+def can_list_accounts(driver: PlatformDriver | None) -> bool:
+    # A written password changer says so itself: only some have that part.
+    return hasattr(driver, "list_accounts") and getattr(driver, "can_list", True)
 
 
 def scan_refusal(target: RotationTargetDTO, registry: DriverRegistry) -> str | None:
     """Why PAMX must not log in there, checked before any connection."""
-    driver = registry.get(target.platform)
-    if not can_list_accounts(registry, target.platform):
+    driver = registry.for_target(target)
+    if not can_list_accounts(driver):
+        if target.changer:
+            return f"The password changer of {target.name} does not say how to list accounts"
         return f"PAMX cannot list the accounts of a {target.platform} system"
     if target.protocol not in driver.protocols:
         return f"{target.name} is not reached over a protocol PAMX lists accounts with"
@@ -40,13 +50,14 @@ async def list_accounts(
     target: RotationTargetDTO,
     username: str,
     secret: str,
+    enable_secret: str | None,
     registry: DriverRegistry,
     *,
     connect_timeout: float,
     command_timeout: float,
 ) -> list[FoundDTO]:
     """The system's accounts and, from a domain controller, its computers. DriverError."""
-    driver = registry.get(target.platform)
+    driver = registry.for_target(target)
     ref = TargetRef(
         target.id,
         target.name,
@@ -61,9 +72,11 @@ async def list_accounts(
         site_id=target.site_id,
     )
     ctx = DriverContext(
-        Transcript([secret]), connect_timeout=connect_timeout, command_timeout=command_timeout
+        Transcript([secret, enable_secret or ""]),
+        connect_timeout=connect_timeout,
+        command_timeout=command_timeout,
     )
-    session = await driver.connect(ref, Credential(username, secret), ctx)
+    session = await driver.connect(ref, Credential(username, secret, enable_secret), ctx)
     try:
         found = [
             FoundDTO(

@@ -13,6 +13,12 @@ class ScriptLineResponse(BaseModel):
     must_show: str | None
 
 
+class AccountsResponse(BaseModel):
+    send: str
+    line: str
+    admin: str | None
+
+
 class ScriptResponse(BaseModel):
     prompt_ends: str
     setup: list[str]
@@ -21,6 +27,7 @@ class ScriptResponse(BaseModel):
     save: list[ScriptLineResponse]
     errors: list[str]
     success: list[str]
+    accounts: AccountsResponse | None = None
 
 
 class ChangerResponse(BaseModel):

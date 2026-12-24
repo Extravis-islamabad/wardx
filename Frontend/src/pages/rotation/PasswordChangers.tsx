@@ -29,12 +29,13 @@ export default function PasswordChangers() {
     {
       title: 'Can do',
       key: 'can',
-      width: 260,
+      width: 320,
       render: (_, c) => (
         <Space size={4} wrap>
           {c.script.change.length > 0 && <Tag>Own password</Tag>}
           {c.script.reset.length > 0 && <Tag>Reset by another</Tag>}
           {c.script.save.length > 0 && <Tag>Saves</Tag>}
+          {c.script.accounts && <Tag>Lists accounts</Tag>}
         </Space>
       ),
     },

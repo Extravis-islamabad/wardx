@@ -752,6 +752,8 @@ Other, over SSH, that names one (`043_password_changers.sql`, `src/rotation/driv
 - **What does not depend on the script:** the pinned host key, one sign-in attempt, redaction of
   the passwords, and the proof: a new password counts only after a fresh login with it works. A
   script that claims success and changes nothing leaves the old password in use.
+- **A list of accounts**, for discovery: the command that shows them and what one line looks like,
+  such as `user {username} role {any}`; optionally the text that marks an administrator.
 - **Look before you reset:** many systems create a user that does not exist. Let the first line
   show the user, with "Answer must contain".
 - **Who:** `changers.manage`, administrators only and never in a custom role, because the lines run

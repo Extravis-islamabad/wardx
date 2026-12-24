@@ -11,6 +11,7 @@ rule last, and an import by hand with those of the person asking.
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import timedelta
@@ -26,6 +27,7 @@ from src.contracts.dto.discovery.discovery_dto import (
     RuleDTO,
     SourceDTO,
 )
+from src.contracts.dto.rotation.rotation_dto import RotationTargetDTO
 from src.core.context import SYSTEM_ACTOR, Actor
 from src.core.enums import Platform, SafePermission
 from src.core.permissions import INVENTORY_MANAGE
@@ -33,12 +35,14 @@ from src.errors.exceptions import AppError, ConflictError, NotFoundError
 from src.models.base import utcnow
 from src.repositories.discovery.discovery_repository import DiscoveryRepository
 from src.repositories.rotation.rotation_account_repository import RotationAccountRepository
-from src.rotation.drivers.base import DriverError, Outcome
+from src.rotation.drivers.base import Capability, DriverError, Outcome
 from src.rotation.drivers.registry import DriverRegistry
 from src.services.audit.audit_service import AuditService
 from src.services.discovery import discovery_scan
+from src.services.inventory.account_fields import ACCOUNT_FIELDS
 from src.services.inventory.account_service import ACCOUNT_SECRET, AccountService
 from src.services.inventory.target_service import TargetService
+from src.services.rotation.rotation_store import ENABLE_FIELD
 from src.services.safes.safe_access_service import SafeAccessService
 from src.services.vault.vault_service import VaultService
 from src.transport import network_scan
@@ -271,16 +275,28 @@ class DiscoveryService:
         secret = await self._vault.read(
             owner_type=ACCOUNT_SECRET, owner_id=account.id, version=account.secret_version
         )
+        enable = await self._enable_secret(source.account_id, target)
         await self._repo.rollback()
         try:
             return await discovery_scan.list_accounts(
-                target, account.username, secret, self._registry, **self._timeouts
+                target, account.username, secret, enable, self._registry, **self._timeouts
             )
         except DriverError as exc:
             # A wrong password tried again every few hours would lock the account.
             refused = exc.result.outcome == Outcome.AUTH_FAILED
             more = ". Not tried again until someone scans by hand" if refused else ""
             raise ScanFailed(f"{exc.result.detail}{more}", retry=not refused) from exc
+
+    async def _enable_secret(self, account_id: uuid.UUID, target: RotationTargetDTO) -> str | None:
+        if Capability.ENABLE not in self._registry.for_target(target).capabilities:
+            return None
+        account = await self._rotation_accounts.get(account_id)
+        if not account.fields_version:
+            return None
+        sealed = await self._vault.read(
+            owner_type=ACCOUNT_FIELDS, owner_id=account_id, version=account.fields_version
+        )
+        return json.loads(sealed).get(ENABLE_FIELD) or None
 
     async def _store(self, source: SourceDTO, found: list[FoundDTO]) -> int:
         here, known, site_id = None, set(), source.site_id
