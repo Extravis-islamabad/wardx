@@ -175,6 +175,7 @@ def target_ref(t: RotationTargetDTO) -> TargetRef:
         api_port=t.api_port,
         site_id=t.site_id,
         api_tls=t.api_tls,
+        database=t.database,
     )
 
 

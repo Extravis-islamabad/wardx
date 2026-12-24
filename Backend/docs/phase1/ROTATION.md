@@ -109,6 +109,22 @@ Device notes the drivers must handle:
   (CONTROL SERVER for a sysadmin). Windows logins are refused. A server that only accepts
   "strict" encryption (TDS 8) is not supported. In an availability group each replica keeps its
   own logins, so each is a target of its own.
+- **Oracle Database (built 2026-12-25, `drivers/oracle.py`, tested on a stand-in only):** 12.1 and
+  later over TLS (TCPS, port 2484 when blank) with the pinned certificate; a listener with TCP
+  only has to be given a TCPS address first. The target needs its *service name*: each pluggable
+  database is a target of its own. An account changes itself with the protocol's own password
+  change, so no statement holds the password; a reconcile account needs ALTER USER, and its
+  statement does hold the new one (Oracle's audit masks it, a network trace is encrypted). SYS is
+  refused. Names are taken as upper case, unless they are written in double quotes. A profile's
+  password function may ask for more; its message is in the job. python-oracledb signs in without
+  an Oracle client. To try a real one: `WARDX_TEST_ORACLE=host:port/service` and
+  `WARDX_TEST_ORACLE_SYSTEM`, with a user PAMX_ROT, for `test_oracle.py`.
+- **VMware ESXi (built 2026-12-25, `drivers/vmware_esxi.py`, tested on a stand-in only):** local
+  users of a host over its web services, on the same port and with the same pinned certificate as
+  its web page. An account changes itself from 6.7 Update 2 on; a reconcile account needs the
+  privilege Host.Local.ManageUserGroups. Hosts in strict lockdown let nobody in. A host locks a
+  user after some wrong passwords, and then answers as if the password were wrong. A vCenter is
+  refused: its users (`@vsphere.local`) are not changed yet.
 - **Windows (built 2026-12-24, `drivers/windows.py` and `windows_script.ps1`):** over OpenSSH
   instead of the WinRM first planned: it is part of Windows, its host key is pinned with the
   existing screen, and an ordinary user's password can be checked by logging in.
@@ -177,6 +193,8 @@ class PasswordPolicy:
 | Huawei VRP | 20 (12–32*) | all 4 (needs 3) | `-_.,:+=@#%^*` | no username or reversed username |
 | MikroTik | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | |
 | SQL Server | 24 (12–128) | all 4 | `-_.,:+=@#%^*` | no username |
+| Oracle | 24 (12–30) | all 4 | `-_.,:+=@#%^*` | no username |
+| VMware ESXi | 24 (12–40) | all 4 | `-_.,:+=@#%^*` | no username |
 | Cisco NX-OS | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | no username |
 | Juniper Junos | 24 (12–128) | all 4 | `-_.,:+=@#%^*` | |
 | Fortinet FortiOS | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | |

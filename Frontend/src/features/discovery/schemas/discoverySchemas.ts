@@ -7,6 +7,7 @@ export const SCAN_PORTS = [
   { value: 23, label: '23 · Telnet' },
   { value: 636, label: '636 · Active Directory' },
   { value: 1433, label: '1433 · SQL Server' },
+  { value: 2484, label: '2484 · Oracle over TLS' },
   { value: 3306, label: '3306 · MySQL' },
   { value: 3389, label: '3389 · Remote Desktop' },
   { value: 5432, label: '5432 · PostgreSQL' },

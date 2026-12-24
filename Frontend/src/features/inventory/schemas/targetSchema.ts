@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_PLATFORM, OTHER, Protocol } from '@/constants/enums/inventory';
+import { DEFAULT_PLATFORM, ORACLE, OTHER, Protocol } from '@/constants/enums/inventory';
 import type { Target } from '@/services/inventory-services';
 
 const HOST = /^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
@@ -33,6 +33,8 @@ export const targetFormSchema = z.object({
   // MikroTik: the API-SSL port (null = 8729) and whether the device's API is TLS at all.
   api_port: z.number().int().min(1).max(65535).nullable(),
   api_tls: z.boolean(),
+  /** Oracle: the service name. */
+  database: z.string().trim().max(128).regex(/^[A-Za-z0-9_$#.-]*$/, 'Letters, digits and _ $ # . - only'),
   web_login: webLoginSchema,
   site_id: z.string().nullable(),
   changer_id: z.string().nullable(),
@@ -57,6 +59,7 @@ export const targetFormDefaults: TargetFormValues = {
   max_length: null,
   api_port: null,
   api_tls: true,
+  database: '',
   web_login: NO_WEB_LOGIN,
   site_id: null,
   changer_id: null,
@@ -77,6 +80,7 @@ export const targetFormValuesFrom = (target: Target | null | undefined): TargetF
         max_length: (target.policy_overrides?.max_length as number | undefined) ?? null,
         api_port: target.api_port ?? null,
         api_tls: target.api_tls !== false,
+        database: target.database ?? '',
         site_id: target.site_id ?? null,
         changer_id: target.changer_id ?? null,
         web_login: {
@@ -100,6 +104,7 @@ export const targetPayloadFrom = (values: TargetFormValues, target?: Target | nu
   return {
     ...rest,
     port: values.port ?? undefined,
+    database: values.platform === ORACLE && values.database ? values.database : null,
     changer_id: usesWrittenChanger(values) ? values.changer_id : null,
     policy_overrides: overrides,
     web_login: {

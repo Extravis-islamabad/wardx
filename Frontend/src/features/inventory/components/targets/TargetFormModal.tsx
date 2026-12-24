@@ -6,6 +6,7 @@ import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
 import {
   API_SSL_DEFAULT_PORT,
   CLOUDS,
+  ORACLE,
   PLATFORMS,
   Protocol,
   changesOverSsh,
@@ -151,6 +152,16 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
             />
           </FormField>
         </div>
+        {platform === ORACLE && (
+          <FormField
+            label="Service name"
+            htmlFor="target-database"
+            hint="Like orclpdb1.example.com; lsnrctl services lists them. PAMX signs in over TLS (TCPS) only."
+            error={errors.database?.message}
+          >
+            <Controller control={control} name="database" render={({ field }) => <Input {...field} id="target-database" />} />
+          </FormField>
+        )}
         {protocol === Protocol.HTTPS && <WebLoginFields control={control} errors={errors} />}
         {usesTlsApi(platform) && (
           <div className="grid grid-cols-2 gap-x-3">

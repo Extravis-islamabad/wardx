@@ -58,6 +58,7 @@ def target_response(dto: TargetDTO) -> TargetResponse:
         host_key_mismatch_fingerprint=dto.host_key_mismatch_fingerprint,
         api_port=dto.api_port,
         api_tls=dto.api_tls,
+        database=dto.database,
         tls_cert_fingerprint=dto.tls_cert_fingerprint,
         tls_cert_learned_at=dto.tls_cert_learned_at,
         tls_cert_mismatch_at=dto.tls_cert_mismatch_at,

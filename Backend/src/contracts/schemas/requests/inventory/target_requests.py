@@ -45,6 +45,9 @@ class WebLogin(BaseModel):
     hosts: list[HostName] = Field(default_factory=list, max_length=30)
 
 
+DatabaseName = Annotated[str, Field(max_length=128, pattern=r"^[A-Za-z0-9_$#.-]+$")]
+
+
 class TargetCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     address: str = Field(min_length=1, max_length=255)
@@ -61,6 +64,8 @@ class TargetCreate(BaseModel):
     # offers only the cleartext API, which is never used for rotation.
     api_port: int | None = Field(None, ge=1, le=65535)
     api_tls: bool = True
+    # Oracle: the service name, e.g. orclpdb1.example.com.
+    database: DatabaseName | None = None
     web_login: WebLogin = Field(default_factory=WebLogin)
     # The network it is on, reached through an engine there; None: PAMX reaches it directly.
     site_id: uuid.UUID | None = None
@@ -82,6 +87,7 @@ class TargetUpdate(BaseModel):
     policy_overrides: PolicyOverrides | None = None
     api_port: int | None = Field(None, ge=1, le=65535)
     api_tls: bool | None = None
+    database: DatabaseName | None = None
     web_login: WebLogin | None = None
     site_id: uuid.UUID | None = None
     changer_id: uuid.UUID | None = None

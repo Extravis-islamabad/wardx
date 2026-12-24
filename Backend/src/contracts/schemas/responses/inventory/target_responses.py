@@ -28,6 +28,7 @@ class TargetResponse(BaseModel):
     # certificate's SHA-256 fingerprint (ROTATION.md §15).
     api_port: int | None = None
     api_tls: bool = True
+    database: str | None = None
     tls_cert_fingerprint: str | None = None
     tls_cert_learned_at: datetime | None = None
     tls_cert_mismatch_at: datetime | None = None

@@ -13,6 +13,8 @@ export const PLATFORMS: { value: string; label: string }[] = [
   { value: 'postgresql', label: 'PostgreSQL' },
   { value: 'mysql', label: 'MySQL / MariaDB' },
   { value: 'mssql', label: 'SQL Server' },
+  { value: 'oracle', label: 'Oracle Database' },
+  { value: 'vmware_esxi', label: 'VMware ESXi' },
   { value: 'aws', label: 'Amazon Web Services' },
   { value: 'gcp', label: 'Google Cloud' },
   { value: 'generic', label: 'Other' },
@@ -32,6 +34,8 @@ const ONLY_PROTOCOL: Readonly<Record<string, string>> = {
   postgresql: 'db',
   mysql: 'db',
   mssql: 'db',
+  oracle: 'db',
+  vmware_esxi: 'https',
   active_directory: 'ldaps',
   aws: 'api',
   gcp: 'api',
@@ -43,7 +47,8 @@ export const CLOUDS: Readonly<Record<string, { address: string; login: string }>
 };
 export const onlyProtocol = (platform: string) => ONLY_PROTOCOL[platform] as Protocol | undefined;
 /** Those whose one identity is the TLS certificate on their own port. */
-const PINNED_BY_CERTIFICATE: readonly string[] = ['postgresql', 'mysql', 'mssql', 'active_directory'];
+const PINNED_BY_CERTIFICATE: readonly string[] = ['postgresql', 'mysql', 'mssql', 'oracle', 'active_directory'];
+export const ORACLE = 'oracle';
 export const usesTlsApi = (platform: string | null | undefined) => !!platform && TLS_API_PLATFORMS.includes(platform);
 
 /** The certificate a target has to pin before its passwords change (or its desktop opens), or null when it has none. */

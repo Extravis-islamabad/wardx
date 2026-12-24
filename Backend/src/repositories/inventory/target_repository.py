@@ -36,6 +36,7 @@ def _to_dto(row: Target) -> TargetDTO:
         host_key_mismatch_fingerprint=row.host_key_mismatch_fingerprint,
         api_port=row.api_port,
         api_tls=row.api_tls,
+        database=row.database,
         tls_cert_pem=row.tls_cert_pem,
         tls_cert_fingerprint=row.tls_cert_fingerprint,
         tls_cert_learned_at=row.tls_cert_learned_at,

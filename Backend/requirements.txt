@@ -18,6 +18,7 @@ signxml==5.6.1  # SAML signatures; pinned: it decides who signs in
 lxml>=6.0
 pymysql==1.1.2  # MySQL and MariaDB password changes; pinned: the driver extends its login
 python-tds==1.17.1  # SQL Server password changes; pinned: the driver replaces its TLS trust
+oracledb==26.2.0  # Oracle password changes; thin mode, no Oracle client
 pyopenssl>=26.0  # TLS for python-tds
 pillow>=12  # guacd's pictures, redrawn for RDP clients
 numpy>=2.1

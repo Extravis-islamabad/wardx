@@ -167,6 +167,7 @@ class RotationTargetDTO:
     # MikroTik API-SSL (ROTATION.md §15): port, TLS or cleartext, the pinned certificate.
     api_port: int | None = None
     api_tls: bool = True
+    database: str | None = None
     tls_cert_pem: str | None = None
     tls_cert_fingerprint: str | None = None
     tls_cert_mismatch_at: datetime | None = None

@@ -97,8 +97,10 @@ def default_registry() -> DriverRegistry:
         from src.rotation.drivers.mikrotik import MikroTikDriver
         from src.rotation.drivers.mssql import MssqlDriver
         from src.rotation.drivers.mysql import MysqlDriver
+        from src.rotation.drivers.oracle import OracleDriver
         from src.rotation.drivers.paloalto_panos import PaloaltoPanosDriver
         from src.rotation.drivers.postgresql import PostgresqlDriver
+        from src.rotation.drivers.vmware_esxi import VmwareEsxiDriver
         from src.rotation.drivers.windows import WindowsDriver
 
         _default = DriverRegistry()
@@ -115,6 +117,8 @@ def default_registry() -> DriverRegistry:
         _default.register(PostgresqlDriver())
         _default.register(MssqlDriver())
         _default.register(MysqlDriver())
+        _default.register(OracleDriver())
+        _default.register(VmwareEsxiDriver())
         _default.register(ActiveDirectoryDriver())
         _default.register(AwsDriver())
         _default.register(GcpDriver())

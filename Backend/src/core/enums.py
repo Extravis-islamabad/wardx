@@ -35,7 +35,7 @@ DEFAULT_PORTS: dict[Protocol, int] = {
     Protocol.LDAPS: 636,
     Protocol.API: 443,
 }
-DATABASE_PORTS = {"postgresql": 5432, "mysql": 3306, "mssql": 1433}
+DATABASE_PORTS = {"postgresql": 5432, "mysql": 3306, "mssql": 1433, "oracle": 2484}
 
 
 def default_port(protocol: str, platform: str) -> int:
@@ -57,6 +57,8 @@ class Platform(StrEnum):
     POSTGRESQL = "postgresql"
     MYSQL = "mysql"
     MSSQL = "mssql"
+    ORACLE = "oracle"
+    VMWARE_ESXI = "vmware_esxi"
     AWS = "aws"
     GCP = "gcp"
     GENERIC = "generic"

@@ -34,6 +34,7 @@ KNOWN_PORTS: dict[int, tuple[Platform, Protocol]] = {
     23: (Platform.GENERIC, Protocol.TELNET),
     636: (Platform.ACTIVE_DIRECTORY, Protocol.LDAPS),
     1433: (Platform.MSSQL, Protocol.DB),
+    2484: (Platform.ORACLE, Protocol.DB),
     3306: (Platform.MYSQL, Protocol.DB),
     3389: (Platform.WINDOWS, Protocol.RDP),
     5432: (Platform.POSTGRESQL, Protocol.DB),
@@ -95,7 +96,12 @@ def _tls_hello() -> bytes:
 async def _answers(port: int, reader, writer) -> bool:
     """Through a site's engine every connection seems to open; only an answer shows that
     something is there. Services that wait for the other side get their protocol's first line."""
-    first = {636: _tls_hello, 1433: lambda: packet(0x12, hello(1)), 3389: lambda: rdp_tls.REQUEST}
+    first = {
+        636: _tls_hello,
+        2484: _tls_hello,
+        1433: lambda: packet(0x12, hello(1)),
+        3389: lambda: rdp_tls.REQUEST,
+    }
     first[5432] = lambda: db_tls.PG_SSL_REQUEST
     if port in first:
         writer.write(first[port]())

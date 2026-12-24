@@ -72,6 +72,7 @@ async def list_accounts(
         pinned_tls_fingerprint=target.tls_cert_fingerprint,
         api_port=target.api_port,
         site_id=target.site_id,
+        database=target.database,
     )
     ctx = DriverContext(
         Transcript([secret, enable_secret or ""]),

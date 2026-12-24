@@ -86,6 +86,7 @@ def target_dto(row: Target) -> RotationTargetDTO:
         host_key_mismatch_at=row.host_key_mismatch_at,
         api_port=row.api_port,
         api_tls=row.api_tls,
+        database=row.database,
         tls_cert_pem=row.tls_cert_pem,
         tls_cert_fingerprint=row.tls_cert_fingerprint,
         tls_cert_mismatch_at=row.tls_cert_mismatch_at,
