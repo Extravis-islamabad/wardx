@@ -23,7 +23,7 @@ from src.contracts.dto.rotation.rotation_dto import (
 )
 from src.core.enums import AccountShelf, CheckoutStatus
 from src.errors.exceptions import ConflictError
-from src.models import Account, AccountOpen, AccountStar, Checkout, Safe, Target
+from src.models import Account, AccountFile, AccountOpen, AccountStar, Checkout, Safe, Target
 from src.repositories.base import BaseRepository
 from src.repositories.inventory.template_repository import template_dto
 from src.repositories.safes.folder_repository import subtree_ids
@@ -226,6 +226,14 @@ class AccountRepository(BaseRepository):
         for field, value in changes.items():
             setattr(row, field, value)
         await self._session.flush()
+
+    async def file_ids(self, account_ids: Sequence[uuid.UUID]) -> list[uuid.UUID]:
+        """The files kept with these accounts."""
+        return list(
+            await self._session.scalars(
+                select(AccountFile.id).where(AccountFile.account_id.in_(account_ids))
+            )
+        )
 
     async def delete(self, account_id: uuid.UUID) -> None:
         row = await self._session.get(Account, account_id)

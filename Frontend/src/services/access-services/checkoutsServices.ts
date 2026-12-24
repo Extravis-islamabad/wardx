@@ -28,6 +28,8 @@ export interface RevealedSecret {
   notice?: string | null;
   /** The secret fields of the account's template. */
   fields: { key: string; label: string; value: string }[];
+  /** Files kept with the account. */
+  files: { id: string; name: string; size: number }[];
 }
 
 export interface CheckoutCreatePayload {
@@ -56,6 +58,11 @@ export const checkoutsService = {
       skipErrorNotify: true,
     });
     return data;
+  },
+
+  /** A file kept with the account of your active check-out (audited). */
+  async file(id: string, fileId: string): Promise<Blob> {
+    return (await apiClient.post<Blob>(`${BASE}/${id}/files/${fileId}`, undefined, { responseType: 'blob' })).data;
   },
 
   async checkin(id: string): Promise<ApiResponse<Checkout>> {

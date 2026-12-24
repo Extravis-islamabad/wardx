@@ -33,6 +33,8 @@ from src.contracts.dto.access.checkout_dto import (
     RevealedSecretDTO,
 )
 from src.contracts.dto.dashboard.stats_dto import CheckoutStatsDTO
+from src.contracts.dto.inventory.account_dto import AccountDTO
+from src.contracts.dto.inventory.account_file_dto import AccountFileDTO
 from src.contracts.dto.safes.approval_policy_dto import RequestPolicyDTO
 from src.core.context import SYSTEM_ACTOR, Actor
 from src.core.enums import CheckoutStatus, RequestStatus, SafePermission
@@ -42,6 +44,7 @@ from src.models import utcnow
 from src.repositories.access.access_request_repository import AccessRequestRepository
 from src.repositories.access.checkout_repository import CheckoutRepository
 from src.services.audit.audit_service import AuditService
+from src.services.inventory.account_file_service import AccountFileService
 from src.services.inventory.account_service import ACCOUNT_SECRET, AccountService
 from src.services.notify.notification_service import NotificationService
 from src.services.rotation.rotation_guard import RotationGuard
@@ -60,7 +63,9 @@ class CheckoutService:
         audit: AuditService,
         notifications: NotificationService,
         rotation: RotationGuard,
+        files: AccountFileService,
     ) -> None:
+        self._files = files
         self._checkouts = checkouts
         self._rotation = rotation
         self._requests = requests
@@ -210,13 +215,41 @@ class CheckoutService:
         await self._checkouts.commit()
         return await self.get(checkout_id)
 
-    async def reveal(self, actor: Actor, checkout_id: uuid.UUID) -> RevealedSecretDTO:
+    async def _held(self, actor: Actor, checkout_id: uuid.UUID) -> tuple[CheckoutDTO, AccountDTO]:
+        """The actor's own active check-out and its account."""
         co = await self.get(checkout_id)
         if co.user_id != actor.id:
             raise ForbiddenError("Only the holder of a check-out can reveal its secret")
         if co.status != CheckoutStatus.ACTIVE or co.expires_at <= utcnow():
             raise ConflictError("Check-out is no longer active")
-        account = await self._accounts.get(co.account_id)
+        return co, await self._accounts.get(co.account_id)
+
+    async def read_file(
+        self, actor: Actor, checkout_id: uuid.UUID, file_id: uuid.UUID
+    ) -> tuple[AccountFileDTO, bytes]:
+        """A file kept with the account, for whoever may see its secret right now."""
+        co, account = await self._held(actor, checkout_id)
+        if not co.emergency:  # break-glass reaches accounts in any folder
+            await self._accounts.authorise(actor, account, SafePermission.RETRIEVE)
+        found, content = await self._files.read(account, file_id)
+        await self._audit.record(
+            actor,
+            "secret.file_read",
+            object_type="checkout",
+            object_id=co.id,
+            safe_id=account.safe_id,
+            details={
+                "account_id": str(account.id),
+                "file_id": str(found.id),
+                "name": found.name,
+                "sha256": found.sha256,
+            },
+        )
+        await self._checkouts.commit()
+        return found, content
+
+    async def reveal(self, actor: Actor, checkout_id: uuid.UUID) -> RevealedSecretDTO:
+        co, account = await self._held(actor, checkout_id)
         # Membership can change mid check-out, and a session check-out (``use``) never
         # entitles its holder to see the secret.
         await self._accounts.authorise(actor, account, SafePermission.RETRIEVE)
@@ -246,6 +279,7 @@ class CheckoutService:
             value=value,
             expires_at=co.expires_at,
             fields=tuple(fields),
+            files=tuple(await self._files.of_account(account)),
         )
 
     async def checkin(self, actor: Actor, checkout_id: uuid.UUID) -> CheckoutDTO:

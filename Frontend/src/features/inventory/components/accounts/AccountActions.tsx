@@ -14,6 +14,7 @@ export interface AccountActionHandlers {
   /** Opens a remote desktop in the person's own RDP client. */
   onRdpClient?: Handler;
   onRotation: Handler;
+  onFiles: (_account: Account, _canManage: boolean) => void;
   onSetSecret?: Handler;
   onDetails?: Handler;
   onEdit?: Handler;
@@ -36,6 +37,7 @@ export function AccountActions({
   onConnect,
   onRdpClient,
   onRotation,
+  onFiles,
   onSetSecret,
   onDetails,
   onEdit,
@@ -63,6 +65,7 @@ export function AccountActions({
           { key: 'details', label: 'Template and details', run: managed ? onDetails : undefined },
           { key: 'edit', label: 'Edit or move', run: managed ? onEdit : undefined },
         ]),
+    { key: 'files', label: 'Files', run: (a) => onFiles(a, account.personal || (managed && !!onDetails)) },
     { key: 'emergency', label: 'Break glass', run: onEmergency, danger: true, disabled: !account.has_secret },
     { key: 'delete', label: 'Delete', run: managed ? (account.personal ? onDeletePersonal : onDelete) : undefined, danger: true },
   ];

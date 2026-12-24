@@ -27,6 +27,17 @@ from src.services.vault.vault_service import VaultService
 
 # vault.secrets owner_type for the sealed fields of an account.
 ACCOUNT_FIELDS = "account_fields"
+# ... and for the content of a file kept with one (account_file_service.py).
+ACCOUNT_FILE = "account_file"
+
+
+async def shred_extras(
+    vault: VaultService, accounts: AccountRepository, account_ids: Sequence[uuid.UUID]
+) -> None:
+    """Before accounts are deleted: what the vault holds besides their secrets."""
+    await vault.shred(ACCOUNT_FIELDS, account_ids)
+    if files := await accounts.file_ids(account_ids):
+        await vault.shred(ACCOUNT_FILE, files)
 
 
 class InvalidField(AppError):
@@ -111,7 +122,7 @@ class AccountFields:
         return [RevealedFieldDTO(f.key, f.label, sealed[f.key]) for f in fields if f.key in sealed]
 
     async def shred(self, account_ids: Sequence[uuid.UUID]) -> None:
-        await self._vault.shred(ACCOUNT_FIELDS, account_ids)
+        await shred_extras(self._vault, self._accounts, account_ids)
 
     async def _sealed(self, account: AccountDTO) -> dict[str, str]:
         if account.fields_version == 0:
@@ -124,7 +135,7 @@ class AccountFields:
 
     async def _store(self, actor: Actor, account: AccountDTO, sealed: dict[str, str]) -> int:
         if not sealed:
-            await self.shred([account.id])
+            await self._vault.shred(ACCOUNT_FIELDS, [account.id])
             return 0
         version = await self._vault.next_version(ACCOUNT_FIELDS, account.id)
         await self._vault.store(

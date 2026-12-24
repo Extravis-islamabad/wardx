@@ -1,9 +1,11 @@
-import { CopyOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
+import { CopyOutlined, DownloadOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
 import { Button as AntdButton, Input, Space } from 'antd';
 import { useState } from 'react';
-import type { RevealedSecret } from '@/services/access-services';
+import { checkoutsService, type RevealedSecret } from '@/services/access-services';
 import { copyText } from '@/utils/copyText';
+import { fmtBytes } from '@/utils/format';
 import { notify } from '@/utils/notify';
+import { saveBlob } from '@/utils/saveBlob';
 
 const MASK_MAX_LENGTH = 24;
 
@@ -33,7 +35,33 @@ export function SecretValue({ value, name = 'secret' }: { value: string; name?: 
   );
 }
 
-/** The account's secret, then the secret fields of its template. */
+function SecretFiles({ secret }: { secret: RevealedSecret }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const save = async (file: RevealedSecret['files'][number]) => {
+    setBusy(file.id);
+    try {
+      saveBlob(await checkoutsService.file(secret.checkout_id, file.id), file.name);
+    } catch {
+      // apiClient's interceptor already toasted the failure.
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="mt-3">
+      <div className="mb-1 text-xs font-semibold">Files</div>
+      <Space wrap>
+        {secret.files.map((f) => (
+          <AntdButton key={f.id} size="small" icon={<DownloadOutlined />} loading={busy === f.id} onClick={() => void save(f)}>
+            {f.name} ({fmtBytes(f.size)})
+          </AntdButton>
+        ))}
+      </Space>
+    </div>
+  );
+}
+
+/** The account's secret, the secret fields of its template, and its files. */
 export function SecretValues({ secret }: { secret: RevealedSecret }) {
   return (
     <>
@@ -44,6 +72,7 @@ export function SecretValues({ secret }: { secret: RevealedSecret }) {
           <SecretValue value={f.value} name={f.label} />
         </div>
       ))}
+      {secret.files.length > 0 && <SecretFiles secret={secret} />}
     </>
   );
 }

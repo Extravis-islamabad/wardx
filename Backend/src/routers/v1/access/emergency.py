@@ -19,6 +19,7 @@ from src.contracts.schemas.requests.access.emergency_requests import EmergencyRe
 from src.contracts.schemas.requests.common import PageParams
 from src.contracts.schemas.responses.access.checkout_responses import (
     RevealedFieldResponse,
+    RevealedFileResponse,
     RevealedSecretResponse,
 )
 from src.contracts.schemas.responses.common import (
@@ -99,6 +100,7 @@ async def emergency_reveal(
             expires_at=secret.expires_at,
             notice=secret.notice,
             fields=[RevealedFieldResponse(**asdict(f)) for f in secret.fields],
+            files=[RevealedFileResponse(id=f.id, name=f.name, size=f.size) for f in secret.files],
         ),
         "Emergency reveal recorded and alerted",
     )

@@ -15,7 +15,7 @@ from src.repositories.inventory.site_repository import SiteRepository
 from src.repositories.inventory.target_repository import TargetRepository
 from src.rotation.policy import PolicyError, apply_overrides, platform_default
 from src.services.audit.audit_service import AuditService
-from src.services.inventory.account_fields import ACCOUNT_FIELDS
+from src.services.inventory.account_fields import shred_extras
 from src.services.inventory.account_service import ACCOUNT_SECRET, ensure_no_active_checkouts
 from src.services.safes.safe_access_service import SafeAccessService
 from src.services.vault.vault_service import VaultService
@@ -162,7 +162,7 @@ class TargetService:
         account_ids = [a.id for a in accounts]
         await ensure_no_active_checkouts(self._accounts, account_ids)
         await self._vault.shred(ACCOUNT_SECRET, account_ids)
-        await self._vault.shred(ACCOUNT_FIELDS, account_ids)
+        await shred_extras(self._vault, self._accounts, account_ids)
         await self._targets.delete(target_id)
         # The target-level event (no safe), then one per affected safe listing only the
         # accounts removed from that safe, so each safe's audit trail shows its loss.

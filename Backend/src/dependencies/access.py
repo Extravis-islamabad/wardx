@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.dependencies.audit import build_audit_service
 from src.dependencies.database import SQLSessionDep
 from src.dependencies.identity import build_alert_service
-from src.dependencies.inventory import build_account_service
+from src.dependencies.inventory import build_account_file_service, build_account_service
 from src.dependencies.rotation import build_rotation_guard
 from src.dependencies.safes import build_approval_policy_service, build_safe_access_service
 from src.dependencies.tickets import build_ticket_system_service
@@ -63,6 +63,7 @@ def build_checkout_service(session: AsyncSession) -> CheckoutService:
         build_audit_service(session),
         build_notification_service(session),
         build_rotation_guard(session),
+        build_account_file_service(session),
     )
 
 
@@ -88,6 +89,7 @@ def build_emergency_access_service(session: AsyncSession) -> EmergencyAccessServ
         build_alert_service(session),
         build_audit_service(session),
         build_rotation_guard(session),
+        build_account_file_service(session),
     )
 
 

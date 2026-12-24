@@ -4,6 +4,7 @@ export { HostKeyModal } from './targets/HostKeyModal';
 export { AccountsTable } from './accounts/AccountsTable';
 export { AccountFormModal } from './accounts/AccountFormModal';
 export { AccountFieldsModal } from './accounts/AccountFieldsModal';
+export { AccountFilesModal } from './accounts/AccountFilesModal';
 export { SetSecretModal } from './accounts/SetSecretModal';
 export { PersonalEntryModal } from './accounts/PersonalEntryModal';
 export { SiteFormModal } from './sites/SiteFormModal';

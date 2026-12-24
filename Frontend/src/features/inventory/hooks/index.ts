@@ -11,5 +11,6 @@ export {
   useSetAccountFields,
   useDeleteAccount,
 } from './useAccounts';
+export { useAccountFiles, useChangeAccountFiles } from './useAccountFiles';
 export { useOpenPersonalFolder, useSavePersonalEntry, useDeletePersonalEntry } from './usePersonal';
 export { useSites, useEngineSetup, useChangeSites } from './useSites';

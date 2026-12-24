@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from src.contracts.dto.access.access_request_dto import AccountBriefDTO, UserBriefDTO
+from src.contracts.dto.inventory.account_file_dto import AccountFileDTO
 from src.contracts.dto.inventory.template_dto import RevealedFieldDTO
 
 
@@ -51,3 +52,5 @@ class RevealedSecretDTO:
     notice: str | None = None
     # The account's secret template fields.
     fields: tuple[RevealedFieldDTO, ...] = ()
+    # Files kept with the account; each is read on its own.
+    files: tuple[AccountFileDTO, ...] = ()

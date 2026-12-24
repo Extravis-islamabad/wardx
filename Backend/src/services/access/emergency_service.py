@@ -27,6 +27,7 @@ from src.repositories.access.checkout_repository import CheckoutRepository
 from src.repositories.identity.mfa_repository import MfaRepository
 from src.repositories.identity.user_repository import UserRepository
 from src.services.audit.audit_service import AuditService
+from src.services.inventory.account_file_service import AccountFileService
 from src.services.inventory.account_service import ACCOUNT_SECRET, AccountService
 from src.services.rotation.rotation_guard import RotationGuard
 from src.services.security.alert_service import AlertService
@@ -47,7 +48,9 @@ class EmergencyAccessService:
         alerts: AlertService,
         audit: AuditService,
         rotation: RotationGuard,
+        files: AccountFileService,
     ) -> None:
+        self._files = files
         self._rotation = rotation
         self._accounts = accounts
         self._checkouts = checkouts
@@ -156,4 +159,5 @@ class EmergencyAccessService:
             expires_at=now + timedelta(minutes=minutes),
             notice=notice,
             fields=tuple(fields),
+            files=tuple(await self._files.of_account(account)),
         )

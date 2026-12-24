@@ -5,7 +5,7 @@ import { desktopPath } from '@/constants/enums/routes';
 import { PERMISSIONS } from '@/constants/enums/permissions';
 import { useAuth } from '@/context/AuthContext';
 import { EmergencyRevealModal, RequestAccessModal, RevealModal } from '@/features/access/components';
-import { AccountFieldsModal, AccountFormModal, PersonalEntryModal, SetSecretModal } from '@/features/inventory/components';
+import { AccountFieldsModal, AccountFilesModal, AccountFormModal, PersonalEntryModal, SetSecretModal } from '@/features/inventory/components';
 import { useDeleteAccount, useDeletePersonalEntry } from '@/features/inventory/hooks';
 import { AccountRotationDrawer } from '@/features/rotation/components';
 import { ConnectModal } from '@/features/sessions/components';
@@ -38,6 +38,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
   const [connecting, setConnecting] = useState<Account | null>(null);
   const [deleting, setDeleting] = useState<Account | null>(null);
   const [rotationOf, setRotationOf] = useState<Account | null>(null);
+  const [filesOf, setFilesOf] = useState<{ account: Account; canManage: boolean } | null>(null);
   const [personal, setPersonal] = useState<{ account: Account | null } | null>(null);
   const gateway = useGatewayInfo(canAccess({ permission: PERMISSIONS.ACCESS_USE }));
   const { mutateAsync: removeAccount } = useDeleteAccount();
@@ -61,6 +62,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
       <PersonalEntryModal open={personal !== null} account={personal?.account} onClose={() => setPersonal(null)} />
       <SetSecretModal account={settingSecret} onClose={() => setSettingSecret(null)} />
       <AccountFieldsModal account={detailing} onClose={() => setDetailing(null)} />
+      {filesOf && <AccountFilesModal {...filesOf} onClose={() => setFilesOf(null)} />}
       <RequestAccessModal account={accessing} onClose={() => setAccessing(null)} onCheckedOut={setRevealing} />
       <RevealModal checkout={revealing} onClose={() => setRevealing(null)} />
       {canBreakGlass && (
@@ -116,6 +118,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
           }
         : undefined,
       onRotation: setRotationOf,
+      onFiles: (account: Account, manage: boolean) => setFilesOf({ account, canManage: manage }),
       onSetSecret: canManage ? setSettingSecret : undefined,
       onDetails: canManage ? setDetailing : undefined,
       onEdit: canManage ? (a: Account) => setForm({ account: a }) : undefined,

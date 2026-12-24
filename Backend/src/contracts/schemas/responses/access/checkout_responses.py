@@ -33,6 +33,12 @@ class RevealedFieldResponse(BaseModel):
     value: str
 
 
+class RevealedFileResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    size: int
+
+
 class RevealedSecretResponse(BaseModel):
     checkout_id: uuid.UUID
     username: str
@@ -42,3 +48,5 @@ class RevealedSecretResponse(BaseModel):
     notice: str | None = None
     # The secret fields of the account's template.
     fields: list[RevealedFieldResponse] = []
+    # Files kept with the account, read with POST /checkouts/{checkout_id}/files/{id}.
+    files: list[RevealedFileResponse] = []

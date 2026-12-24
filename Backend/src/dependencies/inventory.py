@@ -15,6 +15,7 @@ from src.dependencies.audit import build_audit_service
 from src.dependencies.database import SQLSessionDep
 from src.dependencies.safes import build_policy_inheritance, build_safe_access_service
 from src.dependencies.vault import build_vault_service
+from src.repositories.inventory.account_file_repository import AccountFileRepository
 from src.repositories.inventory.account_repository import AccountRepository
 from src.repositories.inventory.account_shelf_repository import AccountShelfRepository
 from src.repositories.inventory.changer_repository import ChangerRepository
@@ -25,6 +26,7 @@ from src.repositories.safes.folder_repository import FolderRepository
 from src.repositories.safes.safe_member_repository import SafeMemberRepository
 from src.repositories.safes.safe_repository import SafeRepository
 from src.services.inventory.account_fields import AccountFields
+from src.services.inventory.account_file_service import AccountFileService
 from src.services.inventory.account_service import AccountService
 from src.services.inventory.account_shelf_service import AccountShelfService
 from src.services.inventory.personal_folder_service import PersonalFolderService
@@ -55,6 +57,22 @@ def build_account_service(session: AsyncSession) -> AccountService:
             TemplateRepository(session), AccountRepository(session), build_vault_service(session)
         ),
     )
+
+
+def build_account_file_service(session: AsyncSession) -> AccountFileService:
+    return AccountFileService(
+        AccountFileRepository(session),
+        build_account_service(session),
+        build_vault_service(session),
+        build_audit_service(session),
+    )
+
+
+async def get_account_file_service(session: SQLSessionDep) -> AccountFileService:
+    return build_account_file_service(session)
+
+
+AccountFileServiceDep = Annotated[AccountFileService, Depends(get_account_file_service)]
 
 
 def build_personal_folder_service(session: AsyncSession) -> PersonalFolderService:

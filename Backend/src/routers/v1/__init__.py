@@ -19,7 +19,7 @@ from src.routers.v1.identity import (
     sso_providers,
     users,
 )
-from src.routers.v1.inventory import accounts, personal, sites, targets, templates
+from src.routers.v1.inventory import account_files, accounts, personal, sites, targets, templates
 from src.routers.v1.keys import keys
 from src.routers.v1.notify import event_rules, log_receivers, mail, notifications
 from src.routers.v1.platform import tenants
@@ -50,6 +50,7 @@ for _module in (
     sites,
     templates,
     accounts,
+    account_files,
     personal,
     discovery,
     account_rotation,

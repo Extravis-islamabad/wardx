@@ -3,6 +3,7 @@
 GET  /checkouts                          — page through check-outs (auditors see all)
 POST /checkouts                          — check an account out (directly or via a request)
 POST /checkouts/{checkout_id}/reveal     — the holder reads the secret (audited, no-store)
+POST /checkouts/{checkout_id}/files/{file_id} — the holder reads a file of the account
 POST /checkouts/{checkout_id}/checkin    — the holder returns it, or an admin revokes it
 """
 
@@ -11,6 +12,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import asdict
 from typing import Annotated
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Response, status
 
@@ -20,6 +22,7 @@ from src.contracts.schemas.requests.common import PageParams
 from src.contracts.schemas.responses.access.checkout_responses import (
     CheckoutResponse,
     RevealedFieldResponse,
+    RevealedFileResponse,
     RevealedSecretResponse,
 )
 from src.contracts.schemas.responses.common import (
@@ -135,7 +138,36 @@ async def reveal(
             value=secret.value,
             expires_at=secret.expires_at,
             fields=[RevealedFieldResponse(**asdict(f)) for f in secret.fields],
+            files=[RevealedFileResponse(id=f.id, name=f.name, size=f.size) for f in secret.files],
         )
+    )
+
+
+@router.post(
+    "/{checkout_id}/files/{file_id}",
+    response_class=Response,
+    dependencies=[Depends(require_permission(ACCESS_USE))],
+    summary="Read a file kept with the account of your active check-out",
+    responses={
+        **UNAUTHORIZED_RESPONSE,
+        **FORBIDDEN_RESPONSE,
+        **NOT_FOUND_RESPONSE,
+        **CONFLICT_RESPONSE,
+    },
+)
+async def read_file(
+    checkout_id: uuid.UUID, file_id: uuid.UUID, service: CheckoutServiceDep, actor: ActorDep
+) -> Response:
+    found, content = await service.read_file(actor, checkout_id, file_id)
+    return Response(
+        content,
+        # Always a download: a file someone uploaded is never shown as a page of PAMX.
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(found.name, safe='')}",
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

@@ -21,6 +21,7 @@ from src.models.identity.user_group_cache import UserGroupCache
 from src.models.identity.user_mfa import MfaRecoveryCode, UserMfa
 from src.models.identity.user_permission import UserPermission
 from src.models.inventory.account import Account
+from src.models.inventory.account_file import AccountFile
 from src.models.inventory.account_shelf import AccountOpen, AccountStar
 from src.models.inventory.password_changer import PasswordChanger
 from src.models.inventory.secret_template import SecretTemplate
@@ -54,6 +55,7 @@ __all__ = [
     "Alert",
     "Account",
     "AccountOpen",
+    "AccountFile",
     "AccountStar",
     "App",
     "AppSecret",
