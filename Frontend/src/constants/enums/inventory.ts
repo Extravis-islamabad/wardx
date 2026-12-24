@@ -30,7 +30,7 @@ const ONLY_PROTOCOL: Readonly<Record<string, string>> = {
 };
 export const onlyProtocol = (platform: string) => ONLY_PROTOCOL[platform] as Protocol | undefined;
 /** Those whose one identity is the TLS certificate on their own port. */
-const PINNED_BY_CERTIFICATE: readonly string[] = ['postgresql', 'mysql', 'active_directory'];
+const PINNED_BY_CERTIFICATE: readonly string[] = ['postgresql', 'mysql', 'mssql', 'active_directory'];
 export const usesTlsApi = (platform: string | null | undefined) => !!platform && TLS_API_PLATFORMS.includes(platform);
 
 /** The certificate a target has to pin before its passwords change (or its desktop opens), or null when it has none. */

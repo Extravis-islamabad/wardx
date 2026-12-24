@@ -103,6 +103,12 @@ Device notes the drivers must handle:
   tell that logins are checked by RADIUS or HWTACACS first; its verify then fails.
 - **Huawei:** VRP enforces password history and "can't contain the username". A
   `rejected_by_device` result maps to a clear message.
+- **SQL Server (built 2026-12-24, `drivers/mssql.py`, tested on a simulated server only):** SQL
+  logins over TLS with the pinned certificate; without encryption nothing is sent. A login
+  changes itself with `ALTER LOGIN ... OLD_PASSWORD`; a reconcile login needs ALTER ANY LOGIN
+  (CONTROL SERVER for a sysadmin). Windows logins are refused. A server that only accepts
+  "strict" encryption (TDS 8) is not supported. In an availability group each replica keeps its
+  own logins, so each is a target of its own.
 - **NX-OS, Junos, FortiOS, PAN-OS, Comware (built 2026-12-24, `drivers/network_driver.py` and one
   file each, lab-unverified):** written from the vendors' documentation and tested against
   simulated devices only. Each first makes sure that the user exists on the device, because the

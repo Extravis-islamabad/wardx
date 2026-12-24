@@ -51,6 +51,7 @@ def default_registry() -> DriverRegistry:
         from src.rotation.drivers.juniper_junos import JuniperJunosDriver
         from src.rotation.drivers.linux import LinuxDriver
         from src.rotation.drivers.mikrotik import MikroTikDriver
+        from src.rotation.drivers.mssql import MssqlDriver
         from src.rotation.drivers.mysql import MysqlDriver
         from src.rotation.drivers.paloalto_panos import PaloaltoPanosDriver
         from src.rotation.drivers.postgresql import PostgresqlDriver
@@ -66,6 +67,7 @@ def default_registry() -> DriverRegistry:
         _default.register(JuniperJunosDriver())
         _default.register(PaloaltoPanosDriver())
         _default.register(PostgresqlDriver())
+        _default.register(MssqlDriver())
         _default.register(MysqlDriver())
         _default.register(ActiveDirectoryDriver())
     return _default
