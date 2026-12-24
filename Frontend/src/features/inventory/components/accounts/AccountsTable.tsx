@@ -42,7 +42,7 @@ export function AccountsTable({ query, pagination, actions, folderPermissions, e
       key: 'folder',
       render: (_, a) => (a.safe ? <Link to={vaultFolderPath(a.safe.id)}>{a.safe.name}</Link> : '—'),
     },
-    { title: 'Platform', key: 'platform', render: (_, a) => platformLabel(a.target?.platform) },
+    { title: 'Platform', key: 'platform', render: (_, a) => (a.personal ? 'Personal' : platformLabel(a.target?.platform)) },
     {
       title: 'Access',
       key: 'policy',

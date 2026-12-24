@@ -17,6 +17,8 @@ export interface AccountActionHandlers {
   onEdit?: Handler;
   onDelete?: Handler;
   onEmergency?: Handler;
+  onEditPersonal: Handler;
+  onDeletePersonal: Handler;
 }
 
 interface AccountActionsProps extends AccountActionHandlers {
@@ -36,17 +38,23 @@ export function AccountActions({
   onEdit,
   onDelete,
   onEmergency,
+  onEditPersonal,
+  onDeletePersonal,
 }: AccountActionsProps) {
   const holds = (...any: SafePermission[]) => !permissions || any.some((p) => permissions.includes(p));
-  const screen = !!account.target && SCREEN_PROTOCOLS.includes(account.target.protocol);
+  const screen = !!account.target && !account.personal && SCREEN_PROTOCOLS.includes(account.target.protocol);
   const managed = holds(SafePermission.MANAGE_ACCOUNTS);
   const extra: { key: string; label: string; run?: Handler; danger?: boolean; disabled?: boolean }[] = [
-    { key: 'rotation', label: 'Rotation and verify', run: onRotation },
-    { key: 'secret', label: 'Set secret', run: managed ? onSetSecret : undefined },
-    { key: 'details', label: 'Template and details', run: managed ? onDetails : undefined },
-    { key: 'edit', label: 'Edit or move', run: managed ? onEdit : undefined },
+    ...(account.personal
+      ? [{ key: 'personal', label: 'Edit', run: managed ? onEditPersonal : undefined }]
+      : [
+          { key: 'rotation', label: 'Rotation and verify', run: onRotation },
+          { key: 'secret', label: 'Set secret', run: managed ? onSetSecret : undefined },
+          { key: 'details', label: 'Template and details', run: managed ? onDetails : undefined },
+          { key: 'edit', label: 'Edit or move', run: managed ? onEdit : undefined },
+        ]),
     { key: 'emergency', label: 'Break glass', run: onEmergency, danger: true, disabled: !account.has_secret },
-    { key: 'delete', label: 'Delete', run: managed ? onDelete : undefined, danger: true },
+    { key: 'delete', label: 'Delete', run: managed ? (account.personal ? onDeletePersonal : onDelete) : undefined, danger: true },
   ];
   const items: MenuProps['items'] = extra
     .filter((x) => x.run)
@@ -80,7 +88,7 @@ export function AccountActions({
       >
         {account.requires_approval ? 'Ask for access' : 'Check out'}
       </Button>
-      <Dropdown
+      {items.length > 0 && <Dropdown
         trigger={['click']}
         menu={{ items, onClick: ({ key }) => extra.find((x) => x.key === key)?.run?.(account) }}
       >
@@ -90,7 +98,7 @@ export function AccountActions({
           icon={<MoreOutlined />}
           aria-label={`More actions for ${account.username} on ${account.target?.name}`}
         />
-      </Dropdown>
+      </Dropdown>}
     </Space>
   );
 }

@@ -11,3 +11,4 @@ export {
   useSetAccountFields,
   useDeleteAccount,
 } from './useAccounts';
+export { useOpenPersonalFolder, useSavePersonalEntry, useDeletePersonalEntry } from './usePersonal';

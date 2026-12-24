@@ -63,9 +63,11 @@ export default function AccountDetail() {
         <SectionCard title="Account">
           <Descriptions size="small" column={1}>
             <Descriptions.Item label="Username">{account.username}</Descriptions.Item>
-            <Descriptions.Item label="Target">{account.target.name}</Descriptions.Item>
+            <Descriptions.Item label={account.personal ? 'Name' : 'Target'}>{account.target.name}</Descriptions.Item>
             <Descriptions.Item label="Address">{account.target.address}</Descriptions.Item>
-            <Descriptions.Item label="Platform">{platformLabel(account.target.platform)}</Descriptions.Item>
+            {!account.personal && (
+              <Descriptions.Item label="Platform">{platformLabel(account.target.platform)}</Descriptions.Item>
+            )}
             <Descriptions.Item label="Secret type">
               {SECRET_TYPES.find((t) => t.value === account.secret_type)?.label ?? account.secret_type}
             </Descriptions.Item>

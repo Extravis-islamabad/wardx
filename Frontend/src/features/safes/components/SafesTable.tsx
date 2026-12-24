@@ -75,12 +75,12 @@ export function SafesTable({ query, pagination, canManage, onEdit, onMembers, on
           <Button variant="admin" size="small" onClick={() => onMembers(s)}>
             {canManage || s?.my_permissions?.includes(SafePermission.MANAGE_MEMBERS) ? 'Members' : 'Open'}
           </Button>
-          {canManage && (
+          {canManage && !s.personal && (
             <Button variant="admin" size="small" onClick={() => onEdit(s)}>
               Edit
             </Button>
           )}
-          {canManage && (
+          {canManage && !s.personal && (
             <Button variant="admin" size="small" onClick={() => onMove(s)}>
               Move
             </Button>

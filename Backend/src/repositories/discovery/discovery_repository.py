@@ -145,7 +145,9 @@ class DiscoveryRepository(BaseRepository):
 
     async def known_targets(self) -> dict[tuple[str, int], uuid.UUID]:
         rows = await self._session.execute(
-            select(func.lower(Target.address), Target.port, Target.id)
+            select(func.lower(Target.address), Target.port, Target.id).where(
+                Target.owner_id.is_(None)
+            )
         )
         return {(address, port): target_id for address, port, target_id in rows}
 

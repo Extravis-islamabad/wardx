@@ -1,3 +1,4 @@
+import { SafePermission } from '@/constants/enums/safes';
 import type { Folder } from '@/services/safes-services';
 
 export interface FolderNode extends Folder {
@@ -14,6 +15,12 @@ export function buildFolderTree(folders: Folder[]): FolderNode[] {
   }
   return roots;
 }
+
+/** The signed-in user's own folder; the holder of everyone's is personal too, but grants nothing. */
+export const isOwnFolder = (f: Folder): boolean =>
+  f.personal && f.my_permissions.includes(SafePermission.MANAGE_ACCOUNTS);
+
+export const folderLabel = (f: Folder): string => (isOwnFolder(f) ? 'My passwords' : f.name);
 
 /** The folder and its ancestors, outermost first. */
 export function folderTrail(folders: Folder[] | undefined, id: string | null | undefined): Folder[] {

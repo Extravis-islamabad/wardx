@@ -6,6 +6,8 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from src.core.enums import PERSONAL_ROOT_ID
+
 
 @dataclass(frozen=True)
 class SafeDTO:
@@ -26,6 +28,13 @@ class SafeDTO:
     inherit_permissions: bool = False
     permission_source_id: uuid.UUID | None = None
     inherit_policy: bool = False
+    owner_id: uuid.UUID | None = None
+
+    @property
+    def is_personal(self) -> bool:
+        """Someone's own folder, or the one that holds them all: its place, name, members and
+        contents are fixed (personal_folder_service.py)."""
+        return self.owner_id is not None or self.id == PERSONAL_ROOT_ID
 
     def app_fetch_view(self) -> dict:
         return {

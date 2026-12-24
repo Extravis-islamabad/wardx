@@ -55,6 +55,10 @@ class SafeAccessService:
             )
         return self._principals[actor.id]
 
+    async def is_personal(self, safe_id: uuid.UUID) -> bool:
+        safe = await self._safes.get(safe_id)
+        return safe is not None and safe.is_personal
+
     async def permissions_by_safe(self, actor: Actor) -> dict[uuid.UUID, frozenset[str]]:
         found = await self._members.permissions_for(await self.principals(actor))
         active = await self._safes.active_ids()

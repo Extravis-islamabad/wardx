@@ -5,6 +5,7 @@ import {
   FolderOpenOutlined,
   FolderOutlined,
   StarOutlined,
+  UserOutlined,
   UnlockOutlined,
 } from '@ant-design/icons';
 import { Input, Skeleton, Tree, type TreeDataNode } from 'antd';
@@ -13,7 +14,10 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import ErrorState from '@/components/state/ErrorState';
 import { ROUTES } from '@/constants/enums/routes';
 import { Shelf, SHELF_LABEL, VaultParam } from '@/constants/enums/vault';
-import { buildFolderTree, folderTrail, type FolderNode } from '@/features/safes/folderTree';
+import { buildFolderTree, folderTrail, isOwnFolder, type FolderNode } from '@/features/safes/folderTree';
+import { PERMISSIONS } from '@/constants/enums/permissions';
+import { useAuth } from '@/context/AuthContext';
+import { useOpenPersonalFolder } from '@/features/inventory/hooks';
 import { useFolders } from '@/features/safes/hooks';
 import { PanelLabel, PanelLink } from './PanelLink';
 
@@ -44,13 +48,17 @@ export function VaultPanel() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const folders = useFolders();
+  const { canAccess } = useAuth();
+  const { mutateAsync: openPersonal, isPending: openingPersonal } = useOpenPersonalFolder();
   const [filter, setFilter] = useState('');
   const [opened, setOpened] = useState<string[]>([]);
 
   const onList = pathname === ROUTES.ACCOUNTS;
   const shelf = onList ? params.get(VaultParam.SHELF) : null;
   const folderId = onList ? params.get(VaultParam.FOLDER) : null;
-  const all = useMemo(() => folders.data ?? [], [folders.data]);
+  const own = folders.data?.find(isOwnFolder);
+  // The own folder has its link above the tree.
+  const all = useMemo(() => (folders.data ?? []).filter((f) => f.id !== own?.id), [folders.data, own?.id]);
 
   // Filtering keeps each match with the folders above it.
   const shown = useMemo(() => {
@@ -76,6 +84,15 @@ export function VaultPanel() {
   const open = (param?: VaultParam, value?: string) =>
     navigate(param && value ? `${ROUTES.ACCOUNTS}?${param}=${encodeURIComponent(value)}` : ROUTES.ACCOUNTS);
 
+  const goPersonal = async () => {
+    if (openingPersonal) return;
+    try {
+      open(VaultParam.FOLDER, own?.id ?? (await openPersonal()).id);
+    } catch {
+      // apiClient's interceptor already toasted the failure.
+    }
+  };
+
   return (
     <>
       <PanelLink
@@ -93,6 +110,14 @@ export function VaultPanel() {
           onClick={() => open(VaultParam.SHELF, s)}
         />
       ))}
+      {canAccess({ permission: PERMISSIONS.ACCESS_USE }) && (
+        <PanelLink
+          icon={<UserOutlined />}
+          label="My passwords"
+          active={!!own && folderId === own.id}
+          onClick={() => void goPersonal()}
+        />
+      )}
       <PanelLabel>Folders</PanelLabel>
       <div className="pr-4 pb-1 pl-10">
         <Input

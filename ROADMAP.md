@@ -15,7 +15,7 @@ was planned then.
 | Area navigation with folder tree | Purple sidebar with foldable areas, arrow trail on top | ✅ |
 | Check-out, access requests, multi-level approval | Check-outs, Approvals | ✅ |
 | Secret templates with custom fields | Templates: text, notes, web address, number and choice fields; secret ones sealed and shown only on a check-out (`031_secret_templates.sql`). Every account still needs a target | ✅ |
-| Personal folders | | ⬜ |
+| Personal folders | "My passwords" in the vault: one folder per person, for passwords only they use (`039_personal_folders.sql`, `Backend/docs/phase1/SAFES_AND_APPROVALS.md`) | ✅ |
 | Secret policy inherited down folders | Approval, rotation and application access (`030_folder_policy_inheritance.sql`) | ✅ |
 | Custom roles | Roles built from a permission catalog, never above the grantor's own (`029_custom_roles.sql`); not yet for directory users | ✅ |
 | IP address restrictions | Sign-in networks: roles, custom roles or people limited to addresses, on the console, the API and the SSH gateway (`032_sign_in_networks.sql`); `wardx networks clear` on the server is the way back in | ✅ |

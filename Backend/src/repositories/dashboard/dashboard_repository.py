@@ -20,7 +20,7 @@ class DashboardRepository(BaseRepository):
         row = (
             await self._session.execute(
                 select(
-                    select(func.count()).select_from(Target).scalar_subquery(),
+                    select(func.count()).where(Target.owner_id.is_(None)).scalar_subquery(),
                     select(func.count()).select_from(Account).scalar_subquery(),
                     select(func.count())
                     .select_from(Account)

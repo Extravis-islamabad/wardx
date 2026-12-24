@@ -6,7 +6,7 @@ import { Shelf, SHELF_LABEL, VaultParam } from '@/constants/enums/vault';
 import { getAccessibleSections, landingRoute, locate, VAULT_SECTION } from '@/constants/menuConfig';
 import { useAuth } from '@/context/AuthContext';
 import { useAccount } from '@/features/inventory/hooks';
-import { folderTrail } from '@/features/safes/folderTree';
+import { folderLabel, folderTrail } from '@/features/safes/folderTree';
 import { useFolders } from '@/features/safes/hooks';
 
 interface Step {
@@ -29,7 +29,7 @@ function VaultTrail() {
 
   const steps: Step[] = [
     { key: 'vault', label: 'Vault', to: ROUTES.ACCOUNTS },
-    ...folderTrail(folders.data, folderId).map((f) => ({ key: f.id, label: f.name, to: vaultFolderPath(f.id) })),
+    ...folderTrail(folders.data, folderId).map((f) => ({ key: f.id, label: folderLabel(f), to: vaultFolderPath(f.id) })),
   ];
   if (!accountId && isShelf(shelf)) steps.push({ key: shelf, label: SHELF_LABEL[shelf], to: pathname });
   if (accountId) steps.push({ key: accountId, label: account?.username ?? 'Account', to: pathname });

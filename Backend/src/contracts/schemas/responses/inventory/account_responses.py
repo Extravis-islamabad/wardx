@@ -65,5 +65,7 @@ class AccountResponse(BaseModel):
     risk_flags: list[str] = []
     template: TemplateBriefResponse | None = None
     fields: list[AccountFieldResponse] = []
+    # An entry of the caller's own folder: kept and revealed, never opened or rotated.
+    personal: bool = False
     # Starred by the caller.
     starred: bool = False

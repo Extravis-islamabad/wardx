@@ -41,6 +41,8 @@ class TargetDTO:
     tls_cert_mismatch_fingerprint: str | None = None
     # How to sign in to a web site (docs/phase1/WEB_LAUNCHER.md).
     web_login: dict = field(default_factory=dict)
+    # Someone's personal entry (personal_folder_service.py).
+    owner_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)

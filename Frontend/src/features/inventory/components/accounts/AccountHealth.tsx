@@ -12,7 +12,7 @@ export function AccountHealth({ account: a }: { account: Account }) {
       {a.risk_flags?.includes('high_risk_empty_password') && (
         <StatusTag label="empty password" variant={StatusVariant.DANGER} />
       )}
-      {a.has_secret && (
+      {a.has_secret && !a.personal && (
         <StatusTag
           label={SYNC_LABEL[a.sync_status] ?? a.sync_status}
           variant={SYNC_VARIANT[a.sync_status] ?? StatusVariant.NEUTRAL}

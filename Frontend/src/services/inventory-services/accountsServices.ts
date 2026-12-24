@@ -36,6 +36,8 @@ export interface Account {
   template: { id: string; name: string } | null;
   /** The template's fields. A secret one never carries its value here. */
   fields: { key: string; label: string; kind: FieldKind; secret: boolean; filled: boolean; value: string | null }[];
+  /** An entry of the user's own folder: kept and revealed, never opened or rotated. */
+  personal: boolean;
   /** Starred by the signed-in user. */
   starred: boolean;
 }

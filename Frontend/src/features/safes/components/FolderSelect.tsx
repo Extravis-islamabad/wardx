@@ -18,7 +18,10 @@ interface FolderSelectProps {
 /** Picks a folder from the tree. */
 export function FolderSelect({ id, value, onChange, allowed, placeholder, allowClear, status }: FolderSelectProps) {
   const folders = useFolders();
-  const treeData = useMemo(() => folderOptions(buildFolderTree(folders.data ?? []), allowed), [folders.data, allowed]);
+  const treeData = useMemo(
+    () => folderOptions(buildFolderTree((folders.data ?? []).filter((f) => !f.personal)), allowed),
+    [folders.data, allowed],
+  );
   return (
     <TreeSelect
       id={id}

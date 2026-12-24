@@ -69,6 +69,8 @@ class FolderService:
         parent = await self._folders.get(parent_id) if parent_id else None
         if parent_id and parent is None:
             raise NotFoundError("Destination folder not found")
+        if before.is_personal or (parent is not None and parent.is_personal):
+            raise ConflictError("Personal folders cannot be moved, nor others into them")
         if inherit_permissions and parent is None:
             raise ConflictError("A top-level folder has no parent to inherit from")
 

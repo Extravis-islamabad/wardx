@@ -7,7 +7,7 @@ import uuid
 from sqlalchemy import func, select
 
 from src.contracts.dto.safes.safe_health_dto import SafeMembershipSummaryDTO
-from src.core.enums import PrincipalType
+from src.core.enums import PERSONAL_ROOT_ID, PrincipalType
 from src.models import Safe, SafeMember, User
 from src.repositories.base import BaseRepository
 
@@ -26,7 +26,10 @@ class SafeHealthRepository(BaseRepository):
 
         safes = (
             await self._session.execute(
-                select(Safe.id, Safe.name).where(Safe.is_active).order_by(func.lower(Safe.name))
+                select(Safe.id, Safe.name)
+                # A personal folder is meant for one person.
+                .where(Safe.is_active, Safe.owner_id.is_(None), Safe.id != PERSONAL_ROOT_ID)
+                .order_by(func.lower(Safe.name))
             )
         ).all()
         counts: dict[uuid.UUID, dict[str, int]] = {

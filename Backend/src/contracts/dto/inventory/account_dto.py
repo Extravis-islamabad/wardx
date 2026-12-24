@@ -18,6 +18,8 @@ class TargetBriefDTO:
     platform: str
     protocol: str
     port: int
+    # Someone's personal entry (personal_folder_service.py).
+    personal: bool = False
 
 
 @dataclass(frozen=True)

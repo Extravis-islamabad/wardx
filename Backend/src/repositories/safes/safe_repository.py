@@ -34,6 +34,7 @@ def _to_dto(row: Safe, accounts: int = 0, members: int = 0) -> SafeDTO:
         inherit_permissions=row.inherit_permissions,
         permission_source_id=row.permission_source_id,
         inherit_policy=row.inherit_policy,
+        owner_id=row.owner_id,
     )
 
 
@@ -118,12 +119,32 @@ class SafeRepository(BaseRepository):
         row = (await self._session.execute(stmt)).one_or_none()
         return _to_dto(*row) if row else None
 
+    async def owned_by(self, user_id: uuid.UUID) -> SafeDTO | None:
+        """The person's own folder."""
+        safe_id = await self._session.scalar(select(Safe.id).where(Safe.owner_id == user_id))
+        return await self.get(safe_id) if safe_id else None
+
+    async def free_name(self, parent_id: uuid.UUID | None, wanted: str) -> str:
+        """``wanted``, or with a number when a folder there already has that name."""
+        taken = set(
+            await self._session.scalars(
+                select(func.lower(Safe.name)).where(
+                    Safe.parent_id == parent_id if parent_id else Safe.parent_id.is_(None)
+                )
+            )
+        )
+        wanted, n = wanted[:140], 2
+        name = wanted
+        while name.lower() in taken:
+            name, n = f"{wanted} {n}", n + 1
+        return name
+
     async def active_ids(self) -> set[uuid.UUID]:
         return set(await self._session.scalars(select(Safe.id).where(Safe.is_active)))
 
     async def create(self, values: dict[str, Any]) -> uuid.UUID:
-        safe_id = uuid.uuid4()
-        row = Safe(id=safe_id, **{"permission_source_id": safe_id, **values})
+        safe_id = values.get("id") or uuid.uuid4()
+        row = Safe(**{"id": safe_id, "permission_source_id": safe_id, **values})
         self._session.add(row)
         try:
             await self._session.flush()

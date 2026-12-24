@@ -5,6 +5,8 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
+from src.core.enums import PERSONAL_ROOT_ID
+
 
 @dataclass(frozen=True)
 class FolderDTO:
@@ -17,6 +19,11 @@ class FolderDTO:
     is_active: bool
     account_count: int = 0
     inherit_policy: bool = False
+    owner_id: uuid.UUID | None = None
+
+    @property
+    def is_personal(self) -> bool:
+        return self.owner_id is not None or self.id == PERSONAL_ROOT_ID
 
     def location_view(self) -> dict:
         return {

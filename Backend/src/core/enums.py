@@ -139,6 +139,8 @@ class PrincipalType(StrEnum):
 
 # The safe every pre-safes account was moved into (migrations/012_safes.sql).
 DEFAULT_SAFE_ID = uuid.UUID("00000000-0000-0000-0000-000000005afe")
+# The folder that holds everyone's personal folder (personal_folder_service.py).
+PERSONAL_ROOT_ID = uuid.UUID("00000000-0000-0000-0000-0000000fe450")
 # Where the migration put accounts that had the retired requires_approval flag
 # (migrations/015_approval_workflow.sql).
 DEFAULT_APPROVAL_SAFE_ID = uuid.UUID("00000000-0000-0000-0000-000000005aa1")

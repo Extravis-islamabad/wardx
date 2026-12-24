@@ -10,6 +10,7 @@ import { AccountsTable } from '@/features/inventory/components';
 import AccountKpis from '@/features/inventory/components/accounts/AccountKpis';
 import { useAccounts } from '@/features/inventory/hooks';
 import { SafeFormModal, SafeMembersDrawer } from '@/features/safes/components';
+import { folderLabel, isOwnFolder } from '@/features/safes/folderTree';
 import { useFolders, useSafe } from '@/features/safes/hooks';
 import { usePagination } from '@/hooks';
 import { useAccountDialogs } from './useAccountDialogs';
@@ -50,7 +51,7 @@ export default function Accounts() {
     safe_id: folderId ?? undefined,
     include_subfolders: folderId && deep ? true : undefined,
   });
-  const { actions, addAccount, breakGlassAny, canManage, canBreakGlass, dialogs } = useAccountDialogs({
+  const { actions, addAccount, addPersonal, breakGlassAny, canManage, canBreakGlass, dialogs } = useAccountDialogs({
     accounts: accounts.data?.data,
     folderId,
   });
@@ -59,6 +60,7 @@ export default function Accounts() {
     [folders.data],
   );
 
+  const own = !!folder && isOwnFolder(folder);
   const hasSubfolders = !!folderId && !!folders.data?.some((f) => f.parent_id === folderId);
   const emptyText = search
     ? 'No account matches your search.'
@@ -66,15 +68,17 @@ export default function Accounts() {
       ? EMPTY[shelf]
       : hasSubfolders && !deep
         ? 'No accounts directly in this folder. Tick "Include subfolders" to see the ones below it.'
-        : 'No accounts here yet.';
+        : own
+          ? 'Nothing here yet. Passwords you add are only for you.'
+          : 'No accounts here yet.';
 
   return (
     <PageShell
-      title={folder?.name ?? (shelf ? SHELF_LABEL[shelf] : 'Everything')}
+      title={(folder && folderLabel(folder)) ?? (shelf ? SHELF_LABEL[shelf] : 'Everything')}
       kpis={!shelf && !folderId ? <AccountKpis /> : undefined}
       actions={
         <>
-          {folderId && (
+          {folderId && !own && (
             <Checkbox
               checked={deep}
               onChange={(e) => {
@@ -98,17 +102,22 @@ export default function Accounts() {
               Break glass
             </Button>
           )}
-          {folder && (
+          {folder && !own && (
             <Button variant="admin" icon={<SettingOutlined />} onClick={() => setSettingsOpen(true)}>
               Members and policy
             </Button>
           )}
-          {canManageFolders && (
+          {canManageFolders && !folder?.personal && (
             <Button variant="admin" icon={<FolderAddOutlined />} onClick={() => setAddingFolder(true)}>
               New folder
             </Button>
           )}
-          {canManage && (
+          {own && (
+            <Button variant="primary" icon={<PlusOutlined />} onClick={addPersonal}>
+              Add password
+            </Button>
+          )}
+          {canManage && !folder?.personal && (
             <Button variant="primary" icon={<PlusOutlined />} onClick={addAccount}>
               Add account
             </Button>

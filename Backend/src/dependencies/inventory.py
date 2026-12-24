@@ -13,15 +13,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.dependencies.audit import build_audit_service
 from src.dependencies.database import SQLSessionDep
-from src.dependencies.safes import build_safe_access_service
+from src.dependencies.safes import build_policy_inheritance, build_safe_access_service
 from src.dependencies.vault import build_vault_service
 from src.repositories.inventory.account_repository import AccountRepository
 from src.repositories.inventory.account_shelf_repository import AccountShelfRepository
 from src.repositories.inventory.target_repository import TargetRepository
 from src.repositories.inventory.template_repository import TemplateRepository
+from src.repositories.safes.folder_repository import FolderRepository
+from src.repositories.safes.safe_member_repository import SafeMemberRepository
+from src.repositories.safes.safe_repository import SafeRepository
 from src.services.inventory.account_fields import AccountFields
 from src.services.inventory.account_service import AccountService
 from src.services.inventory.account_shelf_service import AccountShelfService
+from src.services.inventory.personal_folder_service import PersonalFolderService
 from src.services.inventory.target_service import TargetService
 from src.services.inventory.template_service import TemplateService
 
@@ -49,6 +53,22 @@ def build_account_service(session: AsyncSession) -> AccountService:
     )
 
 
+def build_personal_folder_service(session: AsyncSession) -> PersonalFolderService:
+    return PersonalFolderService(
+        SafeRepository(session),
+        FolderRepository(session),
+        SafeMemberRepository(session),
+        TargetRepository(session),
+        build_account_service(session),
+        build_policy_inheritance(session),
+        build_audit_service(session),
+    )
+
+
+async def get_personal_folder_service(session: SQLSessionDep) -> PersonalFolderService:
+    return build_personal_folder_service(session)
+
+
 async def get_target_service(session: SQLSessionDep) -> TargetService:
     return build_target_service(session)
 
@@ -67,5 +87,6 @@ async def get_template_service(session: SQLSessionDep) -> TemplateService:
 
 TemplateServiceDep = Annotated[TemplateService, Depends(get_template_service)]
 AccountShelfServiceDep = Annotated[AccountShelfService, Depends(get_account_shelf_service)]
+PersonalFolderServiceDep = Annotated[PersonalFolderService, Depends(get_personal_folder_service)]
 TargetServiceDep = Annotated[TargetService, Depends(get_target_service)]
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]

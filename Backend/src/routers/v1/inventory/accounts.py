@@ -100,6 +100,7 @@ def account_response(dto: AccountDTO, starred: bool = False) -> AccountResponse:
             )
             for f in (template.fields if template else ())
         ],
+        personal=dto.target.personal,
         starred=starred,
     )
 

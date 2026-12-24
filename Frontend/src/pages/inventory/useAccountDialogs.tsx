@@ -5,8 +5,8 @@ import { desktopPath } from '@/constants/enums/routes';
 import { PERMISSIONS } from '@/constants/enums/permissions';
 import { useAuth } from '@/context/AuthContext';
 import { EmergencyRevealModal, RequestAccessModal, RevealModal } from '@/features/access/components';
-import { AccountFieldsModal, AccountFormModal, SetSecretModal } from '@/features/inventory/components';
-import { useDeleteAccount } from '@/features/inventory/hooks';
+import { AccountFieldsModal, AccountFormModal, PersonalEntryModal, SetSecretModal } from '@/features/inventory/components';
+import { useDeleteAccount, useDeletePersonalEntry } from '@/features/inventory/hooks';
 import { AccountRotationDrawer } from '@/features/rotation/components';
 import { ConnectModal } from '@/features/sessions/components';
 import type { Checkout } from '@/services/access-services';
@@ -35,7 +35,9 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
   const [connecting, setConnecting] = useState<Account | null>(null);
   const [deleting, setDeleting] = useState<Account | null>(null);
   const [rotationOf, setRotationOf] = useState<Account | null>(null);
+  const [personal, setPersonal] = useState<{ account: Account | null } | null>(null);
   const { mutateAsync: removeAccount } = useDeleteAccount();
+  const { mutateAsync: removePersonal } = useDeletePersonalEntry();
 
   const dialogs = (
     <>
@@ -52,6 +54,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
           onClose={() => setForm(null)}
         />
       )}
+      <PersonalEntryModal open={personal !== null} account={personal?.account} onClose={() => setPersonal(null)} />
       <SetSecretModal account={settingSecret} onClose={() => setSettingSecret(null)} />
       <AccountFieldsModal account={detailing} onClose={() => setDetailing(null)} />
       <RequestAccessModal account={accessing} onClose={() => setAccessing(null)} onCheckedOut={setRevealing} />
@@ -73,7 +76,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
         onConfirm={async () => {
           if (!deleting) return;
           try {
-            await removeAccount(deleting.id);
+            await (deleting.personal ? removePersonal : removeAccount)(deleting.id);
             notify.success('Account deleted');
             setDeleting(null);
             onDeleted?.();
@@ -90,6 +93,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
     canBreakGlass,
     dialogs,
     addAccount: () => setForm({ account: null }),
+    addPersonal: () => setPersonal({ account: null }),
     breakGlassAny: () => setBreakGlass({ account: null }),
     actions: {
       onAccess: setAccessing,
@@ -102,6 +106,8 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
       onDetails: canManage ? setDetailing : undefined,
       onEdit: canManage ? (a: Account) => setForm({ account: a }) : undefined,
       onDelete: canManage ? setDeleting : undefined,
+      onEditPersonal: (a: Account) => setPersonal({ account: a }),
+      onDeletePersonal: setDeleting,
       onEmergency: canBreakGlass ? (a: Account) => setBreakGlass({ account: a }) : undefined,
     },
   };

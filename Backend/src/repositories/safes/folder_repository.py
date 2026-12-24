@@ -28,6 +28,7 @@ def _to_dto(row: Safe, accounts: int = 0) -> FolderDTO:
         is_active=row.is_active,
         account_count=accounts,
         inherit_policy=row.inherit_policy,
+        owner_id=row.owner_id,
     )
 
 

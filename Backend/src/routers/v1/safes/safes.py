@@ -67,6 +67,7 @@ def _to_response(
         inherit_permissions=dto.inherit_permissions,
         inherit_policy=dto.inherit_policy,
         permission_source_id=dto.permission_source_id,
+        personal=dto.is_personal,
         created_at=dto.created_at,
         updated_at=dto.updated_at,
     )
@@ -160,6 +161,7 @@ async def folder_tree(
                 is_active=f.is_active,
                 account_count=f.account_count,
                 my_permissions=sorted(perms.get(f.id, frozenset())),
+                personal=f.is_personal,
             )
             for f in await service.tree(actor)
         ]

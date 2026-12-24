@@ -43,6 +43,7 @@ def _to_dto(row: Account, active_checkouts: int = 0) -> AccountDTO:
             platform=t.platform,
             protocol=t.protocol,
             port=t.port,
+            personal=t.owner_id is not None,
         ),
         safe=SafeBriefDTO(id=row.safe.id, name=row.safe.name),
         username=row.username,

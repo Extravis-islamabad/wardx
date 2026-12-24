@@ -29,6 +29,7 @@ class SafeResponse(BaseModel):
     inherit_permissions: bool = False
     inherit_policy: bool = False
     permission_source_id: uuid.UUID | None = None
+    personal: bool = False
     created_at: datetime
     updated_at: datetime
 
@@ -45,6 +46,8 @@ class FolderResponse(BaseModel):
     account_count: int
     # The caller's effective permissions on it.
     my_permissions: list[str]
+    # Someone's own folder, or the folder that holds those.
+    personal: bool = False
 
 
 class SafeAppFetchResponse(BaseModel):

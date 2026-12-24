@@ -36,6 +36,7 @@ from src.services.vault.vault_service import VaultService
 
 # vault.secrets owner_type for account credentials.
 ACCOUNT_SECRET = "account"
+PERSONAL_ONLY = "Accounts cannot move into or out of a personal folder"
 HIGH_RISK_EMPTY_PASSWORD = "high_risk_empty_password"
 
 
@@ -163,6 +164,8 @@ class AccountService:
         snmp: dict | None = None,
         template_id: uuid.UUID | None = None,
         field_values: dict[str, str | None] | None = None,
+        *,
+        personal: bool = False,
     ) -> AccountDTO:
         values = {**values, "safe_id": values.get("safe_id") or DEFAULT_SAFE_ID}
         template = await self._fields.template(template_id) if template_id else None
@@ -172,8 +175,11 @@ class AccountService:
         await self._access.require(
             actor, values["safe_id"], SafePermission.MANAGE_ACCOUNTS, what="Safe"
         )
-        if await self._targets.get(values["target_id"]) is None:
+        target = await self._targets.get(values["target_id"])
+        if target is None or (target.owner_id is not None and not personal):
             raise NotFoundError("Target not found")
+        if not personal and await self._access.is_personal(values["safe_id"]):
+            raise ConflictError(PERSONAL_ONLY)
         account_id = await self._accounts.create(values)
         if secret:
             await self._store_secret(actor, await self.get(account_id, lock=True), secret)
@@ -197,7 +203,15 @@ class AccountService:
         await self._accounts.commit()
         return await self.get(account_id)
 
-    async def update(self, actor: Actor, account_id: uuid.UUID, changes: dict) -> AccountDTO:
+    async def update(
+        self,
+        actor: Actor,
+        account_id: uuid.UUID,
+        changes: dict,
+        *,
+        also: dict | None = None,
+    ) -> AccountDTO:
+        """``also``: what the caller changed next to the account, for the audit event."""
         account = await self._manageable(actor, account_id)
         if changes.get("safe_id") is None:
             changes.pop("safe_id", None)
@@ -206,12 +220,15 @@ class AccountService:
             await self._access.require(
                 actor, changes["safe_id"], SafePermission.MANAGE_ACCOUNTS, what="Safe"
             )
+            if account.target.personal or await self._access.is_personal(changes["safe_id"]):
+                raise ConflictError(PERSONAL_ONLY)
         else:
             changes.pop("safe_id")
         if changes.get("reconcile_account_id") is not None:
             await self._check_reconcile(account, changes["reconcile_account_id"])
         await self._accounts.update(account_id, changes)
         details = {k: str(v) if isinstance(v, uuid.UUID) else v for k, v in changes.items()}
+        details.update(also or {})
         if "safe_id" in changes:
             details["from_safe_id"] = str(account.safe_id)
         await self._audit.record(
@@ -276,6 +293,8 @@ class AccountService:
         await self._vault.shred(ACCOUNT_SECRET, [account_id])
         await self._fields.shred([account_id])
         await self._accounts.delete(account_id)
+        if account.target.personal:  # made for this entry alone
+            await self._targets.delete(account.target_id)
         await self._audit.record(
             actor,
             "account.delete",

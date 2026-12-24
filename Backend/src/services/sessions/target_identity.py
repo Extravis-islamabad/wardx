@@ -40,7 +40,7 @@ class TargetIdentityService:
 
     async def _target(self, target_id: uuid.UUID) -> TargetDTO:
         target = await self._targets.get(target_id)
-        if target is None:
+        if target is None or target.owner_id is not None:
             raise NotFoundError("Target not found")
         return target
 

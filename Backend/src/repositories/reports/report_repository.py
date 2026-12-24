@@ -157,7 +157,7 @@ class ReportRepository(BaseRepository):
                 )
                 .join(source, source.id == Safe.permission_source_id)
                 .join(SafeMember, SafeMember.safe_id == source.id)
-                .where(Safe.is_active)
+                .where(Safe.is_active, Safe.owner_id.is_(None))
                 .order_by(func.lower(Safe.name), Safe.id, SafeMember.principal_type)
                 .limit(limit)
             )
@@ -187,6 +187,7 @@ class ReportRepository(BaseRepository):
                 )
                 .join(Target, Target.id == Account.target_id)
                 .join(Safe, Safe.id == Account.safe_id)
+                .where(Safe.owner_id.is_(None))  # personal folders
                 .order_by(Account.secret_updated_at.asc().nulls_first(), Account.username)
                 .limit(limit)
             )

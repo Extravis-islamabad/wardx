@@ -59,7 +59,7 @@ class TargetService:
 
     async def get(self, target_id: uuid.UUID) -> TargetDTO:
         target = await self._targets.get(target_id)
-        if target is None:
+        if target is None or target.owner_id is not None:  # personal entries stay hidden
             raise NotFoundError("Target not found")
         return target
 
@@ -85,6 +85,7 @@ class TargetService:
         return target
 
     async def update(self, actor: Actor, target_id: uuid.UUID, changes: dict) -> TargetDTO:
+        await self.get(target_id)
         if "api_tls" in changes and changes["api_tls"] is None:
             changes.pop("api_tls")  # NOT NULL: an explicit null means "unchanged"
         if "web_login" in changes and changes["web_login"] is None:

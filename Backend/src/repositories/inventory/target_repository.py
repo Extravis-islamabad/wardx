@@ -46,14 +46,19 @@ def _to_dto(row: Target) -> TargetDTO:
         rotation_allowed=row.rotation_allowed,
         policy_overrides=dict(row.policy_overrides or {}),
         web_login=dict(row.web_login or {}),
+        owner_id=row.owner_id,
     )
+
+
+# Personal entries are nobody else's business (migrations/039_personal_folders.sql).
+_SHARED = Target.owner_id.is_(None)
 
 
 class TargetRepository(BaseRepository):
     async def list(
         self, filters: TargetFilterDTO, *, page: int, page_size: int
     ) -> tuple[list[TargetDTO], int]:
-        conditions = []
+        conditions = [_SHARED]
         if filters.search:
             like = f"%{filters.search.lower()}%"
             conditions.append(
@@ -91,7 +96,9 @@ class TargetRepository(BaseRepository):
                             Target.tls_cert_mismatch_at.is_not(None),
                         )
                     ),
-                ).select_from(Target)
+                )
+                .select_from(Target)
+                .where(_SHARED)
             )
         ).one()
         return TargetStatsDTO(
@@ -111,7 +118,7 @@ class TargetRepository(BaseRepository):
         """The target with this name, ignoring case."""
         row = (
             await self._session.execute(
-                select(Target).where(func.lower(Target.name) == name.lower())
+                select(Target).where(_SHARED, func.lower(Target.name) == name.lower())
             )
         ).scalar_one_or_none()
         return _to_dto(row) if row else None

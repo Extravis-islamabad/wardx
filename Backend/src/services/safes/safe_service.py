@@ -42,6 +42,8 @@ from src.services.audit.audit_service import AuditService
 from src.services.safes.policy_inheritance import PolicyInheritance
 from src.services.safes.safe_access_service import SafeAccessService
 
+PERSONAL = "Personal folders keep their own place, name and single member"
+
 
 class InvalidPrincipal(AppError):
     status_code = 422
@@ -115,6 +117,8 @@ class SafeService:
             parent = await self._safes.get(parent_id, lock=True)
             if parent is None:
                 raise NotFoundError("Parent folder not found")
+            if parent.is_personal:
+                raise ConflictError(PERSONAL)
             placement = {"parent_id": parent_id, "inherit_permissions": inherit is not False}
             if placement["inherit_permissions"]:
                 placement["permission_source_id"] = parent.permission_source_id
@@ -139,6 +143,8 @@ class SafeService:
         before = await self._safes.get(safe_id, lock=True)
         if before is None:
             raise NotFoundError("Safe not found")
+        if before.is_personal and set(changes) - {"is_active"}:
+            raise ConflictError(PERSONAL)
         await self._safes.update(safe_id, changes)
         after = await self._safes.get(safe_id)
         await self._audit.record(
@@ -170,6 +176,8 @@ class SafeService:
 
     async def _authorise_member_change(self, actor: Actor, safe_id: uuid.UUID) -> None:
         safe = await self._authorise_members(actor, safe_id)
+        if safe.is_personal:
+            raise ConflictError(PERSONAL)
         if safe.inherit_permissions:
             raise ConflictError(
                 "This folder inherits its members; change them on the parent folder, "

@@ -372,3 +372,21 @@ The console calls safes folders, and they form a tree. The API and the database 
 - Only members are inherited. Approval, rotation and application-fetch policy, and active or
   inactive, are set on each folder.
 - Names are unique among siblings, not across the vault.
+
+## Personal folders (2026-12-24, `migrations/039_personal_folders.sql`)
+
+Everyone who may use accounts has a folder of their own ("My passwords"). It is made when they
+first open it, below the folder "Personal folders", whose approval, rotation and application
+policies it follows.
+
+- `safes.owner_id` names its owner, who is its only member, with `list`, `retrieve` and
+  `manage_accounts`. Its name, place and member are fixed; an administrator can only switch it off.
+- An entry is an ordinary account (check-outs, reveals and audit work as everywhere) on a target of
+  its own (`targets.owner_id`). Such a target never appears in the inventory and is never opened,
+  rotated, scanned or reported: an ordinary user must not choose where PAMX connects to.
+- Entries are added, changed and deleted through `/personal/accounts`, which needs `access.use` and
+  works only on the caller's own folder.
+- Accounts cannot move into or out of it. Someone who may manage a password but not see it could
+  otherwise move it into their own folder and read it.
+- Administrators see that the folders exist, not what is in them. Break-glass reaches them, for
+  when the owner has left, and is recorded as always.
