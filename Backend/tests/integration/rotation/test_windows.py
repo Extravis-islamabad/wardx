@@ -176,9 +176,11 @@ def _ctx() -> DriverContext:
 
 
 def _ps(script: str) -> str:
+    # PowerShell 7 (GitHub's shell) hands down its own module path, which this one cannot use.
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
     done = subprocess.run(  # noqa: S603
         ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],  # noqa: S607
-        capture_output=True, text=True, timeout=60, check=False,
+        capture_output=True, text=True, timeout=60, check=False, env=env,
     )  # fmt: skip
     assert done.returncode == 0, done.stderr
     return done.stdout
