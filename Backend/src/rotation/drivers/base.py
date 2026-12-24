@@ -97,6 +97,8 @@ class TargetRef:
     pinned_tls_fingerprint: str | None = None
     api_port: int | None = None
     api_tls: bool = True
+    # The network it is on; None: reached directly.
+    site_id: Any = None
 
 
 @dataclass(frozen=True)

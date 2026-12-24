@@ -34,9 +34,13 @@ def address_allowed(address: str) -> bool:
 
 
 class SessionProxy:
-    def __init__(self, target: tuple[str, int], extra: list[str]) -> None:
+    def __init__(
+        self, target: tuple[str, int], extra: list[str], via: dict[str, list] | None = None
+    ) -> None:
         self._target = target
         self._extra = extra
+        # Hosts on a network only the gateway reaches: it opened a way to each.
+        self._via = via or {}
         self._server: asyncio.Server | None = None
         self._tasks: set[asyncio.Task] = set()
 
@@ -99,6 +103,8 @@ class SessionProxy:
         """Connects to an address that was checked, not to the name again."""
         try:
             async with asyncio.timeout(_CONNECT_SECONDS):
+                if way := self._via.get(f"{host.lower().rstrip('.')}:{port}"):
+                    return await asyncio.open_connection(way[0], int(way[1]))
                 loop = asyncio.get_running_loop()
                 for info in await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM):
                     address = info[4][0]

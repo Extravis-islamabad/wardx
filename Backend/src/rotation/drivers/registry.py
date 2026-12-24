@@ -7,6 +7,7 @@ from contextlib import contextmanager
 
 from src.core.enums import DEFAULT_PORTS, Platform, Protocol
 from src.rotation.drivers.base import Identity, PlatformDriver
+from src.rotation.drivers.sited import SitedDriver
 
 
 class DriverRegistry:
@@ -17,7 +18,8 @@ class DriverRegistry:
         self._drivers[str(driver.platform)] = driver
 
     def get(self, platform: str) -> PlatformDriver | None:
-        return self._drivers.get(str(platform))
+        driver = self._drivers.get(str(platform))
+        return SitedDriver(driver) if driver else None
 
     def platforms(self) -> frozenset[str]:
         return frozenset(self._drivers)

@@ -90,6 +90,7 @@ class DiscoveryRepository(BaseRepository):
                 last_ok=row.last_ok,
                 last_detail=row.last_detail,
                 new_count=count,
+                site_id=row.site_id,
             )
             for row, username, target, count in rows
         ]
@@ -143,10 +144,11 @@ class DiscoveryRepository(BaseRepository):
             )
         )
 
-    async def known_targets(self) -> dict[tuple[str, int], uuid.UUID]:
+    async def known_targets(self, site_id: uuid.UUID | None) -> dict[tuple[str, int], uuid.UUID]:
+        """Those on one network: the same address elsewhere is another system."""
         rows = await self._session.execute(
             select(func.lower(Target.address), Target.port, Target.id).where(
-                Target.owner_id.is_(None)
+                Target.owner_id.is_(None), Target.site_id.is_not_distinct_from(site_id)
             )
         )
         return {(address, port): target_id for address, port, target_id in rows}

@@ -58,6 +58,7 @@ async def list_accounts(
         pinned_tls_pem=target.tls_cert_pem,
         pinned_tls_fingerprint=target.tls_cert_fingerprint,
         api_port=target.api_port,
+        site_id=target.site_id,
     )
     ctx = DriverContext(
         Transcript([secret]), connect_timeout=connect_timeout, command_timeout=command_timeout

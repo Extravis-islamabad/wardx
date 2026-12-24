@@ -42,6 +42,7 @@ from src.services.inventory.target_service import TargetService
 from src.services.safes.safe_access_service import SafeAccessService
 from src.services.vault.vault_service import VaultService
 from src.transport import network_scan
+from src.transport.sites import SiteOffline
 
 logger = structlog.get_logger(__name__)
 
@@ -127,10 +128,11 @@ class DiscoveryService:
             if not values["cidrs"] or not values["ports"]:
                 raise InvalidSource("Give the address ranges and ports to look at")
             values["account_id"] = None
+            await self._targets.require_site(values["site_id"])
         else:
             if values["account_id"] is None:
                 raise InvalidSource("Choose the account PAMX logs in with")
-            values["cidrs"], values["ports"] = [], []
+            values["cidrs"], values["ports"], values["site_id"] = [], [], None
             why = await self._login_refusal(actor, values["account_id"])
             if why:
                 raise InvalidSource(why)
@@ -256,7 +258,10 @@ class DiscoveryService:
         if source.kind == "network":
             hosts = network_scan.addresses(source.cidrs)
             await self._repo.rollback()  # no transaction stays open while scanning
-            return await network_scan.scan(hosts, source.ports)
+            try:
+                return await network_scan.scan(hosts, source.ports, source.site_id)
+            except SiteOffline as exc:
+                raise ScanFailed(f"The site could not be reached: {exc}") from exc
 
         why = await self._login_refusal(owner, source.account_id)
         if why:
@@ -278,12 +283,13 @@ class DiscoveryService:
             raise ScanFailed(f"{exc.result.detail}{more}", retry=not refused) from exc
 
     async def _store(self, source: SourceDTO, found: list[FoundDTO]) -> int:
-        targets = await self._repo.known_targets()
-        here, known = None, set()
+        here, known, site_id = None, set(), source.site_id
         if source.account_id:
             here = await self._rotation_accounts.target_of(source.account_id)
             names = await self._repo.known_accounts(here.id)
             known = {bare(n, here.platform) for n in names}
+            site_id = here.site_id
+        targets = await self._repo.known_targets(site_id)
         rows: dict[tuple[str, int, str], tuple[FoundDTO, bool, uuid.UUID | None]] = {}
         for item in found:
             if item.username:
@@ -418,7 +424,14 @@ class DiscoveryService:
             "port": finding.port,
             "platform": finding.platform,
             "protocol": finding.protocol,
+            "site_id": await self._site_of(finding),
         }
+
+    async def _site_of(self, finding: FindingDTO) -> uuid.UUID | None:
+        """The network it was seen on: the scan's, or that of the system that knew of it."""
+        if finding.source_account_id:
+            return (await self._rotation_accounts.target_of(finding.source_account_id)).site_id
+        return (await self._source(finding.source_id)).site_id
 
     # ── Rules ──
 

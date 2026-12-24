@@ -54,7 +54,7 @@ class GatewayNodeService:
         self._audit = audit
 
     async def register(
-        self, node: str, fingerprint: str, *, expected: str, lost_after: int
+        self, node: str, fingerprint: str, host_key: str = "", *, expected: str, lost_after: int
     ) -> None:
         """Refuse to start with a host key other than the cluster's; then record the node."""
         if expected and fingerprint != expected:
@@ -74,7 +74,7 @@ class GatewayNodeService:
                 f"gateway host key {fingerprint} differs from live node(s) {names}: every "
                 "gateway node must use the same host key file (HA_DR.md §5)"
             )
-        await self._nodes.register(node, fingerprint, now)
+        await self._nodes.register(node, fingerprint, host_key or None, now)
         await self._audit.record(
             SYSTEM_ACTOR,
             "gateway.node_started",

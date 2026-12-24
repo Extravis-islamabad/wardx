@@ -168,6 +168,8 @@ class RotationTargetDTO:
     tls_cert_pem: str | None = None
     tls_cert_fingerprint: str | None = None
     tls_cert_mismatch_at: datetime | None = None
+    # The network it is on; None: reached directly.
+    site_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)

@@ -18,6 +18,7 @@ class SourceResponse(_FromDto):
     name: str
     kind: str
     cidrs: list[str]
+    site_id: uuid.UUID | None = None
     ports: list[int]
     account_id: uuid.UUID | None
     account_label: str | None

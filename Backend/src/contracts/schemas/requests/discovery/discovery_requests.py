@@ -19,6 +19,8 @@ class SourceSave(BaseModel):
     cidrs: list[str] = Field(default_factory=list, max_length=50)
     ports: list[Port] = Field(default_factory=list, max_length=20)
     account_id: uuid.UUID | None = None
+    # Kind 'network': the site the ranges are in; None: PAMX's own network.
+    site_id: uuid.UUID | None = None
     # Without one, the source runs only when asked to.
     interval_hours: int | None = Field(None, ge=1, le=8760)
     enabled: bool = True

@@ -29,6 +29,7 @@ from src.dependencies.rotation import (
     build_rotation_scheduler_service,
     build_rotation_worker,
 )
+from src.dependencies.sites import watch_sites
 from src.errors.exceptions import ConflictError
 from src.services.platform.tenant_registry import registry
 
@@ -284,6 +285,14 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         "interval",
         seconds=10,
         id="event_rules",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        leader_only(elector, every_tenant(watch_sites)),
+        "interval",
+        seconds=30,
+        id="sites",
         max_instances=1,
         coalesce=True,
     )

@@ -71,6 +71,7 @@ class TargetInfo:
     tls_cert_mismatch: bool = False
     protocol: str = Protocol.SSH
     web_login: dict = field(default_factory=dict)
+    site_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -273,6 +274,7 @@ class Broker:
                 target.tls_cert_mismatch_at is not None,
                 target.protocol,
                 target.web_login,
+                target.site_id,
             ),
             checkout_id=checkout.id,
             owns_checkout=owns,
@@ -430,12 +432,13 @@ class Broker:
 
     # ── Node liveness (HA_DR.md §5) ──
 
-    async def register_node(self, fingerprint: str) -> None:
+    async def register_node(self, fingerprint: str, host_key: str = "") -> None:
         """Raises HostKeyConflict when this node's host key is not the cluster's."""
         async with self._session() as session:
             await build_gateway_node_service(session).register(
                 self.node,
                 fingerprint,
+                host_key,
                 expected=self.settings.gateway_host_key_fingerprint,
                 lost_after=self.settings.gateway_lost_seconds,
             )

@@ -12,6 +12,7 @@ import {
   sourcePayload,
   type SourceFormValues,
 } from '@/features/discovery/schemas/discoverySchemas';
+import { SiteSelect } from '@/features/inventory/components';
 import { useAccounts } from '@/features/inventory/hooks';
 import type { Source } from '@/services/discovery-services';
 import { notify } from '@/utils/notify';
@@ -95,6 +96,13 @@ export function SourceFormModal({ open, source, onClose }: SourceFormModalProps)
         </FormField>
         {kind === 'network' ? (
           <>
+            <FormField label="Site" htmlFor="source-site">
+              <Controller
+                control={control}
+                name="site_id"
+                render={({ field }) => <SiteSelect id="source-site" value={field.value} onChange={field.onChange} />}
+              />
+            </FormField>
             <FormField
               label="Addresses and ranges"
               htmlFor="source-cidrs"

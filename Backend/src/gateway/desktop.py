@@ -23,6 +23,7 @@ from src.gateway.guac import GuacdConnection, GuacError, InstructionParser, enco
 from src.gateway.recording_writer import RecordingWriter
 from src.transport import rdp_tls
 from src.transport.routeros_api import Unavailable
+from src.transport.sites import reached
 
 logger = structlog.get_logger(__name__)
 
@@ -105,6 +106,9 @@ class DesktopSession:
         self._guacd: GuacdConnection | None = None
         self._order: CloseOrder | None = None
         self._ordered = asyncio.Event()
+        # The target as it is reached from here, and what has to stay open for that.
+        self._near = grant.target
+        self._ways = contextlib.AsyncExitStack()
         # guacd's last error instruction: why the remote side ended it.
         self._error: tuple[str, int] | None = None
         self._from_target = 0
@@ -145,7 +149,21 @@ class DesktopSession:
     # ── Opening ──
 
     async def _open_screen(self) -> GuacdConnection:
+        settings = self._settings
+        self._near = await self._enter(
+            reached(
+                self.grant.target,
+                towards=(settings.guacd_host, settings.guacd_port),
+                company=self.broker.tenant.tenant_id,
+            )
+        )
         return await self._connect(*await self._check_certificate())
+
+    async def _enter(self, way):
+        try:
+            return await self._ways.enter_async_context(way)
+        except OSError as exc:
+            raise SessionFailed(f"Could not reach {self.grant.target.name}: {exc}") from exc
 
     async def _check_certificate(self) -> tuple[str, str]:
         """(security to sign in with, the certificate guacd must meet). The first
@@ -153,8 +171,8 @@ class DesktopSession:
         target = self.grant.target
         try:
             found = await rdp_tls.probe(
-                target.address,
-                target.port,
+                self._near.address,
+                self._near.port,
                 min(_PROBE_SECONDS, self._settings.target_connect_timeout_seconds),
             )
         except Unavailable as exc:
@@ -183,15 +201,15 @@ class DesktopSession:
             )
 
     async def _connect(self, security: str, pin: str) -> GuacdConnection:
-        target, timeout = self.grant.target, self._settings.target_connect_timeout_seconds
+        timeout = self._settings.target_connect_timeout_seconds
         domain, username = split_domain(self.grant.account_username)
         return await GuacdConnection.open(
             self._settings.guacd_host,
             self._settings.guacd_port,
             protocol="rdp",
             params={
-                "hostname": target.address,
-                "port": str(target.port),
+                "hostname": self._near.address,
+                "port": str(self._near.port),
                 "timeout": str(timeout),
                 "username": username,
                 "domain": domain,
@@ -274,6 +292,7 @@ class DesktopSession:
     async def _close(self, status: str, reason: str, code: int) -> None:
         if self._guacd is not None:
             self._guacd.close()
+        await self._ways.aclose()
         recording: dict = {}
         if self._recording is not None:
             try:

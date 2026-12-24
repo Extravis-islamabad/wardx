@@ -16,7 +16,7 @@ from src.transport.routeros_api import Unavailable
 
 _TLS, _NLA = 1, 2
 # TPKT header, X.224 connection request, then the request for TLS or network level login.
-_REQUEST = bytes.fromhex("030000130ee000000000000100080003000000")
+REQUEST = bytes.fromhex("030000130ee000000000000100080003000000")
 _RESPONSE, _FAILURE = 2, 3
 _FAILURES = {
     1: "the host requires TLS",
@@ -40,7 +40,7 @@ async def probe(host: str, port: int, wait_seconds: float) -> RdpIdentity:
 
     async def preface(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         nonlocal chosen
-        writer.write(_REQUEST)
+        writer.write(REQUEST)
         await writer.drain()
         head = await reader.readexactly(4)
         length = struct.unpack(">H", head[2:])[0]

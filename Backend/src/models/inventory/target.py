@@ -27,6 +27,8 @@ class Target(Base):
     external_ref: Mapped[str | None] = mapped_column(String(255))
     # Someone's personal entry (migrations/039_personal_folders.sql), hidden from the inventory.
     owner_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # The network it is on (migrations/041_sites.sql); None: PAMX reaches it directly.
+    site_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     ssh_host_key: Mapped[str | None] = mapped_column(Text)
     ssh_host_key_fingerprint: Mapped[str | None] = mapped_column(String(128))

@@ -12,7 +12,7 @@ import contextlib
 import hashlib
 import json
 import ssl
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from cryptography import x509
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -32,6 +32,8 @@ class WebRequest:
     selectors: dict[str, str]
     # The one certificate to accept although no authority vouches for it.
     spki: str | None = None
+    # In a site: "host:port" -> the address and port that lead there.
+    via: dict[str, list] = field(default_factory=dict)
 
     def encode(self) -> bytes:
         return json.dumps(self.__dict__).encode() + b"\n"
@@ -82,12 +84,14 @@ class BrowserConnection:
         self._writer.close()
 
 
-async def trusted_by_authorities(host: str, port: int, wait_seconds: float) -> bool:
+async def trusted_by_authorities(host: str, port: int, wait_seconds: float, name: str) -> bool:
     """Whether the site's certificate is good by itself: from a known authority, for this name."""
     writer = None
     try:
         async with asyncio.timeout(wait_seconds):
-            _, writer = await asyncio.open_connection(host, port, ssl=ssl.create_default_context())
+            _, writer = await asyncio.open_connection(
+                host, port, ssl=ssl.create_default_context(), server_hostname=name
+            )
         return True
     except (ssl.SSLError, ValueError):
         return False

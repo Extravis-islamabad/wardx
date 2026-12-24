@@ -40,6 +40,7 @@ class SourceDTO:
     last_ok: bool | None
     last_detail: str | None
     new_count: int
+    site_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)

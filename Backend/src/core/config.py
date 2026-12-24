@@ -88,6 +88,12 @@ class Settings(BaseSettings):
     # A session ends when its recording reaches this size: replays are read into memory.
     desktop_recording_max_mb: int = 256
 
+    # ── Sites and their engines (docs/phase1/SITES.md) ──
+    # Where the other processes reach the gateway's relay, which leads into the sites. Empty:
+    # only the gateway itself does. A private network only: never publish the port.
+    relay_host: str = ""
+    relay_port: int = 8743
+
     # ── Rotation (docs/phase1/ROTATION.md) ──
     # The global safety switch: nothing is rotated, verified or reconciled while off,
     # whatever the targets say. Each target also needs rotation_allowed.

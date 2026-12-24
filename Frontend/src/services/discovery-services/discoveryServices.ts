@@ -13,6 +13,8 @@ export interface SourcePayload {
   cidrs: string[];
   ports: number[];
   account_id: string | null;
+  /** The site the ranges are in; null: PAMX's own network. */
+  site_id: string | null;
   interval_hours: number | null;
   enabled: boolean;
 }

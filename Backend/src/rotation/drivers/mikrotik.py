@@ -42,8 +42,8 @@ from src.rotation.drivers.base import (
 )
 from src.rotation.policy import PasswordPolicy, platform_default
 from src.transport import routeros_api as api
+from src.transport.routeros_api import API_SSL_DEFAULT_PORT
 
-API_SSL_DEFAULT_PORT = 8729
 API_SSL = "api-ssl"
 SSH = "ssh"
 API_SSL_NOT_ENABLED = "API-SSL not enabled on device"

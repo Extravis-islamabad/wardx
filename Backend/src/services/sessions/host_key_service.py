@@ -33,6 +33,7 @@ from src.errors.exceptions import ConflictError
 from src.models import utcnow
 from src.rotation.drivers.registry import ssh_port
 from src.services.sessions.target_identity import TargetIdentityService
+from src.transport.sites import reached
 from src.transport.ssh import openssh_public
 
 MISMATCH_ALERT = "target.host_key_changed"
@@ -41,14 +42,14 @@ MISMATCH_ALERT = "target.host_key_changed"
 class HostKeyService(TargetIdentityService):
     @staticmethod
     async def _read_key(target: TargetDTO) -> asyncssh.SSHKey:
-        port = ssh_port(target)
-        if port is None:
+        if ssh_port(target) is None:
             raise ConflictError("Only SSH targets have host keys")
         timeout = get_settings().target_connect_timeout_seconds
         try:
-            key = await asyncio.wait_for(
-                asyncssh.get_server_host_key(target.address, port), timeout
-            )
+            async with reached(target) as near:
+                key = await asyncio.wait_for(
+                    asyncssh.get_server_host_key(near.address, ssh_port(near)), timeout
+                )
         except (OSError, asyncssh.Error, TimeoutError) as exc:
             raise ConflictError(f"Could not read the host key of {target.name}: {exc}") from exc
         if key is None:

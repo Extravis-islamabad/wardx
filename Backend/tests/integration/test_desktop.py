@@ -13,8 +13,10 @@ from src.core.config import get_settings
 from src.core.db import session_factory
 from src.gateway.guac import InstructionParser, encode
 from src.gateway.server import Gateway
+from src.transport import rdp_tls
 from tests.integration.fake_desktop import NLA, OLD, TLS, FakeGuacd, FakeRdpHost
 from tests.integration.safes_support import ALL_PERMS, grant, me, new_account, new_safe, tag
+from tests.integration.site_engine import SiteLab, needs_ssh
 from tests.tls_support import make_cert
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
@@ -347,3 +349,23 @@ async def test_remote_desktop_switched_off(make_desk, monkeypatch):
     assert resp.status_code == 409
     info = await d.client.get("/gateway/info", headers=d.user)
     assert info.json()["data"]["desktop"] is False
+
+
+@needs_ssh
+async def test_a_desktop_in_a_site_opens_through_its_engine(make_desk, guacd, tmp_path):
+    d = await make_desk()
+    site = await SiteLab(d.client, d.admin, d.node, tmp_path).create()
+    await site.move(d.account["target"]["id"])
+    try:
+        assert "no engine" in await _refusal(d, await d.ticket())
+        await site.dial()
+        await site.online()
+        async with d.connect(await d.ticket()) as ws:
+            await _until(ws, "sync")
+            asked = guacd.connects[-1]
+            assert int(asked["port"]) != d.host.port
+            # What guacd was told leads to the host.
+            found = await rdp_tls.probe(asked["hostname"], int(asked["port"]), 5)
+            assert found.fingerprint == d.host.cert.fingerprint
+    finally:
+        await site.hang_up()

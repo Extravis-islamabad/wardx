@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 from pathlib import Path
 
@@ -55,6 +56,20 @@ def test_hosts(host, port, allowed):
 )
 def test_addresses(address, allowed):
     assert proxy.address_allowed(address) is allowed
+
+
+async def test_a_host_in_a_site_is_reached_through_the_gateway():
+    async def inside(reader, writer):
+        writer.write(b"inside")
+        writer.close()
+
+    server = await asyncio.start_server(inside, "127.0.0.1", 0)
+    way = list(server.sockets[0].getsockname())
+    ways = proxy.SessionProxy(TARGET, EXTRA, {"fw1.example.com:8443": way})
+    reader, writer = await ways._reach("FW1.example.com", 8443)
+    assert await reader.read(-1) == b"inside"
+    writer.close()
+    server.close()
 
 
 @pytest.mark.parametrize(

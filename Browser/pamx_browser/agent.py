@@ -65,7 +65,7 @@ class Agent:
     async def _session(self, slot: int, asked: dict, say) -> None:
         site = urlsplit(asked["url"])
         target = (site.hostname or "", site.port or 443)
-        proxy = SessionProxy(target, asked.get("hosts") or [])
+        proxy = SessionProxy(target, asked.get("hosts") or [], asked.get("via"))
         width, height = asked["size"]
         screen = Screen(slot, (width, height))
         try:

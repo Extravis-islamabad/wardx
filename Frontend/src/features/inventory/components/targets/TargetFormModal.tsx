@@ -12,6 +12,7 @@ import {
   usesTlsApi,
 } from '@/constants/enums/inventory';
 import { useSaveTarget } from '@/features/inventory/hooks';
+import { SiteSelect } from '@/features/inventory/components/sites/SiteSelect';
 import { WebLoginFields } from '@/features/inventory/components/targets/WebLoginFields';
 import {
   targetFormSchema,
@@ -86,6 +87,13 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
             render={({ field }) => (
               <Input {...field} id="target-address" status={errors.address ? 'error' : undefined} />
             )}
+          />
+        </FormField>
+        <FormField label="Site" htmlFor="target-site" hint="The address is looked up there">
+          <Controller
+            control={control}
+            name="site_id"
+            render={({ field }) => <SiteSelect id="target-site" value={field.value} onChange={field.onChange} />}
           />
         </FormField>
         <FormField label="Platform" htmlFor="target-platform" required error={errors.platform?.message}>

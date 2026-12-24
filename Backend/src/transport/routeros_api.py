@@ -27,6 +27,10 @@ _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _BAD_LOGIN = "invalid user name or password"
 
 
+# The port of a MikroTik's TLS API unless its target says otherwise.
+API_SSL_DEFAULT_PORT = 8729
+
+
 class ApiError(Exception):
     """The device answered with !trap or !fatal; ``message`` is its text."""
 

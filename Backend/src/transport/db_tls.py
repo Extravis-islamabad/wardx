@@ -16,14 +16,14 @@ from src.transport.routeros_api import Unavailable, cert_fingerprint
 NO_TLS = "the server does not offer TLS"
 Preface = Callable[[asyncio.StreamReader, asyncio.StreamWriter], Awaitable[None]]
 
-_PG_SSL_REQUEST = struct.pack("!ii", 8, 80877103)
+PG_SSL_REQUEST = struct.pack("!ii", 8, 80877103)
 _MYSQL_SSL = 0x0800
 # PROTOCOL_41 | SSL | SECURE_CONNECTION
 _MYSQL_FLAGS = 0x0200 | _MYSQL_SSL | 0x8000
 
 
 async def postgresql_preface(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-    writer.write(_PG_SSL_REQUEST)
+    writer.write(PG_SSL_REQUEST)
     await writer.drain()
     if await reader.readexactly(1) != b"S":
         raise Unavailable(NO_TLS)

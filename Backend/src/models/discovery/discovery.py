@@ -24,6 +24,8 @@ class DiscoverySource(Base):
     cidrs: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     ports: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
     account_id: Mapped[uuid.UUID | None] = mapped_column(_ID, ForeignKey("inventory.accounts.id"))
+    # Kind 'network': the site the ranges are in; None: PAMX's own network.
+    site_id: Mapped[uuid.UUID | None] = mapped_column(_ID)
     interval_hours: Mapped[int | None] = mapped_column(Integer)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     owner_id: Mapped[uuid.UUID] = mapped_column(_ID)

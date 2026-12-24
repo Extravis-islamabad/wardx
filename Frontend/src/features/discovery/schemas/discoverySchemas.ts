@@ -28,6 +28,7 @@ export const sourceFormSchema = z
     cidrs: z.array(z.string()),
     ports: z.array(z.number()),
     account_id: z.string().nullable(),
+    site_id: z.string().nullable(),
     interval_hours: z.number(),
   })
   .superRefine((v, ctx) => {
@@ -44,6 +45,7 @@ export const sourceFormValues = (s: Source | null): SourceFormValues => ({
   cidrs: s?.cidrs ?? [],
   ports: s?.ports.length ? s.ports : [22, 3389],
   account_id: s?.account_id ?? null,
+  site_id: s?.site_id ?? null,
   interval_hours: s?.interval_hours ?? NEVER,
 });
 
@@ -53,6 +55,7 @@ export const sourcePayload = (v: SourceFormValues): SourcePayload => ({
   cidrs: v.kind === 'network' ? v.cidrs : [],
   ports: v.kind === 'network' ? v.ports : [],
   account_id: v.kind === 'accounts' ? v.account_id : null,
+  site_id: v.kind === 'network' ? v.site_id : null,
   interval_hours: v.interval_hours === NEVER ? null : v.interval_hours,
   enabled: true,
 });

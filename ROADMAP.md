@@ -25,7 +25,7 @@ was planned then.
 | Discovery, import rules | Setup → Discovery: network scans, accounts on Linux, PostgreSQL, MySQL, MariaDB and Active Directory (with its computers), schedules, import and ignore rules (`034_discovery.sql`, `Backend/docs/phase1/DISCOVERY.md`); local Windows accounts, SQL Server, and network devices still to come | 🟡 |
 | Reports, schedules, user audit report | Every action, view and refusal in the audit trail, with filters and CSV export; four reports made daily, weekly or monthly, as CSV (`036_report_schedules.sql`, `Backend/docs/phase1/REPORTS.md`); no e-mail | ✅ |
 | Event subscriptions, pipelines, inbox rules | Notifications and alerts; event rules that tell people, call a web address or change the password (`037_event_rules.sql`, `Backend/docs/phase1/EVENT_RULES.md`); no e-mail | ✅ |
-| Distributed engine, sites | | ⬜ |
+| Distributed engine, sites | Setup → Sites: networks PAMX is not on, reached through an engine there that is only an OpenSSH client dialling out; sessions, desktops, web sites, password changes and discovery (`041_sites.sql`, `Backend/docs/phase1/SITES.md`) | ✅ |
 
 Status: ✅ built · 🟡 partial · ⬜ not started · ⏸ deferred
 

@@ -177,6 +177,7 @@ def target_ref(t: RotationTargetDTO) -> TargetRef:
         pinned_tls_pem=t.tls_cert_pem,
         pinned_tls_fingerprint=t.tls_cert_fingerprint,
         api_port=t.api_port,
+        site_id=t.site_id,
         api_tls=t.api_tls,
     )
 

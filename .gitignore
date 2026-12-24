@@ -8,3 +8,4 @@
 
 # Archify diagram workspace (generated locally).
 .archify/
+__pycache__/

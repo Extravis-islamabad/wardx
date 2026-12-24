@@ -43,6 +43,8 @@ class TargetDTO:
     web_login: dict = field(default_factory=dict)
     # Someone's personal entry (personal_folder_service.py).
     owner_id: uuid.UUID | None = None
+    # The network it is reached on, through an engine there (site_service.py).
+    site_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)

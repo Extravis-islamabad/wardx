@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from dataclasses import replace
 
 import structlog
 
@@ -16,6 +17,7 @@ from src.gateway.desktop import INTERNAL, DesktopSession, SessionFailed
 from src.gateway.guac import GuacdConnection, encode
 from src.transport.db_tls import fetch_certificate
 from src.transport.routeros_api import Unavailable
+from src.transport.sites import doors
 from src.transport.web_browser import (
     BrowserConnection,
     WebRequest,
@@ -37,8 +39,9 @@ class WebSession(DesktopSession):
 
     async def _open_screen(self) -> GuacdConnection:
         target, settings = self.grant.target, self._settings
-        pin = await self._trusted_key()
         login = target.web_login
+        via = await self._way_in(target, login.get("hosts") or [])
+        pin = await self._trusted_key()
         host = f"[{target.address}]" if ":" in target.address else target.address
         port = "" if target.port == 443 else f":{target.port}"
         request = WebRequest(
@@ -57,6 +60,7 @@ class WebSession(DesktopSession):
                 if login.get(key)
             },
             spki=pin,
+            via=via,
         )
         try:
             self._browser = await self._while_waiting(
@@ -85,14 +89,35 @@ class WebSession(DesktopSession):
             wait_seconds=settings.target_connect_timeout_seconds,
         )
 
+    async def _way_in(self, target, hosts: list[str]) -> dict[str, list]:
+        """For a target in a site: where the browser finds each host instead."""
+        if target.site_id is None:
+            return {}
+        places = [(target.address, target.port)]
+        places += [(h.lower(), 443) for h in hosts if not h.startswith("*.")]
+        here, ports = await self._enter(
+            doors(
+                target.site_id,
+                places,
+                towards=(self._settings.browser_host, self._settings.browser_port),
+                company=self.broker.tenant.tenant_id,
+            )
+        )
+        self._near = replace(target, address=here, port=ports[0])
+        return {
+            f"{host.lower()}:{port}": [here, door]
+            for (host, port), door in zip(places, ports, strict=True)
+        }
+
     async def _trusted_key(self) -> str | None:
         """None for a site whose certificate is good by itself; otherwise the key of the
         pinned one, which has to be the one it shows now."""
         target, wait = self.grant.target, self._settings.target_connect_timeout_seconds
+        near = self._near
         try:
-            if await trusted_by_authorities(target.address, target.port, wait):
+            if await trusted_by_authorities(near.address, near.port, wait, target.address):
                 return None
-            pem, fingerprint = await fetch_certificate(None, target.address, target.port, wait)
+            pem, fingerprint = await fetch_certificate(None, near.address, near.port, wait)
         except Unavailable as exc:
             raise SessionFailed(f"Could not reach {target.name}: {exc}") from exc
         await self._require_pin(pem, fingerprint)

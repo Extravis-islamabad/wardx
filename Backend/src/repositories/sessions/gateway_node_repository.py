@@ -24,15 +24,19 @@ class LostSessionDTO:
 
 
 class GatewayNodeRepository(BaseRepository):
-    async def register(self, node: str, fingerprint: str, now: datetime) -> None:
+    async def register(
+        self, node: str, fingerprint: str, host_key: str | None, now: datetime
+    ) -> None:
         await self._session.execute(
             text(
-                "INSERT INTO ha.gateway_nodes (node, started_at, last_seen, host_key_fingerprint) "
-                "VALUES (:n, :now, :now, :fp) ON CONFLICT (node) DO UPDATE SET "
+                "INSERT INTO ha.gateway_nodes "
+                "(node, started_at, last_seen, host_key_fingerprint, host_key) "
+                "VALUES (:n, :now, :now, :fp, :key) ON CONFLICT (node) DO UPDATE SET "
                 "started_at = EXCLUDED.started_at, last_seen = EXCLUDED.last_seen, "
-                "host_key_fingerprint = EXCLUDED.host_key_fingerprint, stopped_at = NULL"
+                "host_key_fingerprint = EXCLUDED.host_key_fingerprint, "
+                "host_key = EXCLUDED.host_key, stopped_at = NULL"
             ),
-            {"n": node, "fp": fingerprint, "now": now},
+            {"n": node, "fp": fingerprint, "key": host_key, "now": now},
         )
 
     async def heartbeat(self, node: str, now: datetime) -> None:

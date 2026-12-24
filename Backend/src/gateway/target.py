@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncssh
 
 from src.gateway.broker import Broker, Grant
+from src.transport.sites import SiteOffline, reached
 from src.transport.ssh import (
     HostKeyMismatch,
     HostKeyTrust,
@@ -22,10 +23,21 @@ async def connect(
     broker: Broker,
     timeout: float,  # noqa: ASYNC109 - passed through to open_ssh
 ) -> asyncssh.SSHClientConnection:
+    try:
+        async with reached(grant.target, company=broker.tenant.tenant_id) as near:
+            return await _open(grant, near, broker, timeout)
+    except SiteOffline as exc:
+        raise TargetError(f"Could not reach {grant.target.name}: {exc}") from exc
+
+
+async def _open(
+    grant: Grant,
+    near,
+    broker: Broker,
+    timeout: float,  # noqa: ASYNC109 - passed through to open_ssh
+) -> asyncssh.SSHClientConnection:
     return await open_ssh(
-        SshTarget(
-            grant.target.name, grant.target.address, grant.target.port, grant.target.ssh_host_key
-        ),
+        SshTarget(near.name, near.address, near.port, near.ssh_host_key),
         HostKeyTrust(
             learn=lambda key, fp: broker.pin_host_key(grant, key, fp),
             mismatch=lambda presented: broker.host_key_mismatch(grant, presented),

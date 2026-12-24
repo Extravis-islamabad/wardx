@@ -6,3 +6,5 @@ export * from './templatesServices';
 export { default as templatesService } from './templatesServices';
 export * from './personalServices';
 export { default as personalService } from './personalServices';
+export * from './sitesServices';
+export { default as sitesService } from './sitesServices';

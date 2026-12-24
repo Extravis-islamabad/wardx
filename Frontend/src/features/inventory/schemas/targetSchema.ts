@@ -34,6 +34,7 @@ export const targetFormSchema = z.object({
   api_port: z.number().int().min(1).max(65535).nullable(),
   api_tls: z.boolean(),
   web_login: webLoginSchema,
+  site_id: z.string().nullable(),
 });
 
 export type TargetFormValues = z.infer<typeof targetFormSchema>;
@@ -52,6 +53,7 @@ export const targetFormDefaults: TargetFormValues = {
   api_port: null,
   api_tls: true,
   web_login: NO_WEB_LOGIN,
+  site_id: null,
 };
 
 export const targetFormValuesFrom = (target: Target | null | undefined): TargetFormValues =>
@@ -69,6 +71,7 @@ export const targetFormValuesFrom = (target: Target | null | undefined): TargetF
         max_length: (target.policy_overrides?.max_length as number | undefined) ?? null,
         api_port: target.api_port ?? null,
         api_tls: target.api_tls !== false,
+        site_id: target.site_id ?? null,
         web_login: {
           path: target.web_login?.path ?? '',
           username_field: target.web_login?.username_field ?? '',

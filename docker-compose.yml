@@ -19,6 +19,7 @@ x-backend: &backend
     WARDX_RECORDING_DIR: /data/recordings
     WARDX_GUACD_HOST: guacd
     WARDX_BROWSER_HOST: browser
+    WARDX_RELAY_HOST: gateway
   volumes:
     # API serves replays the gateway writes, so both mount the same volume.
     - wardx-data:/data
@@ -57,9 +58,10 @@ services:
       <<: *backend-env
       WARDX_APP_ROLE: gateway
       WARDX_GATEWAY_PORT: 2222
-    # Remote desktops, for the web server only.
+    # Remote desktops, for the web server only; the way into the sites, for the API only.
     expose:
       - "8742"
+      - "8743"
     ports:
       - "${WARDX_GATEWAY_PORT:-2222}:2222"
     networks: [default, browsers]

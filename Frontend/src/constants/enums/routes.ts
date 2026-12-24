@@ -10,6 +10,8 @@ export enum ROUTES {
   ACCOUNT_DETAIL = '/accounts/:accountId',
   /** Folders (the API calls them safes). */
   SAFES = '/safes',
+  /** Networks PAMX reaches through an engine there. */
+  SITES = '/sites',
   TEMPLATES = '/templates',
   /** Systems and accounts PAMX does not manage yet. */
   DISCOVERY = '/discovery',

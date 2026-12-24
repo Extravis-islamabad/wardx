@@ -66,6 +66,8 @@ export interface Target {
   /** Device-specific password policy caps, e.g. {max_length: 16}. */
   policy_overrides: Record<string, number | string | boolean | string[]>;
   web_login?: WebLogin;
+  /** The network it is on, reached through an engine there; null: directly. */
+  site_id?: string | null;
   /** Set when the target can never be rotated, e.g. "non-rotatable (Telnet)". */
   non_rotatable_reason: string | null;
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -61,6 +62,8 @@ class TargetCreate(BaseModel):
     api_port: int | None = Field(None, ge=1, le=65535)
     api_tls: bool = True
     web_login: WebLogin = Field(default_factory=WebLogin)
+    # The network it is on, reached through an engine there; None: PAMX reaches it directly.
+    site_id: uuid.UUID | None = None
 
 
 class TargetUpdate(BaseModel):
@@ -78,3 +81,4 @@ class TargetUpdate(BaseModel):
     api_port: int | None = Field(None, ge=1, le=65535)
     api_tls: bool | None = None
     web_login: WebLogin | None = None
+    site_id: uuid.UUID | None = None

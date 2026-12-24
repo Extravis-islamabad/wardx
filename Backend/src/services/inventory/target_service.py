@@ -10,6 +10,7 @@ from src.core.context import Actor
 from src.core.enums import SafePermission, default_port
 from src.errors.exceptions import AppError, ForbiddenError, NotFoundError
 from src.repositories.inventory.account_repository import AccountRepository
+from src.repositories.inventory.site_repository import SiteRepository
 from src.repositories.inventory.target_repository import TargetRepository
 from src.rotation.policy import PolicyError, apply_overrides, platform_default
 from src.services.audit.audit_service import AuditService
@@ -42,12 +43,14 @@ class TargetService:
         vault: VaultService,
         audit: AuditService,
         access: SafeAccessService,
+        sites: SiteRepository,
     ) -> None:
         self._targets = targets
         self._accounts = accounts
         self._vault = vault
         self._audit = audit
         self._access = access
+        self._sites = sites
 
     async def list(
         self, filters: TargetFilterDTO, *, page: int, page_size: int
@@ -68,6 +71,7 @@ class TargetService:
         return await self._targets.find_by_name(name)
 
     async def create(self, actor: Actor, values: dict) -> TargetDTO:
+        await self.require_site(values.get("site_id"))
         port = values.pop("port", None)
         values["port"] = port or default_port(values["protocol"], values["platform"])
         values["policy_overrides"] = check_overrides(
@@ -84,8 +88,13 @@ class TargetService:
         await self._targets.commit()
         return target
 
+    async def require_site(self, site_id: uuid.UUID | None) -> None:
+        if site_id is not None and not await self._sites.exists(site_id):
+            raise NotFoundError("Site not found")
+
     async def update(self, actor: Actor, target_id: uuid.UUID, changes: dict) -> TargetDTO:
         await self.get(target_id)
+        await self.require_site(changes.get("site_id"))
         if "api_tls" in changes and changes["api_tls"] is None:
             changes.pop("api_tls")  # NOT NULL: an explicit null means "unchanged"
         if "web_login" in changes and changes["web_login"] is None:

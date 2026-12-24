@@ -29,7 +29,6 @@ from src.core.context import Actor
 from src.core.enums import Protocol
 from src.errors.exceptions import ConflictError
 from src.models import utcnow
-from src.rotation.drivers.mikrotik import API_SSL_DEFAULT_PORT
 from src.rotation.drivers.registry import (
     certificate_name,
     default_registry,
@@ -39,7 +38,13 @@ from src.rotation.drivers.registry import (
 from src.services.sessions.target_identity import TargetIdentityService
 from src.transport import rdp_tls
 from src.transport.db_tls import fetch_certificate as fetch_certificate_plain
-from src.transport.routeros_api import Unavailable, fetch_certificate, normalise_fingerprint
+from src.transport.routeros_api import (
+    API_SSL_DEFAULT_PORT,
+    Unavailable,
+    fetch_certificate,
+    normalise_fingerprint,
+)
+from src.transport.sites import SiteOffline, reached
 
 MISMATCH_ALERT = "target.tls_cert_changed"
 
@@ -54,8 +59,15 @@ def _describe(pem: str) -> tuple[str, datetime | None]:
 
 
 class TlsCertService(TargetIdentityService):
+    async def _read_cert(self, target: TargetDTO) -> tuple[str, str]:
+        try:
+            async with reached(target) as near:
+                return await self._read_cert_at(near)
+        except SiteOffline as exc:
+            raise ConflictError(f"Could not reach {target.name}: {exc}") from exc
+
     @staticmethod
-    async def _read_cert(target: TargetDTO) -> tuple[str, str]:
+    async def _read_cert_at(target: TargetDTO) -> tuple[str, str]:
         timeout = get_settings().target_connect_timeout_seconds
         if target.protocol == Protocol.RDP:
             try:

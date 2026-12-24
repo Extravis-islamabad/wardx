@@ -22,16 +22,20 @@ from src.gateway.bridge import Bridge, alert
 from src.gateway.broker import Broker, CloseOrder, GatewayDenied
 from src.gateway.desktop import DesktopSession
 from src.gateway.desktop_listener import DesktopListener
+from src.gateway.engines import Admitted, EngineGate, is_engine
 from src.gateway.naming import GatewayLogin, parse_login
 from src.gateway.recording_writer import RecordingWriter, upload_leftover_spools
+from src.gateway.relay import Relay
 from src.services.platform.tenant_registry import registry
 from src.services.session_recordings.recording_objects import salvage
 from src.storage.object_store import build_object_store
+from src.transport.ssh import openssh_public
 
 logger = structlog.get_logger(__name__)
 
 # Failed authentication attempts per connection before it is dropped (sshd default is 6).
 MAX_AUTH_TRIES = 3
+_STOP_SECONDS = 3
 
 
 def load_host_key(path: Path) -> asyncssh.SSHKey:
@@ -57,12 +61,36 @@ class _Listener(asyncssh.SSHServer):
         self._stage = "password"
         self._pending: tuple[GatewayLogin, Actor] | None = None
         self._failures = 0
+        self._username = ""
+        # An engine whose key was found; signed in only once the SSH layer has checked it.
+        self._engine: Admitted | None = None
 
     def connection_made(self, conn: asyncssh.SSHServerConnection) -> None:
         self.conn = conn
 
+    def connection_lost(self, exc: Exception | None) -> None:
+        if self._engine is not None:
+            self.gateway.engines.left(self._engine)
+
     def begin_auth(self, username: str) -> bool:
+        self._username, self._engine = username, None
         return True
+
+    # ── Engines of sites: a key, and nothing but ``-R`` ──
+
+    def public_key_auth_supported(self) -> bool:
+        return is_engine(self._username)
+
+    async def validate_public_key(self, username: str, key: asyncssh.SSHKey) -> bool:
+        if not is_engine(username):
+            return False
+        self._engine = await self.gateway.engines.admit(username, key, self.conn)
+        return self._engine is not None or self._reject()
+
+    def server_requested(self, listen_host: str, listen_port: int):
+        if self._engine is None or not is_engine(self.conn.get_extra_info("username")):
+            return False
+        return self.gateway.engines.listen(self._engine, listen_host, listen_port)
 
     def _source_ip(self) -> str | None:
         peer = self.conn.get_extra_info("peername")
@@ -148,11 +176,13 @@ class Gateway:
         self.spool_dir = self.recording_dir / "spool"
         self.store = build_object_store(settings)
         self.bridges: set[Bridge | DesktopSession] = set()
+        self.engines = EngineGate(self.broker.tenant)
+        self.relay = Relay(settings) if settings.relay_host else None
         self.desktop = DesktopListener(self) if settings.guacd_host else None
         self.server: asyncssh.SSHAcceptor | None = None
         self._watcher: asyncio.Task | None = None
         self._heartbeat: asyncio.Task | None = None
-        self.host_key_fingerprint = ""
+        self.host_key_fingerprint = self.host_key = ""
         self._joining = asyncio.Lock()
 
     async def broker_for(self, login: GatewayLogin) -> tuple[Broker, str]:
@@ -181,7 +211,7 @@ class Gateway:
                 "gateway_orphan_sessions_closed", count=recovered, tenant=broker.tenant.slug
             )
         # Every node must present the same host key (HA_DR.md §5): refuse before listening.
-        await broker.register_node(self.host_key_fingerprint)
+        await broker.register_node(self.host_key_fingerprint, self.host_key)
 
     async def _join_new_tenants(self) -> None:
         for tenant in await registry.contexts():
@@ -198,6 +228,7 @@ class Gateway:
             logger.warning("gateway_leftover_recordings_uploaded", count=uploaded)
         host_key = load_host_key(resolve_gateway_host_key_file(self.settings))
         self.host_key_fingerprint = host_key.get_fingerprint("sha256")
+        self.host_key = openssh_public(host_key)
         await self._join(self.broker)
         await self._join_new_tenants()
         self.server = await asyncssh.create_server(
@@ -216,6 +247,8 @@ class Gateway:
         )
         if self.desktop:
             await self.desktop.start()
+        if self.relay:
+            await self.relay.start()
         self._watcher = asyncio.create_task(self._watch())
         self._heartbeat = asyncio.create_task(self._beat())
         logger.info(
@@ -235,9 +268,15 @@ class Gateway:
                 task.cancel()
         if self.desktop:
             await self.desktop.stop()
+        if self.relay:
+            self.relay.stop()
+        await self.engines.stop()
         if self.server:
             self.server.close()
-            await self.server.wait_closed()
+            # It waits for people to leave by themselves; whoever stops the gateway does not.
+            with contextlib.suppress(TimeoutError):
+                async with asyncio.timeout(_STOP_SECONDS):
+                    await self.server.wait_closed()
             for broker in self._brokers.values():
                 with contextlib.suppress(Exception):
                     await broker.node_stopped()
@@ -268,10 +307,15 @@ class Gateway:
                         "gateway_heartbeat_failed", node=self.node, tenant=broker.tenant.slug
                     )
             with contextlib.suppress(Exception):
+                await self.engines.beat()
+            with contextlib.suppress(Exception):
                 await self._join_new_tenants()
 
     async def _handle(self, process: asyncssh.SSHServerProcess) -> None:
         conn = process.channel.get_connection()
+        if conn.get_extra_info("wardx_login") is None:  # an engine
+            process.exit(1)
+            return
         login: GatewayLogin = conn.get_extra_info("wardx_login")
         actor: Actor = conn.get_extra_info("wardx_actor")
         broker: Broker = conn.get_extra_info("wardx_broker")
