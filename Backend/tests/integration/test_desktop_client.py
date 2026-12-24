@@ -42,7 +42,7 @@ async def server(app):
         port = free.getsockname()[1]
     running = uvicorn.Server(uvicorn.Config(app, port=port, log_level="warning", lifespan="off"))
     task = asyncio.create_task(running.serve())
-    while not running.started:
+    while not running.started:  # noqa: ASYNC110 - uvicorn has no event for it
         await asyncio.sleep(0.05)
     yield f"http://127.0.0.1:{port}"
     running.should_exit = True
