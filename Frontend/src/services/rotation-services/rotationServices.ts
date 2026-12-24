@@ -87,6 +87,8 @@ export interface AccountRotation {
   non_rotatable_reason: string | null;
   /** Why the target's pinned identities block rotation now (missing pin, changed key or certificate). */
   identity_blocker?: string | null;
+  /** Why this kind of secret is not changed there. */
+  secret_refusal: string | null;
   effective_policy: Record<string, unknown> | null;
   policy_error: string | null;
   effective_interval_days: number | null;

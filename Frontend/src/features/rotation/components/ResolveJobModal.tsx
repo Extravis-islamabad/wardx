@@ -1,6 +1,6 @@
 import { Alert, Input, Modal, Radio, Space } from 'antd';
 import { useEffect, useState } from 'react';
-import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
+import { Box, Button, FormField, ModalFooter, ModalTitle, SecretInput } from '@/components';
 import { useResolveRotation } from '@/features/rotation/hooks';
 import type { Resolution, RotationJob } from '@/services/rotation-services';
 import { notify } from '@/utils/notify';
@@ -8,7 +8,7 @@ import { notify } from '@/utils/notify';
 const OPTIONS: { value: Resolution; label: string }[] = [
   { value: 'keep_current', label: 'The device still uses the current version (v{from})' },
   { value: 'use_candidate', label: 'The device uses the new candidate (v{candidate})' },
-  { value: 'set_secret', label: 'I set the password on the device by hand: store it' },
+  { value: 'set_secret', label: 'I set the password or key on the device by hand: store it' },
   { value: 'reconcile', label: 'Reconcile through the reconcile account' },
 ];
 
@@ -52,8 +52,8 @@ export function ResolveJobModal({ job, onClose }: { job: RotationJob | null; onC
           </Radio.Group>
         </FormField>
         {action === 'set_secret' && (
-          <FormField label="Password now on the device" htmlFor="resolve-secret" required>
-            <Input.Password id="resolve-secret" autoComplete="new-password" value={secret} onChange={(e) => setSecret(e.target.value)} />
+          <FormField label="Password or key now on the device" htmlFor="resolve-secret" required>
+            <SecretInput id="resolve-secret" value={secret} onChange={setSecret} />
           </FormField>
         )}
         <FormField label="Note (audited)" htmlFor="resolve-note" required>

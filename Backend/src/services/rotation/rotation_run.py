@@ -29,7 +29,8 @@ from src.rotation.drivers.base import (
     PlatformDriver,
     StepResult,
 )
-from src.rotation.passwords import generate, wrong_password
+from src.rotation.passwords import generate
+from src.services.rotation.rotation_keys import KeyMixin
 from src.services.rotation.rotation_verify import VerifyMixin
 
 if TYPE_CHECKING:
@@ -44,7 +45,7 @@ MAX_ATTEMPTS = 3
 Step = tuple[str, StepResult, int | None]
 
 
-class JobRun(VerifyMixin):
+class JobRun(VerifyMixin, KeyMixin):
     def __init__(self, engine: RotationEngine, ctx: RotationContextDTO, driver: PlatformDriver):
         self.e = engine
         self.ctx = ctx
@@ -92,6 +93,7 @@ class JobRun(VerifyMixin):
     def dctx(self):
         ctx = self.e.driver_context(list(self._secrets.values()))
         ctx.updated_after = self.ctx.dependencies
+        ctx.old_key = self._secrets.get(self.n) if self.keys else None
         return ctx
 
     async def checkpoint(self, name: str) -> None:
@@ -149,11 +151,10 @@ class JobRun(VerifyMixin):
             )
 
     async def negative_check(self, known: list[str]) -> StepResult:
-        """Exactly one login with a fresh wrong password; it must be refused. Never retried."""
-        pol = self.policy()
-        wrong = wrong_password(pol)
+        """Exactly one login with a fresh wrong secret; it must be refused. Never retried."""
+        wrong = await self.wrong_secret()
         while wrong in known:  # pragma: no cover - astronomically unlikely
-            wrong = wrong_password(pol)
+            wrong = await self.wrong_secret()
         dctx = self.e.driver_context([wrong, *known])
         result = await self.driver.verify(self.target, self.account, wrong, dctx)
         del wrong
@@ -199,7 +200,10 @@ class JobRun(VerifyMixin):
     async def store_candidate(self) -> str | None:
         """Steps 1 and 2: generate C per policy and store it before the device is touched."""
         try:
-            candidate = generate(self.policy(), self.ctx.account.username)
+            if self.keys:
+                candidate = await self.new_ssh_key()
+            else:
+                candidate = generate(self.policy(), self.ctx.account.username)
         except (policies.PolicyError, ValueError) as exc:
             await self.fail(f"Password policy: {exc}")
             return None
@@ -219,6 +223,7 @@ class JobRun(VerifyMixin):
     async def on_connect_failure(self, result: StepResult, step_name: str) -> None:
         step = (step_name, result, self.n)
         who = f"{self.ctx.account.username}@{self.ctx.target.name}"
+        what = "key" if self.keys else "password"
         if result.outcome == Outcome.HOST_KEY_MISMATCH:
             await self.record_mismatch(result, "rotation")
             await self.fail(
@@ -237,11 +242,11 @@ class JobRun(VerifyMixin):
             if await self.empty_on_device([step], candidate=self.c):
                 return
             await self.fail(
-                f"{who} rejected its current vaulted password (N)",
+                f"{who} rejected its current vaulted {what} (N)",
                 step,
                 candidate=self.c,
                 sync_status=OUT_OF_SYNC,
-                alert=("rotation.out_of_sync", f"{who} rejected its vaulted password"),
+                alert=("rotation.out_of_sync", f"{who} rejected its vaulted {what}"),
             )
             async with self.e.store() as st:
                 await st.enqueue_auto_reconcile(self.ctx)
@@ -258,6 +263,8 @@ class JobRun(VerifyMixin):
     async def change(self) -> str | None:
         """Steps 3 and 4: connect with N (or the reconcile account) and set C."""
         login = await self.login(after_change=False)
+        if self.keys and self.n:
+            await self.secret(self.n)  # the driver looks for its line
         dctx = self.dctx()
         try:
             session = await self.driver.connect(self.target, login, dctx)
@@ -336,6 +343,8 @@ class JobRun(VerifyMixin):
 
     async def persist(self) -> str | None:
         """Step 5: save on the device (network platforms); retry once, else roll back."""
+        if self.keys:
+            return await self.retire_old_key()
         if Capability.PERSIST not in self.driver.capabilities:
             return await self.advance(
                 PERSISTED, ("persist", StepResult(Outcome.OK, "not needed"), self.c)

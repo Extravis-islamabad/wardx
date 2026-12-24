@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Input, InputNumber, Modal, Select, Switch } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
+import { Box, Button, FormField, ModalFooter, ModalTitle, SecretInput } from '@/components';
 import { isSnmpType, SECRET_TYPES } from '@/constants/enums/inventory';
 import { SafePermission } from '@/constants/enums/safes';
 import { PICKER_PAGE } from '@/constants/globals';
@@ -218,7 +218,9 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
             <Controller
               control={control}
               name="secret"
-              render={({ field }) => <Input.Password {...field} id="account-secret" autoComplete="new-password" />}
+              render={({ field }) => (
+                <SecretInput id="account-secret" multiline={secretType === 'ssh_key'} value={field.value ?? ''} onChange={field.onChange} />
+              )}
             />
           </FormField>
         )}

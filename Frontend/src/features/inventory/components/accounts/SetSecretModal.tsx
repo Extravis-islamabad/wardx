@@ -1,8 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Input, Modal } from 'antd';
+import { Modal } from 'antd';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Box, Button, FormField, ModalFooter, ModalTitle, Text } from '@/components';
+import { Box, Button, FormField, ModalFooter, ModalTitle, SecretInput, Text } from '@/components';
 import { useSetAccountSecret } from '@/features/inventory/hooks';
 import {
   secretFormDefaults,
@@ -61,7 +61,7 @@ export function SetSecretModal({ account, onClose }: { account: Account | null; 
     >
       <Box className="px-2 border-0">
         <Text variant="caption" className="mb-3">
-          Stores the value the account currently has on the target. It does not change the password on the device.
+          Stores the value the account currently has on the target. It does not change anything on the device.
         </Text>
         {snmp ? (
           <SnmpSecretFields value={snmpSecret} onChange={setSnmpSecret} />
@@ -70,7 +70,14 @@ export function SetSecretModal({ account, onClose }: { account: Account | null; 
             <Controller
               control={control}
               name="value"
-              render={({ field }) => <Input.Password {...field} id="account-secret-value" autoComplete="new-password" />}
+              render={({ field }) => (
+                <SecretInput
+                  id="account-secret-value"
+                  multiline={account?.secret_type === 'ssh_key'}
+                  value={field.value}
+                  onChange={field.onChange}
+                />
+              )}
             />
           </FormField>
         )}

@@ -26,6 +26,7 @@ from src.errors.exceptions import ConflictError
 from src.models import utcnow
 from src.repositories.rotation.rotation_account_repository import RotationAccountRepository
 from src.repositories.rotation.rotation_job_repository import RotationJobRepository
+from src.rotation.drivers.registry import secret_refusal
 from src.services.audit.audit_service import AuditService
 
 
@@ -100,7 +101,10 @@ class RotationGuard:
             policy = await self._accounts.safe_policy(account.safe_id)
             if not (account.rotate_after_use or (policy and policy.rotate_after_use)):
                 continue
-            if account.secret_type != "password" or not account.secret_version:
+            if not account.secret_version:
+                continue
+            target = await self._accounts.target_of(account.id)
+            if secret_refusal(account.secret_type, target):
                 continue
             if await self._jobs.open_for_account(account.id) is not None:
                 continue
@@ -109,7 +113,7 @@ class RotationGuard:
                 job_id = await self._jobs.create(
                     {
                         "account_id": account.id,
-                        "target_id": await self._accounts.target_id_of(account.id),
+                        "target_id": target.id,
                         "reason": AFTER_USE,
                         "status": WAITING_RELEASE,
                         "waiting_since": now,

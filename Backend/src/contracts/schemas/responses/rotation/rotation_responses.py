@@ -91,6 +91,7 @@ class AccountRotationResponse(BaseModel):
     # Why the target's pinned identities block rotation now (a missing pin or a recorded
     # host-key or certificate mismatch), e.g. "learn the device identity first".
     identity_blocker: str | None = None
+    secret_refusal: str | None
     effective_policy: dict[str, Any] | None
     policy_error: str | None
     effective_interval_days: int | None

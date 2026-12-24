@@ -195,8 +195,10 @@ class DiscoveryService:
             return f"{exc.message} (the login account)"
         target = await self._rotation_accounts.target_of(account_id)
         usable = {"password", "api_key"} if target.protocol == Protocol.API else {"password"}
+        if target.platform == Platform.LINUX:
+            usable.add("ssh_key")
         if account.secret_type not in usable or not account.secret_version:
-            return f"{account.username} has no stored password"
+            return f"{account.username} has no stored secret PAMX can log in with"
         return discovery_scan.scan_refusal(target, self._registry)
 
     # ── Scanning (the scheduler) ──

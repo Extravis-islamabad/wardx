@@ -21,7 +21,7 @@ from src.contracts.dto.rotation.rotation_dto import (
     RotationTargetDTO,
     SafeRotationPolicyDTO,
 )
-from src.core.enums import CheckoutStatus, Protocol
+from src.core.enums import CheckoutStatus, Platform, Protocol, SecretType
 from src.models import (
     Account,
     AccountDependency,
@@ -105,7 +105,14 @@ def _rotatable():
         Target.is_active,
         Target.protocol != Protocol.TELNET,
         Account.secret_version > 0,
-        Account.secret_type == "password",
+        or_(
+            Account.secret_type == SecretType.PASSWORD,
+            and_(
+                Account.secret_type == SecretType.SSH_KEY,
+                Target.platform == Platform.LINUX,
+                Target.protocol == Protocol.SSH,
+            ),
+        ),
         Account.sync_status != VERIFY_UNTRUSTWORTHY,
         ~select(RotationJob.id)
         .where(RotationJob.account_id == Account.id, RotationJob.status.in_(OPEN_STATES))

@@ -46,7 +46,7 @@ export function SourceFormModal({ open, source, onClose }: SourceFormModalProps)
   }, [open, source, reset]);
 
   const options = (accounts.data?.data ?? [])
-    .filter((a) => a.secret_type === 'password' || a.secret_type === 'api_key')
+    .filter((a) => a.secret_type === 'password' || a.secret_type === 'api_key' || (a.secret_type === 'ssh_key' && a.target.platform === 'linux'))
     .map((a) => ({ value: a.id, label: `${a.username} on ${a.target.name}` }));
   if (source?.account_id && !search && !options.some((o) => o.value === source.account_id))
     options.unshift({ value: source.account_id, label: source.account_label ?? '' });

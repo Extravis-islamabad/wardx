@@ -19,6 +19,7 @@ const DRAWER_SIZE = 960;
 function blockers(r: AccountRotation): string[] {
   const out: string[] = [];
   if (r.non_rotatable_reason) out.push(`This target is ${r.non_rotatable_reason}.`);
+  else if (r.secret_refusal) out.push(`${r.secret_refusal}.`);
   if (!r.rotation_enabled) out.push('Rotation is switched off on this PAMX instance (WARDX_ROTATION_ENABLED).');
   if (!r.rotation_allowed) out.push('Rotation is not allowed on this target (edit the target to allow it).');
   if (r.identity_blocker) out.push(r.identity_blocker);
@@ -73,8 +74,12 @@ function RotationStatus({ account, canManage }: { account: Account; canManage: b
           {r.effective_interval_days ? `every ${r.effective_interval_days} days` : 'not scheduled'}
         </Descriptions.Item>
         <Descriptions.Item label="After use">{r.effective_rotate_after_use ? 'rotates after every use' : 'no'}</Descriptions.Item>
-        <Descriptions.Item label="Password policy" span={2}>
-          {r.effective_policy ? (
+        <Descriptions.Item label={account.secret_type === 'ssh_key' ? 'New keys' : 'Password policy'} span={2}>
+          {account.secret_type === 'ssh_key' ? (
+            <Typography.Text type="secondary" className="text-xs">
+              Of the kind it has now: RSA with 3072 bits or more, ECDSA, or Ed25519
+            </Typography.Text>
+          ) : r.effective_policy ? (
             <Typography.Text type="secondary" className="text-xs">
               {String(r.effective_policy.length)} characters ({String(r.effective_policy.min_length)}–
               {String(r.effective_policy.max_length)}), symbols {String(r.effective_policy.symbols)}
@@ -113,7 +118,7 @@ function RotationStatus({ account, canManage }: { account: Account; canManage: b
         </Space>
       )}
       <RotationJobsTable jobs={r.jobs} loading={rotation.isLoading} onResolve={canManage ? setResolving : undefined} />
-      <RotationActionModal accountId={account.id} action={action} onClose={() => setAction(null)} />
+      <RotationActionModal accountId={account.id} isKey={account.secret_type === 'ssh_key'} action={action} onClose={() => setAction(null)} />
       <ResolveJobModal job={resolving} onClose={() => setResolving(null)} />
     </Space>
   );
@@ -165,11 +170,13 @@ function RotationSettings({ account, canManage }: { account: Account; canManage:
         <FormField label="Rotate every (days)" htmlFor="rot-interval" hint="Blank: the folder's interval">
           <InputNumber id="rot-interval" className="!w-full" min={1} max={3650} disabled={!canManage} value={interval} onChange={(v) => setInterval(v)} />
         </FormField>
-        <FormField label="Password length" htmlFor="rot-length" hint="Clamped to the target's maximum">
-          <InputNumber id="rot-length" className="!w-full" min={12} max={128} disabled={!canManage} value={length} onChange={(v) => setLength(v ?? 24)} />
-        </FormField>
+        {account.secret_type !== 'ssh_key' && (
+          <FormField label="Password length" htmlFor="rot-length" hint="Clamped to the target's maximum">
+            <InputNumber id="rot-length" className="!w-full" min={12} max={128} disabled={!canManage} value={length} onChange={(v) => setLength(v ?? 24)} />
+          </FormField>
+        )}
       </div>
-      <FormField label="Reconcile account" htmlFor="rot-reconcile" hint="Another account on the same target, e.g. one allowed to run chpasswd through sudo">
+      <FormField label="Reconcile account" htmlFor="rot-reconcile" hint="Another account on the same target, e.g. one allowed to run chpasswd (for SSH keys: sh as this account) through sudo">
         <Select
           id="rot-reconcile"
           allowClear

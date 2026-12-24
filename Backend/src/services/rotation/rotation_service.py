@@ -31,16 +31,21 @@ from src.contracts.dto.rotation.rotation_dto import (
 )
 from src.core.config import Settings
 from src.core.context import Actor
-from src.core.enums import Platform, Protocol, SafePermission
+from src.core.enums import Platform, Protocol, SafePermission, SecretType
 from src.errors.exceptions import AppError, ConflictError, NotFoundError
 from src.models import utcnow
 from src.repositories.rotation.rotation_account_repository import RotationAccountRepository
 from src.repositories.rotation.rotation_job_repository import RotationJobRepository
 from src.rotation import policy as policies
-from src.rotation.drivers.registry import default_registry, ssh_port, uses_api_ssl
+from src.rotation.drivers.registry import (
+    default_registry,
+    secret_refusal,
+    ssh_port,
+    uses_api_ssl,
+)
 from src.services.audit.audit_service import AuditService
 from src.services.inventory.account_service import AccountService
-from src.services.rotation.rotation_engine import SNMP_NOT_ROTATABLE, identity_refusal
+from src.services.rotation.rotation_engine import identity_refusal
 
 OPERATIONS = {"rotate": MANUAL, "verify": VERIFY, "reconcile": RECONCILE}
 TELNET = "non-rotatable (Telnet)"
@@ -91,6 +96,8 @@ class AccountRotationView:
     effective_interval_days: int | None
     effective_rotate_after_use: bool
     non_rotatable_reason: str | None
+    # Why this kind of secret is not changed there.
+    secret_refusal: str | None
     open_job: RotationJobDTO | None
     # Why the target's pinned identities block rotation now (missing pin, mismatch).
     identity_blocker: str | None
@@ -180,10 +187,9 @@ class RotationService:
             return why
         if ssh_port(target) and not target.ssh_host_key:
             return f"{target.name} has no pinned SSH host key; learn or pin it first"
-        if account.secret_type.startswith("snmp"):
-            return SNMP_NOT_ROTATABLE
-        if account.secret_type != "password":
-            return "Only passwords are rotated (SSH keys come later)"
+        why = secret_refusal(account.secret_type, target)
+        if why:
+            return why
         if reason == RECONCILE:
             if account.reconcile_account_id is None:
                 return "Link a reconcile account to this account first"
@@ -199,12 +205,13 @@ class RotationService:
         target = await self._accounts.target_of(visible.id)
         safe_policy = await self._accounts.safe_policy(account.safe_id)
         effective, error = None, None
-        try:
-            effective = policies.resolve(
-                target.platform, target.policy_overrides, account.password_length
-            ).as_dict()
-        except policies.PolicyError as exc:
-            error = str(exc)
+        if account.secret_type == SecretType.PASSWORD:
+            try:
+                effective = policies.resolve(
+                    target.platform, target.policy_overrides, account.password_length
+                ).as_dict()
+            except policies.PolicyError as exc:
+                error = str(exc)
         intervals = [
             i for i in (account.rotation_interval_days, safe_policy.rotation_interval_days) if i
         ]
@@ -220,6 +227,7 @@ class RotationService:
             effective_interval_days=min(intervals) if intervals else None,
             effective_rotate_after_use=account.rotate_after_use or safe_policy.rotate_after_use,
             non_rotatable_reason=_fixed_reason(target),
+            secret_refusal=secret_refusal(account.secret_type, target),
             open_job=await self._jobs.open_for_account(account.id),
             jobs=jobs,
             identity_blocker=identity_refusal(target, default_registry().for_target(target)),

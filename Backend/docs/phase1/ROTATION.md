@@ -42,7 +42,7 @@ or vault logic; it only talks to the device.
 class PlatformDriver(Protocol):
     platform: Platform
     capabilities: frozenset[Capability]   # CHANGE_SELF, CHANGE_VIA_RECONCILE, VERIFY,
-                                          # PERSIST (network config save), SSH_KEY (later)
+                                          # PERSIST (network config save), SSH_KEY
     default_policy: PasswordPolicy
 
     async def connect(self, target: TargetRef, login: Credential, ctx: DriverContext) -> DriverSession: ...
@@ -386,7 +386,7 @@ network dialects.
 7. **Q7. MikroTik:** API-SSL first, SSH CLI fallback. Narrowed by the owner during the build
    (§15): changes only over API-SSL; SSH is a fallback for the verify login only.
 8. **Q8. Telnet-only devices:** never rotated; vaulted and flagged `non-rotatable (Telnet)`.
-9. **Q9. SSH key rotation:** later, as (c2).
+9. **Q9. SSH key rotation:** done for Linux and Unix (`SSH_KEY_ROTATION.md`).
 10. **Q10. Version retention:** current and previous, the last 5, and any version an open
     check-out references; never deleted during rotation; older ones only by a separate,
     audited retention job.

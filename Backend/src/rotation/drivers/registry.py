@@ -5,10 +5,15 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from src.core.enums import DEFAULT_PORTS, Platform, Protocol
+from src.core.enums import DEFAULT_PORTS, Platform, Protocol, SecretType
 from src.rotation.drivers.base import Identity, PlatformDriver
 from src.rotation.drivers.scripted import ScriptedDriver
 from src.rotation.drivers.sited import SitedDriver
+
+SNMP_NOT_ROTATABLE = (
+    "SNMP credentials are stored and served to applications but not rotated yet; "
+    "change them on the device and store the new value by hand"
+)
 
 
 class DriverRegistry:
@@ -32,6 +37,16 @@ class DriverRegistry:
             return SitedDriver(ScriptedDriver(script))
         return self.get(target.platform)
 
+    def for_account(self, target, secret_type: str) -> PlatformDriver | None:
+        """The one that changes this account's secret: SSH keys have their own."""
+        if secret_type != SecretType.SSH_KEY:
+            return self.for_target(target)
+        if not keys_rotate_on(target):
+            return None
+        from src.rotation.drivers.linux_keys import LinuxKeyDriver
+
+        return SitedDriver(LinuxKeyDriver())
+
     def platforms(self) -> frozenset[str]:
         return frozenset(self._drivers)
 
@@ -47,6 +62,19 @@ class DriverRegistry:
                 self._drivers.pop(str(platform), None)
             else:
                 self._drivers[str(platform)] = previous
+
+
+def keys_rotate_on(target) -> bool:
+    return target.platform == Platform.LINUX and target.protocol == Protocol.SSH
+
+
+def secret_refusal(secret_type: str, target) -> str | None:
+    """Why PAMX does not change this kind of secret there."""
+    if secret_type.startswith("snmp"):
+        return SNMP_NOT_ROTATABLE
+    if secret_type == SecretType.SSH_KEY:
+        return None if keys_rotate_on(target) else "SSH keys are rotated on Linux and Unix only"
+    return None if secret_type == SecretType.PASSWORD else "Only passwords and SSH keys are rotated"
 
 
 _default: DriverRegistry | None = None

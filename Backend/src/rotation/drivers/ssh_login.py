@@ -2,6 +2,7 @@
 
 - The host key must equal the pin from the gateway's TOFU store; rotation never pins.
   With no pin, or a different key, the credential is never sent.
+- A stored private key is used as one; anything else is a password.
 - Exactly one password submission per login, whichever method the server offers
   (keyboard-interactive or password), so a wrong password counts as one failure
   against the device's lockout policy, never two.
@@ -14,6 +15,7 @@ import asyncio
 import asyncssh
 
 from src.rotation.drivers.base import DriverError, Outcome, StepResult, TargetRef
+from src.rotation.ssh_keys import is_private_key, read_key
 from src.transport.ssh import host_key_algs
 
 
@@ -73,6 +75,17 @@ async def ssh_login(
             )
         )
     trusted = asyncssh.import_public_key(target.pinned_host_key)
+    if is_private_key(secret):
+        try:
+            proof = {"client_keys": [read_key(secret)], "preferred_auth": "publickey"}
+        except ValueError as exc:
+            raise DriverError(StepResult(Outcome.REFUSED, f"{username}: {exc}")) from exc
+    else:
+        proof = {
+            "client_factory": lambda: _OneShotClient(secret),
+            "client_keys": None,
+            "preferred_auth": "keyboard-interactive,password",
+        }
     try:
         return await asyncio.wait_for(
             asyncssh.connect(
@@ -81,10 +94,8 @@ async def ssh_login(
                 username=username,
                 known_hosts=([trusted], [], []),
                 server_host_key_algs=host_key_algs(trusted),
-                client_factory=lambda: _OneShotClient(secret),
-                client_keys=None,
                 password=None,
-                preferred_auth="keyboard-interactive,password",
+                **proof,
                 agent_path=None,
                 config=None,
             ),

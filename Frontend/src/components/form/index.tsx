@@ -77,3 +77,4 @@ export const ModalFooter = ({ children, start }: { children: ReactNode; start?: 
     <div className="flex gap-2">{children}</div>
   </div>
 );
+export { SecretInput } from './SecretInput';

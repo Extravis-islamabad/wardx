@@ -75,6 +75,21 @@ jobs:
           timeout 60 bash -c 'until (exec 3<>/dev/tcp/127.0.0.1/636) 2>/dev/null; do sleep 1; done'
           echo "WARDX_TEST_AD=127.0.0.1:636" >> "$GITHUB_ENV"
           echo "WARDX_TEST_AD_ADMIN=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+      # A real OpenSSH server, and sudo, for the SSH key changer.
+      - if: matrix.name == 'rotation'
+        run: |
+          ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/first"
+          for user in pamxkey pamxboss; do
+            sudo useradd -m -s /bin/bash "$user"
+            sudo -u "$user" mkdir -m 700 "/home/$user/.ssh"
+            echo "environment=\"KEEP=1\" $(cat "$RUNNER_TEMP/first.pub")" \
+              | sudo -u "$user" -H sh -c 'umask 077; cat > ~/.ssh/authorized_keys'
+          done
+          echo 'pamxboss ALL=(pamxkey) NOPASSWD: /bin/sh, /usr/bin/sh' | sudo tee /etc/sudoers.d/pamx >/dev/null
+          sudo mkdir -p /run/sshd
+          sudo /usr/sbin/sshd -p 2299 -o ListenAddress=127.0.0.1 -o PidFile=/run/sshd-pamx.pid
+          echo "WARDX_TEST_SSHD=127.0.0.1:2299" >> "$GITHUB_ENV"
+          echo "WARDX_TEST_SSHD_KEY=$RUNNER_TEMP/first" >> "$GITHUB_ENV"
       # Real remote desktops through a real guacd: xrdp (TLS, a login screen) and FreeRDP's
       # shadow server (network level authentication, as Windows asks for).
       - if: matrix.name == 'integration'

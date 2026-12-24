@@ -9,8 +9,8 @@ import { notify } from '@/utils/notify';
 export type RotationAction = RotationOperation | 'confirm';
 
 const TITLES: Record<RotationAction, string> = {
-  rotate: 'Rotate the password now',
-  verify: 'Verify the password on the device',
+  rotate: 'Rotate now',
+  verify: 'Verify on the device',
   reconcile: 'Reconcile through the reconcile account',
   confirm: 'Confirm despite a failed negative check',
 };
@@ -25,14 +25,24 @@ const HELP: Record<RotationAction, string> = {
     'The device accepted a wrong password, so a login proves nothing. Confirming accepts that risk: normal access returns, but the account stays on the dashboard until a later clean verify.',
 };
 
+const KEY_HELP: Partial<Record<RotationAction, string>> = {
+  rotate:
+    'A new key is stored in the vault, then listed next to the old one in ~/.ssh/authorized_keys. Only when a login with it works is the old one removed. It waits until every holder has released the account.',
+  verify: 'A fresh login with the current key, then exactly one login with another key that must be refused.',
+  reconcile:
+    'The reconcile account lists a new key for this account in ~/.ssh/authorized_keys, through sudo. When a login with it works, the key PAMX had is removed. Using the reconcile account is audited and is not a check-out.',
+};
+
 interface Props {
   accountId: string;
+  /** The account's secret is an SSH key. */
+  isKey: boolean;
   action: RotationAction | null;
   onClose: () => void;
 }
 
 /** Asks for the reason, then queues a rotate / verify / reconcile, or confirms a risk. */
-export function RotationActionModal({ accountId, action, onClose }: Props) {
+export function RotationActionModal({ accountId, isKey, action, onClose }: Props) {
   const [reason, setReason] = useState('');
   const [dryRun, setDryRun] = useState(false);
   const request = useRequestRotation(accountId);
@@ -67,7 +77,7 @@ export function RotationActionModal({ accountId, action, onClose }: Props) {
   return (
     <Modal open title={<ModalTitle>{TITLES[action]}</ModalTitle>} onCancel={onClose} footer={null} destroyOnHidden>
       <Box className="px-2 border-0">
-        <Alert className="!mb-3" type={action === 'confirm' ? 'warning' : 'info'} showIcon title={HELP[action]} />
+        <Alert className="!mb-3" type={action === 'confirm' ? 'warning' : 'info'} showIcon title={(isKey && KEY_HELP[action]) || HELP[action]} />
         {changesDevice && drWarning && (
           <Alert className="!mb-3" type="warning" showIcon title="DR replication is behind" description={drWarning} />
         )}

@@ -84,6 +84,7 @@ async def account_rotation(
             host_key_pinned=bool(t.ssh_host_key),
             non_rotatable_reason=v.non_rotatable_reason,
             identity_blocker=v.identity_blocker,
+            secret_refusal=v.secret_refusal,
             effective_policy=v.effective_policy,
             policy_error=v.policy_error,
             effective_interval_days=v.effective_interval_days,

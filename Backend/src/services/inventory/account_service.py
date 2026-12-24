@@ -23,7 +23,7 @@ from src.contracts.dto.dashboard.stats_dto import AccountStatsDTO
 from src.contracts.dto.inventory.account_dto import AccountDTO, AccountFilterDTO
 from src.contracts.dto.inventory.template_dto import RevealedFieldDTO
 from src.core.context import Actor
-from src.core.enums import DEFAULT_SAFE_ID, SafePermission
+from src.core.enums import DEFAULT_SAFE_ID, Platform, SafePermission, SecretType
 from src.errors.exceptions import AppError, ConflictError, NotFoundError
 from src.models import utcnow
 from src.repositories.inventory.account_repository import AccountRepository
@@ -317,8 +317,11 @@ class AccountService:
             raise ConflictError("The reconcile account must be an account on the same target")
         if other.reconcile_account_id == account.id:
             raise ConflictError("Those two accounts would reconcile each other")
-        if other.secret_type != "password":
-            raise ConflictError("The reconcile account must be a password account")
+        key = other.secret_type == SecretType.SSH_KEY and other.target.platform == Platform.LINUX
+        if other.secret_type != SecretType.PASSWORD and not key:
+            raise ConflictError(
+                "The reconcile account must have a password, or on Linux an SSH key"
+            )
 
     async def _store_secret(self, actor: Actor, account: AccountDTO, value: str) -> int:
         """Store the next secret version. The caller holds the account row lock."""

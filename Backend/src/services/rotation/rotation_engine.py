@@ -55,6 +55,7 @@ from src.rotation.drivers.registry import (
     DriverRegistry,
     certificate_name,
     identities_of,
+    secret_refusal,
     ssh_port,
     uses_api_ssl,
 )
@@ -66,10 +67,6 @@ logger = structlog.get_logger(__name__)
 TELNET_REFUSAL = "non-rotatable (Telnet)"
 CLEARTEXT_API_REFUSAL = "non-rotatable (cleartext API)"
 LEARN_IDENTITY = "learn the device identity first"
-SNMP_NOT_ROTATABLE = (
-    "SNMP credentials are stored and served to applications but not rotated yet; "
-    "change them on the device and store the new value by hand"
-)
 
 
 class SimulatedCrash(BaseException):  # noqa: N818 - tests only: a process dying mid-job
@@ -134,14 +131,13 @@ def refusal(ctx: RotationContextDTO, driver: PlatformDriver | None, *, enabled: 
         return f"{target.name} is {TELNET_REFUSAL}"
     if not target.is_active:
         return f"Target {target.name} is inactive"
+    why = secret_refusal(account.secret_type, target)
+    if why is not None:
+        return why
     if driver is None:
         return f"No rotation driver for platform {target.platform}"
     if target.protocol not in getattr(driver, "protocols", {Protocol.SSH}):
         return f"The {target.platform} driver does not rotate over {target.protocol}"
-    if account.secret_type.startswith("snmp"):
-        return SNMP_NOT_ROTATABLE
-    if account.secret_type != "password":
-        return "Only passwords are rotated (SSH keys come later)"
     why = identity_refusal(target, driver)
     if why is not None:
         return why
@@ -247,7 +243,7 @@ class RotationEngine:
             ctx = await st.context(job_id)
         if ctx is None or ctx.job.status not in CLAIMABLE_STATES:
             return  # finished (or released) by an earlier run
-        driver = self.registry.for_target(ctx.target)
+        driver = self.registry.for_account(ctx.target, ctx.account.secret_type)
         why = refusal(ctx, driver, enabled=self.enabled)
         if why is not None:
             async with self.store() as st:

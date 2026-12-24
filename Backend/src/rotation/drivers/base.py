@@ -23,6 +23,7 @@ class Capability(StrEnum):
     CHANGE_VIA_RECONCILE = "change_via_reconcile"
     VERIFY = "verify"
     PERSIST = "persist"
+    # The secret is an SSH key: ``change`` adds the new one, ``take_off`` removes the old one.
     SSH_KEY = "ssh_key"
     # The driver can tell, without side effects, whether the account's device password
     # is empty (MikroTik: an empty-password login over the API).
@@ -168,6 +169,8 @@ class DriverContext:
     # Windows: "kind:name" of what may keep running as the account while its password changes,
     # because PAMX gives it the new one next (services/rotation/dependency_worker.py).
     updated_after: frozenset[str] = frozenset()
+    # SSH keys, through a reconcile account: the key being replaced, if PAMX has it.
+    old_key: str | None = field(default=None, repr=False)
 
 
 @runtime_checkable
