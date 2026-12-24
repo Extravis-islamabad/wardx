@@ -33,6 +33,7 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/auth/options"),
         ("POST", "/api/v1/auth/refresh"),  # proves possession of a refresh token instead
         ("POST", "/api/v1/auth/mfa/verify"),  # proves possession of an mfa token instead
+        ("POST", "/api/v1/auth/mfa/verify/key"),  # the same
         # Single sign-on: names of the providers, and the steps of a sign-in. Each is bound to
         # a one-use state, code and browser secret (src/services/identity/sso_service.py).
         ("GET", "/api/v1/auth/sso"),

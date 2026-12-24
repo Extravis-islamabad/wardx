@@ -12,6 +12,7 @@ from src.models.base import TZ, Base, utcnow
 from src.models.discovery.discovery import DiscoveryFinding, DiscoveryRule, DiscoverySource
 from src.models.identity.custom_role import CustomRole
 from src.models.identity.directory_config import DirectoryConfig
+from src.models.identity.security_key import KeyChallenge, SecurityKey
 from src.models.identity.sign_in_network import SignInNetwork
 from src.models.identity.sso import GatewayPassword, SsoLink, SsoProvider, SsoSignIn
 from src.models.identity.user import User
@@ -58,6 +59,8 @@ __all__ = [
     "CommandRule",
     "CustomRole",
     "GatewayPassword",
+    "KeyChallenge",
+    "SecurityKey",
     "SignInNetwork",
     "SsoLink",
     "SsoProvider",

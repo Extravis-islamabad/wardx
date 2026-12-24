@@ -71,6 +71,7 @@ async def test_enrol_then_login_needs_a_fresh_code(client, make_user):
     status = (await client.get("/auth/mfa", headers=fresh)).json()["data"]
     assert status == {
         "enabled": True,
+        "app": True,
         "pending": False,
         "required": False,
         "recovery_codes_left": 9,

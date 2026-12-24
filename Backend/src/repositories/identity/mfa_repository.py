@@ -19,6 +19,7 @@ def _to_dto(row: UserMfa) -> UserMfaDTO:
         user_id=row.user_id,
         secret_version=row.secret_version,
         enabled=row.enabled,
+        totp_on=row.totp_on,
         last_used_step=row.last_used_step,
         enrolled_at=row.enrolled_at,
     )

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+import uuid
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
 
 
 class TokenPairResponse(BaseModel):
@@ -21,6 +25,8 @@ class LoginResultResponse(BaseModel):
     expires_in: int | None = None
     mfa_required: bool = False
     mfa_token: str | None = None
+    # "app" and "key"; a recovery code always works.
+    mfa_methods: list[str] = []
     # Signed in, but the role requires MFA: only enrolment is allowed until it is on.
     mfa_enrollment_required: bool = False
 
@@ -37,7 +43,26 @@ class MfaRecoveryCodesResponse(BaseModel):
 
 
 class MfaStatusResponse(BaseModel):
+    # Two-step sign-in is on: with an app, security keys, or both.
     enabled: bool
+    app: bool
     pending: bool
     required: bool
     recovery_codes_left: int
+
+
+class SecurityKeyResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    name: str
+    host: str
+    created_at: datetime
+    last_used_at: datetime | None
+
+
+class KeyAskResponse(BaseModel):
+    """``options`` go to the browser's navigator.credentials as they are."""
+
+    challenge_id: uuid.UUID
+    options: dict[str, Any]

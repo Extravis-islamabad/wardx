@@ -220,7 +220,8 @@ deployed for a customer.
 - **ITSM:** ServiceNow and BMC Remedy are done (`Backend/docs/phase1/TICKET_SYSTEMS.md`): access
   requires a ticket that is open there. Jira later.
 - **Signing in:** through any OpenID Connect or SAML 2.0 provider is done
-  (`Backend/docs/phase1/SINGLE_SIGN_ON.md`). RADIUS, Duo and FIDO2 next.
+  (`Backend/docs/phase1/SINGLE_SIGN_ON.md`). Security keys and passkeys: built
+  (`Backend/docs/phase1/SECOND_STEP.md`). RADIUS and Duo next.
 - **Automation:** REST API; Python SDK, `pamx` command and PowerShell module are done (`sdk/`).
   Java, .NET and Go SDKs and a Terraform provider later.
 - **AI layer:** natural-language audit queries and policy recommendations.

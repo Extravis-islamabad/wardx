@@ -36,6 +36,30 @@ export interface User {
   company_name?: string;
 }
 
+export type MfaMethod = 'app' | 'key';
+
+/** What a security key is asked to sign: WebAuthn's options as JSON. */
+export interface KeyAsk {
+  challenge_id: string;
+  options: Record<string, unknown>;
+}
+
+export interface KeyAnswer {
+  challenge_id: string;
+  response: Record<string, unknown>;
+}
+
+/** That the person has their second step at hand. */
+export type MfaProof = { code: string } | { key: KeyAnswer };
+
+export interface SecurityKey {
+  id: string;
+  name: string;
+  host: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 export interface LoginResult {
   access_token: string | null;
   refresh_token: string | null;
@@ -43,6 +67,8 @@ export interface LoginResult {
   expires_in: number | null;
   mfa_required: boolean;
   mfa_token: string | null;
+  /** What the person can answer with, beside a recovery code. */
+  mfa_methods: MfaMethod[];
   mfa_enrollment_required: boolean;
 }
 
@@ -57,7 +83,9 @@ export interface GatewayPassword {
 }
 
 export interface MfaStatus {
+  /** On: with an app, security keys, or both. */
   enabled: boolean;
+  app: boolean;
   pending: boolean;
   required: boolean;
   recovery_codes_left: number;
@@ -131,10 +159,19 @@ export const authService = {
     return (await apiClient.post<ApiResponse<GatewayPassword>>(`${BASE}/gateway-password`)).data;
   },
 
-  async mfaVerify(mfa_token: string, code: string): Promise<ApiResponse<LoginResult>> {
+  async mfaVerify(mfa_token: string, proof: MfaProof): Promise<ApiResponse<LoginResult>> {
     const { data } = await apiClient.post<ApiResponse<LoginResult>>(
       `${BASE}/mfa/verify`,
-      { mfa_token, code },
+      { mfa_token, ...proof },
+      { skipErrorNotify: true },
+    );
+    return data;
+  },
+
+  async mfaBeginKey(mfa_token: string): Promise<ApiResponse<KeyAsk>> {
+    const { data } = await apiClient.post<ApiResponse<KeyAsk>>(
+      `${BASE}/mfa/verify/key`,
+      { mfa_token },
       { skipErrorNotify: true },
     );
     return data;
@@ -166,8 +203,8 @@ export const mfaService = {
     return data;
   },
 
-  async setup(): Promise<ApiResponse<MfaSetup>> {
-    const { data } = await apiClient.post<ApiResponse<MfaSetup>>(`${BASE}/mfa/setup`);
+  async setup(proof?: MfaProof): Promise<ApiResponse<MfaSetup>> {
+    const { data } = await apiClient.post<ApiResponse<MfaSetup>>(`${BASE}/mfa/setup`, proof);
     return data;
   },
 
@@ -176,13 +213,34 @@ export const mfaService = {
     return data;
   },
 
-  async regenerateRecoveryCodes(code: string): Promise<ApiResponse<RecoveryCodes>> {
-    const { data } = await apiClient.post<ApiResponse<RecoveryCodes>>(`${BASE}/mfa/recovery-codes`, { code });
+  async regenerateRecoveryCodes(proof: MfaProof): Promise<ApiResponse<RecoveryCodes>> {
+    const { data } = await apiClient.post<ApiResponse<RecoveryCodes>>(`${BASE}/mfa/recovery-codes`, proof);
     return data;
   },
 
-  async disable(code: string): Promise<ApiResponse<null>> {
-    const { data } = await apiClient.post<ApiResponse<null>>(`${BASE}/mfa/disable`, { code });
+  async keys(): Promise<ApiResponse<SecurityKey[]>> {
+    return (await apiClient.get<ApiResponse<SecurityKey[]>>(`${BASE}/mfa/keys`)).data;
+  },
+
+  async beginKey(proof?: MfaProof): Promise<ApiResponse<KeyAsk>> {
+    return (await apiClient.post<ApiResponse<KeyAsk>>(`${BASE}/mfa/keys/begin`, proof)).data;
+  },
+
+  async addKey(name: string, answer: KeyAnswer): Promise<ApiResponse<MfaEnableResult>> {
+    return (await apiClient.post<ApiResponse<MfaEnableResult>>(`${BASE}/mfa/keys`, { name, ...answer })).data;
+  },
+
+  async removeKey(id: string, proof: MfaProof): Promise<ApiResponse<null>> {
+    return (await apiClient.post<ApiResponse<null>>(`${BASE}/mfa/keys/${id}/remove`, proof)).data;
+  },
+
+  /** Asks a key to confirm a change; its answer goes with the change. */
+  async confirm(): Promise<ApiResponse<KeyAsk>> {
+    return (await apiClient.post<ApiResponse<KeyAsk>>(`${BASE}/mfa/confirm`)).data;
+  },
+
+  async disable(proof: MfaProof): Promise<ApiResponse<null>> {
+    const { data } = await apiClient.post<ApiResponse<null>>(`${BASE}/mfa/disable`, proof);
     return data;
   },
 };

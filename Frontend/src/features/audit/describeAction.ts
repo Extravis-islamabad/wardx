@@ -7,6 +7,7 @@ const LABEL: Record<string, string> = {
   'auth.mfa': 'Entered an MFA code',
   'auth.gateway_password': 'Got a one-time password for SSH',
   'auth.password_change': 'Changed their password',
+  'mfa.key_remove': 'Removed a security key',
   'audit.export': 'Exported the audit trail',
   'checkout.create': 'Checked out an account',
   'checkout.return': 'Returned an account',

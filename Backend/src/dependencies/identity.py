@@ -22,6 +22,7 @@ from src.dependencies.vault import build_vault_service
 from src.repositories.identity.group_cache_repository import GroupCacheRepository
 from src.repositories.identity.mfa_repository import MfaRepository
 from src.repositories.identity.role_repository import RoleRepository
+from src.repositories.identity.security_key_repository import SecurityKeyRepository
 from src.repositories.identity.sign_in_network_repository import SignInNetworkRepository
 from src.repositories.identity.user_permission_repository import UserPermissionRepository
 from src.repositories.identity.user_repository import UserRepository
@@ -29,6 +30,7 @@ from src.repositories.security.alert_repository import AlertRepository
 from src.services.identity.auth_service import AuthService
 from src.services.identity.mfa_service import MfaService
 from src.services.identity.role_service import RoleService
+from src.services.identity.security_key_service import SecurityKeyService
 from src.services.identity.sign_in_network_service import SignInNetworkService
 from src.services.identity.user_grant_service import UserGrantService
 from src.services.identity.user_service import UserService
@@ -70,6 +72,7 @@ def build_mfa_service(session: AsyncSession) -> MfaService:
         build_audit_service(session),
         get_settings(),
         build_user_grant_service(session),
+        SecurityKeyService(SecurityKeyRepository(session)),
     )
 
 
@@ -105,6 +108,7 @@ def build_auth_service(session: AsyncSession) -> AuthService:
         get_settings(),
         GroupCacheRepository(session),
         build_sign_in_network_service(session),
+        SecurityKeyService(SecurityKeyRepository(session)),
     )
 
 
@@ -143,3 +147,10 @@ MfaServiceDep = Annotated[MfaService, Depends(get_mfa_service)]
 AuthServiceDep = Annotated[AuthService, Depends(get_auth_service)]
 UserGrantServiceDep = Annotated[UserGrantService, Depends(get_user_grant_service)]
 AlertServiceDep = Annotated[AlertService, Depends(get_alert_service)]
+
+
+async def get_security_key_service(session: SQLSessionDep) -> SecurityKeyService:
+    return SecurityKeyService(SecurityKeyRepository(session))
+
+
+SecurityKeyServiceDep = Annotated[SecurityKeyService, Depends(get_security_key_service)]

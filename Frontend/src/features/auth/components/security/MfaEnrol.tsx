@@ -7,22 +7,29 @@ import { MFA_CODE_LENGTH } from '@/features/auth/constants';
 import { useEnableMfa, useStartMfaSetup } from '@/features/auth/hooks';
 import type { MfaSetup } from '@/services/auth-services';
 import { cssVar } from '@/theme';
+import { CodePromptModal } from './CodePromptModal';
 
 const QR_SIZE = 176;
 
 // Black on white in every theme: authenticator apps read a dark-on-light code most reliably.
 
 /** Scan-then-confirm TOTP enrolment; hands the one-time recovery codes back. */
-export function MfaEnrol({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
+export function MfaEnrol({ enabled, onEnabled }: { enabled: boolean; onEnabled: (codes: string[]) => void }) {
   const { adoptTokens } = useAuth();
   const { mutateAsync: startSetup, isPending: starting } = useStartMfaSetup();
   const { mutateAsync: enableMfa, isPending: enabling } = useEnableMfa();
   const [setup, setSetup] = useState<MfaSetup | null>(null);
   const [code, setCode] = useState('');
+  const [proving, setProving] = useState(false);
 
   const start = async () => {
+    // With a security key it is on already, and that key has to confirm.
+    if (enabled) {
+      setProving(true);
+      return;
+    }
     try {
-      setSetup(await startSetup());
+      setSetup(await startSetup(undefined));
     } catch {
       // apiClient's interceptor already toasted the failure.
     }
@@ -33,7 +40,7 @@ export function MfaEnrol({ onEnabled }: { onEnabled: (codes: string[]) => void }
       const result = await enableMfa(code);
       // Enabling rotates the session; the old tokens no longer carry the MFA claim.
       if (result?.tokens) adoptTokens(result.tokens.access_token, result.tokens.refresh_token);
-      onEnabled(result?.recovery_codes ?? []);
+      if (result?.recovery_codes.length) onEnabled(result.recovery_codes);
     } catch {
       setCode('');
     }
@@ -41,9 +48,26 @@ export function MfaEnrol({ onEnabled }: { onEnabled: (codes: string[]) => void }
 
   if (!setup) {
     return (
-      <Button variant="primary" icon={<SafetyCertificateOutlined />} loading={starting} onClick={() => void start()}>
-        Set up authenticator app
-      </Button>
+      <>
+        <Button
+          variant={enabled ? 'admin' : 'primary'}
+          icon={<SafetyCertificateOutlined />}
+          loading={starting}
+          onClick={() => void start()}
+        >
+          Set up authenticator app
+        </Button>
+        <CodePromptModal
+          open={proving}
+          title="First confirm that it is you"
+          confirmLabel="Continue"
+          onClose={() => setProving(false)}
+          onSubmit={async (proof) => {
+            setSetup(await startSetup(proof));
+            setProving(false);
+          }}
+        />
+      </>
     );
   }
   return (

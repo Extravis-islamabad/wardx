@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button, PageShell, SectionCard, StatusTag } from '@/components';
 import { StatusVariant } from '@/constants/enums/status';
 import { useAuth } from '@/context/AuthContext';
-import { CodePromptModal, MfaEnrol, RecoveryCodesModal } from '@/features/auth/components';
+import { CodePromptModal, MfaEnrol, RecoveryCodesModal, SecurityKeys } from '@/features/auth/components';
 import { MfaPromptMode } from '@/features/auth/constants';
 import { useDisableMfa, useMfaStatus, useRegenerateRecoveryCodes } from '@/features/auth/hooks';
 import { notify } from '@/utils/notify';
@@ -17,6 +17,7 @@ export default function Security() {
   const { mutateAsync: disableMfa } = useDisableMfa();
   const { mutateAsync: regenerateCodes } = useRegenerateRecoveryCodes();
   const enabled = !!status.data?.enabled;
+  const app = !!status.data?.app;
 
   return (
     <PageShell kpis={<SecurityKpis />} title="Security">
@@ -40,8 +41,11 @@ export default function Security() {
         {enabled ? (
           <>
             <Typography.Paragraph>
-              Signing in to the console and the SSH gateway asks for a code from your authenticator app. You have{' '}
-              <b>{status.data?.recovery_codes_left ?? 0}</b> unused recovery codes.
+              Signing in asks for {app ? 'a code from your authenticator app' : 'your security key'}. You have{' '}
+              <b>{status.data?.recovery_codes_left ?? 0}</b> unused recovery codes.{' '}
+              {app
+                ? 'The SSH gateway asks for the code too.'
+                : 'The SSH gateway cannot ask for a key: get a one-time password from an account’s Connect button.'}
             </Typography.Paragraph>
             <Space wrap>
               <Button variant="admin" onClick={() => setPrompt(MfaPromptMode.REGENERATE)}>
@@ -57,12 +61,20 @@ export default function Security() {
         ) : (
           <>
             <Typography.Paragraph>
-              Add a second step to sign-in: after your password, enter a code from an authenticator app on your phone.
-              This also applies when connecting through the SSH gateway.
+              Add a second step to sign-in, after your password: a code from an authenticator app on your phone, or a
+              security key. A key cannot be tricked by a page that only looks like PAMX.
             </Typography.Paragraph>
-            <MfaEnrol onEnabled={setCodes} />
           </>
         )}
+        {!app && !status.isLoading && (
+          <div className={enabled ? 'mt-4' : undefined}>
+            <MfaEnrol enabled={enabled} onEnabled={setCodes} />
+          </div>
+        )}
+        <Typography.Title level={5} className="!mt-6">
+          Security keys
+        </Typography.Title>
+        <SecurityKeys enabled={enabled} onCodes={setCodes} />
       </SectionCard>
       <RecoveryCodesModal codes={codes} onDone={() => setCodes(null)} />
       <CodePromptModal

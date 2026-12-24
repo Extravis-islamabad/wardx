@@ -6,4 +6,7 @@ export {
   useEnableMfa,
   useDisableMfa,
   useRegenerateRecoveryCodes,
+  useSecurityKeys,
+  useAddSecurityKey,
+  useRemoveSecurityKey,
 } from './useMfa';

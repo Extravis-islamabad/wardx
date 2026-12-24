@@ -36,6 +36,7 @@ _LOGIN = f"{_API}/auth/login"
 _BODY_TOKENS = {
     f"{_API}/auth/refresh": "refresh_token",
     f"{_API}/auth/mfa/verify": "mfa_token",
+    f"{_API}/auth/mfa/verify/key": "mfa_token",
 }
 _SSO = f"{_API}/auth/sso"
 _SSO_FORM_LIMIT = 1_000_000

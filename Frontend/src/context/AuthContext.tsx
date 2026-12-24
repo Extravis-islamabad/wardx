@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tokens } from '@/lib/authStorage';
 import { authKeys } from '@/features/auth/hooks/authKeys';
 import { useMe, useSessionMfaStatus } from '@/features/auth/hooks/useAuthSession';
-import { authService, type LoginResult, type User } from '@/services/auth-services';
+import { signWithKey } from '@/features/auth/securityKeys';
+import { authService, type LoginResult, type MfaMethod, type User } from '@/services/auth-services';
 import { AuthEvent, type Role } from '@/constants/enums/auth';
 
 export type AccessCheck = {
@@ -23,7 +24,10 @@ interface AuthState {
   login: (username: string, password: string, company?: string) => Promise<void>;
   /** Back from an identity provider. */
   finishSso: (code: string, secret: string) => Promise<void>;
+  /** What the second step can be answered with, beside a recovery code. */
+  codeMethods: MfaMethod[];
   verifyCode: (code: string) => Promise<void>;
+  verifyKey: () => Promise<void>;
   cancelCode: () => void;
   adoptTokens: (access: string, refresh: string) => void;
   logout: () => Promise<void>;
@@ -40,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [signedIn, setSignedIn] = useState(() => !!tokens.access());
   const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [codeMethods, setCodeMethods] = useState<MfaMethod[]>([]);
 
   const me = useMe(signedIn);
   const mfa = useSessionMfaStatus(signedIn);
@@ -72,8 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const passwordAccepted = useCallback(
     (result: LoginResult) => {
-      if (result.mfa_required && result.mfa_token) setMfaToken(result.mfa_token);
-      else finish(result);
+      if (result.mfa_required && result.mfa_token) {
+        setMfaToken(result.mfa_token);
+        setCodeMethods(result.mfa_methods);
+      } else finish(result);
     },
     [finish],
   );
@@ -92,10 +99,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyCode = useCallback(
     async (code: string) => {
       if (!mfaToken) throw new Error('Sign in again');
-      finish((await authService.mfaVerify(mfaToken, code)).data);
+      finish((await authService.mfaVerify(mfaToken, { code })).data);
     },
     [mfaToken, finish],
   );
+
+  const verifyKey = useCallback(async () => {
+    if (!mfaToken) throw new Error('Sign in again');
+    const key = await signWithKey((await authService.mfaBeginKey(mfaToken)).data);
+    finish((await authService.mfaVerify(mfaToken, { key })).data);
+  }, [mfaToken, finish]);
 
   const adoptTokens = useCallback(
     (access: string, refresh: string) => {
@@ -135,14 +148,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       awaitingCode: !!mfaToken,
       login,
       finishSso,
+      codeMethods,
       verifyCode,
+      verifyKey,
       cancelCode: () => setMfaToken(null),
       adoptTokens,
       logout,
       hasRole: (...roles) => !!user && roles.includes(user.role),
       canAccess,
     }),
-    [user, signedIn, me.isLoading, mfa.isLoading, mfa.data, mfaToken, login, finishSso, verifyCode, adoptTokens, logout, canAccess],
+    [user, signedIn, me.isLoading, mfa.isLoading, mfa.data, mfaToken, login, finishSso, codeMethods, verifyCode, verifyKey, adoptTokens, logout, canAccess],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

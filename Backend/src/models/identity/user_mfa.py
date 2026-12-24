@@ -21,6 +21,7 @@ class UserMfa(Base):
     )
     secret_version: Mapped[int] = mapped_column(Integer)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    totp_on: Mapped[bool] = mapped_column(Boolean, default=False)
     last_used_step: Mapped[int | None] = mapped_column(BigInteger)
     enrolled_at: Mapped[datetime | None] = mapped_column(TZ)
     created_at: Mapped[datetime] = mapped_column(TZ, default=utcnow)

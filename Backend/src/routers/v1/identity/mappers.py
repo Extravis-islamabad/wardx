@@ -4,12 +4,25 @@ from __future__ import annotations
 
 from src.contracts.dto.identity.token_dto import LoginResultDTO, TokenPairDTO
 from src.contracts.dto.identity.user_dto import UserDTO
+from src.contracts.schemas.requests.identity.auth_requests import KeyAnswerBody, MfaProofBody
 from src.contracts.schemas.responses.identity.auth_responses import (
     LoginResultResponse,
     TokenPairResponse,
 )
 from src.contracts.schemas.responses.identity.user_responses import UserResponse
 from src.core.enums import Role
+from src.services.identity.mfa_service import Proof
+from src.services.identity.security_key_service import KeyAnswer
+
+
+def key_answer(body: KeyAnswerBody) -> KeyAnswer:
+    return KeyAnswer(body.challenge_id, body.response)
+
+
+def proof_of(body: MfaProofBody | None) -> Proof:
+    if body is None:
+        return Proof()
+    return Proof(code=body.code, key=key_answer(body.key) if body.key else None)
 
 
 def user_response(dto: UserDTO) -> UserResponse:
@@ -44,5 +57,6 @@ def login_response(dto: LoginResultDTO) -> LoginResultResponse:
         expires_in=tokens.expires_in if tokens else None,
         mfa_required=dto.mfa_required,
         mfa_token=dto.mfa_token,
+        mfa_methods=list(dto.mfa_methods),
         mfa_enrollment_required=dto.mfa_enrollment_required,
     )

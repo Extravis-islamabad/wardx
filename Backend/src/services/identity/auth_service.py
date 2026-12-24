@@ -15,6 +15,7 @@ import uuid
 from dataclasses import replace
 from datetime import timedelta
 
+from src.contracts.dto.identity.mfa_dto import KeyAskDTO
 from src.contracts.dto.identity.token_dto import LoginResultDTO, TokenPairDTO
 from src.contracts.dto.identity.user_dto import UserDTO
 from src.core.config import Settings, resolve_jwt_secret
@@ -42,7 +43,8 @@ from src.repositories.identity.group_cache_repository import GroupCacheRepositor
 from src.repositories.identity.user_repository import UserRepository
 from src.services.audit.audit_service import AuditService
 from src.services.directory.directory_service import DirectoryService
-from src.services.identity.mfa_service import MfaService
+from src.services.identity.mfa_service import MfaService, Proof
+from src.services.identity.security_key_service import SIGN_IN, SecurityKeyService
 from src.services.identity.sign_in_network_service import SignInNetworkService
 
 _BAD_LOGIN = "Invalid username or password"
@@ -58,6 +60,7 @@ class AuthService:
         settings: Settings,
         group_cache: GroupCacheRepository,
         networks: SignInNetworkService,
+        keys: SecurityKeyService,
     ) -> None:
         self._users = users
         self._mfa = mfa
@@ -66,6 +69,7 @@ class AuthService:
         self._settings = settings
         self._group_cache = group_cache
         self._networks = networks
+        self._security_keys = keys
 
     def issue_tokens(self, user: UserDTO) -> TokenPairDTO:
         secret = resolve_jwt_secret(self._settings)
@@ -283,15 +287,17 @@ class AuthService:
                 ttl=timedelta(minutes=self._settings.mfa_token_minutes),
                 sign_in=user.sign_in,
             )
-            return LoginResultDTO(mfa_required=True, mfa_token=token)
+            methods = tuple(await self._mfa.methods(user.id))
+            return LoginResultDTO(mfa_required=True, mfa_token=token, mfa_methods=methods)
         return LoginResultDTO(
             tokens=self.issue_tokens(user),
             mfa_enrollment_required=self._mfa.is_required(user),
         )
 
-    async def complete_mfa(
-        self, *, mfa_token: str, code: str, source_ip: str | None
-    ) -> LoginResultDTO:
+    async def _after_password(
+        self, mfa_token: str, source_ip: str | None
+    ) -> tuple[uuid.UUID, SignIn]:
+        """Whose second step this is."""
         claims = decode_token(
             mfa_token, secret=resolve_jwt_secret(self._settings), expected_type="mfa"
         )
@@ -303,10 +309,27 @@ class AuthService:
         if current is None or current.token_version != claims["tv"]:
             raise UnauthorizedError("Sign in again")
         await self._check_address(current, source_ip)
-        user = await self._mfa.verify_login_code(
-            user_id=user_id, code=code, source_ip=source_ip, channel="web"
-        )
-        return LoginResultDTO(tokens=self.issue_tokens(replace(user, sign_in=sign_in_of(claims))))
+        return user_id, sign_in_of(claims)
+
+    async def begin_key(
+        self, *, mfa_token: str, origin: str | None, source_ip: str | None
+    ) -> KeyAskDTO:
+        user_id, _ = await self._after_password(mfa_token, source_ip)
+        return await self._security_keys.begin(user_id, SIGN_IN, origin)
+
+    async def complete_mfa(
+        self, *, mfa_token: str, proof: Proof, source_ip: str | None
+    ) -> LoginResultDTO:
+        user_id, sign_in = await self._after_password(mfa_token, source_ip)
+        if proof.key is not None:
+            user = await self._mfa.verify_login_key(
+                user_id=user_id, answer=proof.key, source_ip=source_ip
+            )
+        else:
+            user = await self._mfa.verify_login_code(
+                user_id=user_id, code=proof.code or "", source_ip=source_ip, channel="web"
+            )
+        return LoginResultDTO(tokens=self.issue_tokens(replace(user, sign_in=sign_in)))
 
     async def refresh(self, refresh_token: str, source_ip: str | None) -> TokenPairDTO:
         claims = decode_token(

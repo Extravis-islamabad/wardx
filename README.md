@@ -116,5 +116,6 @@ cd Frontend && npm run build                  # tsc strict + vite build
 1. Telnet through the gateway; vendor-aware prompts for enable/privilege levels (Cisco, Huawei).
 2. Password rotation drivers (network devices via Netmiko, Linux, Windows/AD) with verify + rollback.
 3. Discovery (subnets, AD, MonetX device registry sync via `targets.external_ref`).
-4. WebAuthn / passkeys. (Single sign-on: `Backend/docs/phase1/SINGLE_SIGN_ON.md`.)
+4. RADIUS and Duo as a second step. (Security keys: `Backend/docs/phase1/SECOND_STEP.md`; single
+   sign-on: `Backend/docs/phase1/SINGLE_SIGN_ON.md`.)
 5. RDP gateway (guacd), break-glass, SIEM export.

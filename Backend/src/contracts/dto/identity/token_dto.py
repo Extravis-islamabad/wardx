@@ -19,5 +19,7 @@ class LoginResultDTO:
     tokens: TokenPairDTO | None = None
     mfa_required: bool = False
     mfa_token: str | None = None
+    # "app" and "key"; a recovery code always works.
+    mfa_methods: tuple[str, ...] = ()
     # Signed in, but the role requires MFA: only enrolment is allowed until it is on.
     mfa_enrollment_required: bool = False
