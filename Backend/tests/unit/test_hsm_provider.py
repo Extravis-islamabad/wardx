@@ -9,7 +9,7 @@ from src.core.config import Settings
 from src.keys.file_provider import FileKeyProvider
 from src.keys.hsm_provider import HsmKeyProvider, HsmSettings
 from src.keys.load import provider_from
-from src.keys.provider import KeyProviderError, WrappedKey
+from src.keys.provider import KeyIntegrityError, KeyProviderError, WrappedKey
 
 SETTINGS = HsmSettings("lib", "token", "key", "pin")
 
@@ -94,3 +94,21 @@ def test_settings_decide_the_provider():
         of(master_key="hsm", hsm_module="lib")
     with pytest.raises(RuntimeError, match="WARDX_VAULT_KEK"):
         of(vault_kek="")
+
+
+async def test_altered_data_is_told_from_a_broken_module(monkeypatch):
+    module = _Module()
+    hsm = _with(monkeypatch, module)
+
+    def decrypt(self: _Key, blob: bytes, **_: object) -> bytes:
+        if blob == WRAPPED.blob or module.broken:
+            raise pkcs11.GeneralError
+        return blob
+
+    monkeypatch.setattr(_Key, "decrypt", decrypt)
+    monkeypatch.setattr(_Key, "encrypt", lambda _, data, **__: data, raising=False)
+    with pytest.raises(KeyIntegrityError):
+        await hsm.unwrap(WRAPPED, b"")
+    module.broken = 9
+    with pytest.raises(KeyProviderError):
+        await hsm.unwrap(WRAPPED, b"")

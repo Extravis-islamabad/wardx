@@ -103,6 +103,24 @@ class HsmKeyProvider:
             self._found[label] = key
         return self._found[label]
 
+    def _decrypt(self, label: str, blob: bytes, given: dict[str, Any]) -> bytes:
+        """Modules differ in what they say of altered data; SoftHSM2 calls it a general error.
+        If the key can do something else right then, it was the data."""
+        import pkcs11
+
+        key = self._key(label)
+        try:
+            return key.decrypt(blob, **given)
+        except (pkcs11.GeneralError, pkcs11.FunctionFailed, pkcs11.DataInvalid) as exc:
+            try:
+                probe = self._with(os.urandom(_NONCE_BYTES), b"probe")
+                sound = bytes(key.decrypt(key.encrypt(b"probe", **probe), **probe)) == b"probe"
+            except pkcs11.PKCS11Error:
+                sound = False
+            if sound:
+                raise KeyIntegrityError("wrapped key failed authentication") from exc
+            raise
+
     def _run(self, work: Callable[[], Any]) -> Any:
         """``work``, once more on a new login if the first one was lost."""
         import pkcs11
@@ -158,7 +176,7 @@ class HsmKeyProvider:
     async def unwrap(self, wrapped: WrappedKey, aad: bytes) -> bytes:
         label = wrapped.key_id.removeprefix(PREFIX)
         given = self._with(wrapped.nonce, aad)
-        key = await self._call(lambda: self._key(label).decrypt(wrapped.blob, **given))
+        key = await self._call(lambda: self._decrypt(label, wrapped.blob, given))
         if len(wrapped.blob) != len(key) + 16:
             raise KeyIntegrityError("wrapped key failed authentication")
         return bytes(key)
