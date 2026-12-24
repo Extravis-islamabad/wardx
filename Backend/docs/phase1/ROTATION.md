@@ -433,6 +433,10 @@ network dialects.
   - Drivers do not implement it: the engine calls `driver.verify` twice (real secret,
     then the wrong one). Logins send the credential once per attempt (one method, no
     keyboard-interactive-then-password retry), so one wrong attempt is one failure.
+  - OpenSSH 9.8 and later shut an address out for a while after some wrong logins
+    (`PerSourcePenalties`). Where many accounts of one server are rotated at the same time, PAMX's
+    checks can add up to that; jobs then wait and go on by themselves, but sessions through PAMX
+    are refused meanwhile. Put `PerSourcePenaltyExemptList <address of PAMX>` into sshd_config.
   - Recovery decisions inside the state machine (§5 "verify C, then N") are positive
     logins only; promotion always goes through the final verify, which carries the single
     negative check. So a rotation run makes at most one wrong attempt.

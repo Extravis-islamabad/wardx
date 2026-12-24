@@ -87,7 +87,10 @@ jobs:
           done
           echo 'pamxboss ALL=(pamxkey) NOPASSWD: /bin/sh, /usr/bin/sh' | sudo tee /etc/sudoers.d/pamx >/dev/null
           sudo mkdir -p /run/sshd
-          sudo /usr/sbin/sshd -p 2299 -o ListenAddress=127.0.0.1 -o PidFile=/run/sshd-pamx.pid
+          # Since 9.8 a wrong login shuts its address out for a while; older ones lack the option.
+          exempt="PerSourcePenaltyExemptList=127.0.0.1"
+          sudo /usr/sbin/sshd -t -o "$exempt" || exempt="LogLevel=INFO"
+          sudo /usr/sbin/sshd -p 2299 -o ListenAddress=127.0.0.1 -o PidFile=/run/sshd-pamx.pid -o "$exempt"
           echo "WARDX_TEST_SSHD=127.0.0.1:2299" >> "$GITHUB_ENV"
           echo "WARDX_TEST_SSHD_KEY=$RUNNER_TEMP/first" >> "$GITHUB_ENV"
       # Real remote desktops through a real guacd: xrdp (TLS, a login screen) and FreeRDP's
