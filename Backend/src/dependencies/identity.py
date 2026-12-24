@@ -19,6 +19,7 @@ from src.dependencies.audit import build_audit_service
 from src.dependencies.database import SQLSessionDep
 from src.dependencies.directory import build_directory_service
 from src.dependencies.vault import build_vault_service
+from src.repositories.identity.connected_app_repository import ConnectedAppRepository
 from src.repositories.identity.group_cache_repository import GroupCacheRepository
 from src.repositories.identity.mfa_repository import MfaRepository
 from src.repositories.identity.role_repository import RoleRepository
@@ -122,6 +123,7 @@ def build_auth_service(session: AsyncSession) -> AuthService:
         GroupCacheRepository(session),
         build_sign_in_network_service(session),
         SecurityKeyService(SecurityKeyRepository(session)),
+        ConnectedAppRepository(session),
     )
 
 

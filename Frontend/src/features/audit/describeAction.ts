@@ -39,6 +39,8 @@ const LABEL: Record<string, string> = {
   'safe_member.update': "Changed a member's permissions",
   'safe_member.remove': 'Removed a folder member',
   'accounts.open_account': 'Opened an account',
+  'auth.app_connect': 'Connected an app',
+  'auth.app_disconnect': 'Disconnected an app',
   'account.file_add': 'Added a file to an account',
   'account.file_delete': 'Deleted a file of an account',
   'secret.file_read': 'Opened a file of an account',

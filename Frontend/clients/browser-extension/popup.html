@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PAMX</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/48.png" alt="" width="24" height="24" />
+      <strong>PAMX</strong>
+      <span id="who"></span>
+    </header>
+    <p id="notice" role="status" hidden></p>
+
+    <section id="setup" hidden>
+      <form id="connect-form">
+        <label for="server">Address of your PAMX</label>
+        <input id="server" placeholder="pamx.example.com" autocomplete="off" spellcheck="false" required />
+        <p class="hint">You sign in there as always. This extension never sees your PAMX password.</p>
+        <button class="main">Connect</button>
+      </form>
+    </section>
+
+    <main id="vault" hidden>
+      <h2 id="site-title">For this site</h2>
+      <ul id="site"></ul>
+      <details id="add">
+        <summary>Save a new password for this site</summary>
+        <form id="save-form">
+          <label for="new-username">User name</label>
+          <input id="new-username" autocomplete="off" spellcheck="false" maxlength="255" required />
+          <label for="new-secret">Password</label>
+          <div class="row">
+            <input id="new-secret" type="password" autocomplete="new-password" maxlength="1000" required />
+            <button type="button" id="make">New</button>
+            <button type="button" id="show" aria-pressed="false">Show</button>
+          </div>
+          <p class="hint">Goes to “My passwords”, which only you use.</p>
+          <button class="main">Save</button>
+        </form>
+      </details>
+
+      <h2><label for="search">Find another account</label></h2>
+      <input id="search" type="search" placeholder="Account, target or address" autocomplete="off" />
+      <ul id="found"></ul>
+
+      <h2 id="mine-title" hidden>In my hands</h2>
+      <ul id="mine"></ul>
+      <footer>
+        <button type="button" id="console">Open PAMX</button>
+        <button type="button" id="disconnect">Disconnect</button>
+      </footer>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

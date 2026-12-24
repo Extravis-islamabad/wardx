@@ -10,6 +10,7 @@ from src.models.access.ticket_system import TicketNote, TicketSystem
 from src.models.audit.audit_event import AuditEvent
 from src.models.base import TZ, Base, utcnow
 from src.models.discovery.discovery import DiscoveryFinding, DiscoveryRule, DiscoverySource
+from src.models.identity.connected_app import ConnectedApp
 from src.models.identity.custom_role import CustomRole
 from src.models.identity.directory_config import DirectoryConfig
 from src.models.identity.second_step import SecondStepProvider
@@ -63,6 +64,7 @@ __all__ = [
     "Base",
     "Checkout",
     "CommandRule",
+    "ConnectedApp",
     "CustomRole",
     "GatewayPassword",
     "KeyChallenge",

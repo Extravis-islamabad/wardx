@@ -10,3 +10,4 @@ export {
   useAddSecurityKey,
   useRemoveSecurityKey,
 } from './useMfa';
+export { useConnectedApps, useConnectApp, useDisconnectApp } from './useConnectedApps';

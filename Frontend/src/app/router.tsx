@@ -55,6 +55,7 @@ const AppIdentities = lazy(() => import('@/pages/identity/AppIdentities'));
 const Companies = lazy(() => import('@/pages/platform/Companies'));
 
 // Own account
+const ConnectApp = lazy(() => import('@/pages/auth/ConnectApp'));
 const Security = lazy(() => import('@/pages/auth/Security'));
 
 /** Gates a page on its route's entry in ROUTE_ACCESS — the same gate the nav reads. */
@@ -71,6 +72,11 @@ const routes = createBrowserRouter([
         <Login />
       </SuspenseBoundary>
     ),
+  },
+  {
+    path: ROUTES.CONNECT_APP,
+    errorElement: <PageError />,
+    element: <SuspenseBoundary>{guard(ROUTES.CONNECT_APP, <ConnectApp />)}</SuspenseBoundary>,
   },
   {
     path: ROUTES.DESKTOP,

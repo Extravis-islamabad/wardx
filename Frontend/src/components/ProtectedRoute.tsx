@@ -4,6 +4,7 @@ import { useAuth } from '@/context/AuthContext';
 import { landingRoute } from '@/constants/menuConfig';
 import { ROUTE_ACCESS } from '@/constants/routeAccess';
 import { ROUTES } from '@/constants/enums/routes';
+import { rememberPlace } from '@/lib/afterLogin';
 import { PageLoader } from '@/components/SuspenseBoundary';
 
 type Props = {
@@ -16,9 +17,10 @@ type Props = {
 
 const ProtectedRoute: React.FC<Props> = ({ children, module, permission }) => {
   const { user, loading, needsMfaEnrolment, canAccess } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
 
   if (loading) return <PageLoader />;
+  if (!user && pathname === ROUTES.CONNECT_APP) rememberPlace(pathname + hash);
   if (!user) return <Navigate to={ROUTES.LOGIN} replace />;
 
   // A role that requires MFA can only reach the Security page until it is on.

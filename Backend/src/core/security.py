@@ -88,14 +88,18 @@ def create_token(
         payload["more"] = more
     if sign_in.ends:
         payload["end"] = int(sign_in.ends.timestamp())
+    if sign_in.app_id:
+        payload["app"], payload["knd"] = str(sign_in.app_id), sign_in.app_kind
     return jwt.encode(payload, secret, algorithm=_ALGORITHM)
 
 
 def sign_in_of(claims: dict) -> SignIn:
-    ends = claims.get("end")
+    ends, app = claims.get("end"), claims.get("app")
     return SignIn(
         mfa_proven=claims.get("mfa") is True,
         ends=datetime.fromtimestamp(ends, UTC) if ends else None,
+        app_id=uuid.UUID(app) if app else None,
+        app_kind=claims.get("knd"),
     )
 
 

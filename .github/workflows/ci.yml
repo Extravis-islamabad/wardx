@@ -184,6 +184,29 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
 
+  # The browser extension in a real Chrome, against a real API behind the built console.
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt
+        working-directory: Backend
+      - run: npm ci --no-audit --no-fund && npm run build
+        working-directory: Frontend
+      - run: |
+          (cd Backend && nohup .venv/bin/python -m tests.run_api > "$RUNNER_TEMP/api.log" 2>&1 &)
+          timeout 60 bash -c 'until curl -sf -o /dev/null http://127.0.0.1:8765/health; do sleep 1; done'
+          CHROME=$(command -v google-chrome) node Frontend/clients/browser-extension/tests/e2e.mjs \
+            Frontend/dist http://127.0.0.1:8765 Admin-Passw0rd-Test # gitleaks:allow
+      - if: failure()
+        run: tail -40 "$RUNNER_TEMP/api.log"
+
   # The oldest Python the SDK promises, and Windows for its PowerShell module.
   sdk:
     strategy:
@@ -227,7 +250,7 @@ jobs:
             echo "== $n $part"; docker logs "$n-$part-1" 2>&1 | tail -30; done; done
 
   ready:
-    needs: [backend, windows, frontend, sdk, two-servers]
+    needs: [backend, windows, frontend, extension, sdk, two-servers]
     if: github.event_name == 'push' && github.ref == 'refs/heads/wardx_rashid'
     runs-on: ubuntu-latest
     timeout-minutes: 5

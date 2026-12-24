@@ -16,12 +16,16 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class SignIn:
-    """What an identity provider settled about a sign-in; empty for PAMX's own."""
+    """What an identity provider settled about a sign-in, and which app it is for; empty for
+    PAMX's own in the console."""
 
     # The provider asked for a second factor, so PAMX does not.
     mfa_proven: bool = False
     # Then the provider has to be asked again, however busy the person is.
     ends: datetime | None = None
+    # Set for a connected app's tokens (core/app_scope.py), not for the console's.
+    app_id: uuid.UUID | None = None
+    app_kind: str | None = None
 
 
 @dataclass(frozen=True)

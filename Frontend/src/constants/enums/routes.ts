@@ -63,6 +63,8 @@ export enum ROUTES {
 
   // Own account
   SECURITY = '/security',
+  /** Where an app sends the person to agree to connect it. */
+  CONNECT_APP = '/connect',
 }
 
 export const accountPath = (id: string): string => `${ROUTES.ACCOUNTS}/${id}`;

@@ -9,6 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from src.contracts.dto.identity.user_dto import UserDTO
 from src.core.activity import note_actor
+from src.core.app_scope import app_may
 from src.core.client_ip import source_ip
 from src.core.config import get_settings
 from src.core.context import Actor
@@ -37,6 +38,9 @@ async def get_current_user(
     if credentials is None:
         raise UnauthorizedError("Not authenticated")
     user = await auth.current_user(credentials.credentials, client_ip(request))
+    kind = user.sign_in.app_kind
+    if kind and not app_may(kind, request.method, request.url.path):
+        raise ForbiddenError("This app may not do that. Use the PAMX console.")
     if (
         mfa.is_required(user)
         and not request.url.path.startswith(_MFA_ENROLMENT_PATHS)

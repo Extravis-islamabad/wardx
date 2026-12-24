@@ -6,6 +6,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build
+# For people to download from the console (Security, "Connected apps").
+RUN apk add --no-cache zip && mkdir dist/downloads \
+    && cd clients/browser-extension && zip -qr /src/dist/downloads/pamx-browser-extension.zip . -x 'tests/*'
 
 FROM nginx:1.27-alpine
 COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template

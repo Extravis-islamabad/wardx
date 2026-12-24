@@ -1,6 +1,7 @@
 """Privileged accounts router.
 
 GET    /accounts                     — page through accounts (target, safe, search)
+GET    /accounts/for-site            — those for the web site someone is on
 GET    /accounts/{account_id}        — one account
 POST   /accounts                     — add an account, optionally with its secret
 PATCH  /accounts/{account_id}        — change check-out policy
@@ -155,6 +156,21 @@ async def account_stats(
     service: AccountServiceDep, actor: ActorDep
 ) -> APIResponse[AccountStatsResponse]:
     return ok(AccountStatsResponse(**asdict(await service.stats(actor))))
+
+
+@router.get(
+    "/for-site",
+    response_model=APIResponse[list[AccountResponse]],
+    dependencies=[Depends(require_permission(INVENTORY_VIEW))],
+    summary="The accounts you see for a web site, by its exact host name",
+    responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE, **VALIDATION_ERROR_RESPONSE},
+)
+async def accounts_for_site(
+    service: AccountServiceDep,
+    actor: ActorDep,
+    host: Annotated[str, Query(max_length=253, pattern=r"^[a-z0-9.:-]+$")],
+) -> APIResponse[list[AccountResponse]]:
+    return ok([account_response(a) for a in await service.for_site(actor, host)])
 
 
 @router.get(

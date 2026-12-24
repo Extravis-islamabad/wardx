@@ -67,7 +67,7 @@ def _hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def _named(random: str) -> str:
+def named(random: str) -> str:
     """With the company in front, so its database can be asked. A SAML RelayState may have 80
     characters: 32, 1 and 43."""
     return f"{current_tenant().tenant_id.hex}{_SEPARATOR}{random}"
@@ -110,7 +110,7 @@ class SsoService:
         if await self._repo.begun_from(source_ip) >= _MAX_BEGUN:
             await self._repo.commit()
             raise TooManySignIns("Too many sign-ins were started from here. Wait some minutes.")
-        state = _named(secrets.token_urlsafe(32))
+        state = named(secrets.token_urlsafe(32))
         nonce, code_verifier = f"_{secrets.token_hex(20)}", None
         if provider.kind == SsoKind.OIDC:
             code_verifier = secrets.token_urlsafe(48)
@@ -145,7 +145,7 @@ class SsoService:
         if begun is None:
             raise SsoError(_EXPIRED)
         provider = await self._providers.get(begun.provider_id)
-        code = _named(secrets.token_urlsafe(32))
+        code = named(secrets.token_urlsafe(32))
         try:
             if provider.kind != kind or not provider.enabled:
                 raise SsoError(_EXPIRED)

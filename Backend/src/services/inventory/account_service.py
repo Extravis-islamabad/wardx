@@ -18,6 +18,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from dataclasses import replace
+from urllib.parse import urlsplit
 
 from src.contracts.dto.dashboard.stats_dto import AccountStatsDTO
 from src.contracts.dto.inventory.account_dto import AccountDTO, AccountFilterDTO
@@ -43,6 +44,15 @@ HIGH_RISK_EMPTY_PASSWORD = "high_risk_empty_password"
 class EmptySecretRefused(AppError):
     status_code = 422
     code = "empty_secret"
+
+
+def host_of(address: str) -> str:
+    """The host name in an address, which may be a whole web address."""
+    try:
+        found = urlsplit(address if "://" in address else f"//{address}").hostname
+    except ValueError:
+        return ""
+    return (found or "").lower()
 
 
 async def ensure_no_active_checkouts(
@@ -87,6 +97,11 @@ class AccountService:
         visible = await self._access.listable_safe_ids(actor)
         filters = replace(filters, safe_ids=visible, viewer_id=actor.id)
         return await self._accounts.list(filters, page=page, page_size=page_size)
+
+    async def for_site(self, actor: Actor, host: str) -> list[AccountDTO]:
+        """The accounts for exactly this host: a longer name around it is another site."""
+        rows, _ = await self.list(actor, AccountFilterDTO(search=host), page=1, page_size=200)
+        return [a for a in rows if host_of(a.target.address) == host]
 
     async def stats(self, actor: Actor) -> AccountStatsDTO:
         """KPI counts over the accounts ``list`` would show this actor."""

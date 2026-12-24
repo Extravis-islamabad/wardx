@@ -5,5 +5,6 @@ export const authKeys = {
   mfa: () => ['auth', 'mfa'] as const,
   securityKeys: () => ['auth', 'mfa', 'keys'] as const,
   options: () => ['auth', 'options'] as const,
+  apps: () => ['auth', 'apps'] as const,
   sso: (company: string) => ['auth', 'sso', company] as const,
 };

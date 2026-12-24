@@ -10,6 +10,7 @@ from src.routers.v1.discovery import discovery
 from src.routers.v1.health import health
 from src.routers.v1.identity import (
     auth,
+    connected_apps,
     mfa,
     roles,
     second_step,
@@ -44,6 +45,7 @@ for _module in (
     sign_in_networks,
     sso,
     sso_providers,
+    connected_apps,
     tenants,
     keys,
     targets,

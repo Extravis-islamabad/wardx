@@ -4,7 +4,7 @@
   cannot name another.
 - Signing in: the company code typed with the user name.
 - Signing in through an identity provider: the same code, then the company in the state that
-  goes there and comes back.
+  goes there and comes back. An app that is being connected: the same, in its code.
 - An application asking for a token: the code in front of its client id (``acme/app-1``).
 
 No code, or a token without a company, means the default company. A company that is
@@ -40,6 +40,7 @@ _BODY_TOKENS = {
 }
 _SSO = f"{_API}/auth/sso"
 _SSO_FORM_LIMIT = 1_000_000
+_APP_TOKEN = f"{_API}/auth/apps/token"
 _PROVIDER = f"{_API}/provider/"
 _PROVIDER_TOKEN = f"{_PROVIDER}token"
 COMPANY_SEPARATOR = "/"
@@ -97,7 +98,11 @@ async def _of_sso(request: Request) -> TenantContext:
         "acs": (await sso_form(request)).get("RelayState") if step == "acs" else None,
         "finish": (await _body(request)).get("code") if step == "finish" else None,
     }.get(step)
-    tenant_id = named_tenant(named)
+    return await _of_named(named)
+
+
+async def _of_named(value: Any) -> TenantContext:
+    tenant_id = named_tenant(value)
     tenant = await registry.by_id(tenant_id) if tenant_id else None
     return tenant.context() if tenant else DEFAULT_TENANT
 
@@ -137,6 +142,8 @@ async def get_tenant(request: Request) -> TenantContext:
         tenant = await _of_company(request, (await _body(request)).get("company"))
     elif path == _SSO or path.startswith(f"{_SSO}/"):
         tenant = await _of_sso(request)
+    elif path == _APP_TOKEN:
+        tenant = await _of_named((await _body(request)).get("code"))
     elif path == _PROVIDER_TOKEN:
         tenant = await _of_client(request)
     elif path in _BODY_TOKENS:

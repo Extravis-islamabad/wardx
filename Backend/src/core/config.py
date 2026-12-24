@@ -52,6 +52,13 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:3741"]
 
+    # The browser extensions that may be connected: PAMX's own for Chrome and Edge, and for
+    # Firefox (docs/phase1/CONNECTED_APPS.md). One published under another id is added here.
+    extension_ids: list[str] = [
+        "ldbfnojlgegdjmahgdlhcnlpiaenploh",
+        "943cfc8b17a73a481e9ca80fcfd891aaf2d56f1b",
+    ]
+
     # Roles that must enrol in MFA before using anything else, e.g. ["admin","approver"].
     mfa_required_roles: list[str] = []
     mfa_token_minutes: int = 5

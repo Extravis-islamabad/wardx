@@ -41,6 +41,8 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/api/v1/auth/sso/callback"),
         ("POST", "/api/v1/auth/sso/acs"),
         ("POST", "/api/v1/auth/sso/finish"),
+        # A connected app: its one-use code and its secret (connected_app_service.py).
+        ("POST", "/api/v1/auth/apps/token"),
         # Credential provider: authenticates by client credentials (client_id + secret),
         # IP allowlist and failed-attempt rate limits (docs/phase1/CREDENTIAL_PROVIDER.md §2).
         ("POST", "/api/v1/provider/token"),

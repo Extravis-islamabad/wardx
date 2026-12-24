@@ -40,6 +40,7 @@ from src.errors.exceptions import (
     UnauthorizedError,
 )
 from src.models import utcnow
+from src.repositories.identity.connected_app_repository import ConnectedAppRepository
 from src.repositories.identity.group_cache_repository import GroupCacheRepository
 from src.repositories.identity.user_repository import UserRepository
 from src.services.audit.audit_service import AuditService
@@ -62,7 +63,9 @@ class AuthService:
         group_cache: GroupCacheRepository,
         networks: SignInNetworkService,
         keys: SecurityKeyService,
+        apps: ConnectedAppRepository,
     ) -> None:
+        self._apps = apps
         self._users = users
         self._mfa = mfa
         self._directory = directory
@@ -326,7 +329,7 @@ class AuthService:
         current = await self._users.get(user_id)
         if current is None or current.token_version != claims["tv"]:
             raise UnauthorizedError("Sign in again")
-        await self._check_address(current, source_ip)
+        await self.check_address(current, source_ip)
         return replace(current, sign_in=sign_in_of(claims)), claims.get("more")
 
     async def begin_key(
@@ -360,12 +363,23 @@ class AuthService:
             user = await self._users.get(uuid.UUID(claims["sub"]))
         except ValueError as exc:
             raise UnauthorizedError("Invalid token") from exc
-        if user is None or not user.is_active or user.token_version != claims["tv"]:
-            raise UnauthorizedError("Session is no longer valid")
-        await self._check_address(user, source_ip)
+        await self._ensure_valid(user, claims)
+        await self.check_address(user, source_ip)
+        if app_id := sign_in_of(claims).app_id:
+            await self._apps.used(app_id, source_ip)
+            await self._apps.commit()
         return self.issue_tokens(replace(user, sign_in=sign_in_of(claims)))
 
-    async def _check_address(self, user: UserDTO, source_ip: str | None) -> None:
+    async def _ensure_valid(self, user: UserDTO | None, claims: dict) -> None:
+        version = claims["tv"]
+        if user is not None and (app_id := sign_in_of(claims).app_id):
+            # A connected app: what it was connected at counts, and that it still is.
+            app = await self._apps.live(app_id)
+            version = app.token_version if app and app.user_id == user.id else None
+        if user is None or not user.is_active or user.token_version != version:
+            raise UnauthorizedError("Session is no longer valid")
+
+    async def check_address(self, user: UserDTO, source_ip: str | None) -> None:
         if not await self._networks.allows(user, source_ip):
             raise UnauthorizedError("Your account cannot be used from this address")
 
@@ -379,15 +393,17 @@ class AuthService:
         except ValueError as exc:
             raise UnauthorizedError("Invalid token") from exc
         user = await self._users.get(user_id)
-        if user is None or not user.is_active or user.token_version != claims["tv"]:
-            raise UnauthorizedError("Session is no longer valid")
-        await self._check_address(user, source_ip)
+        await self._ensure_valid(user, claims)
+        await self.check_address(user, source_ip)
         return replace(user, sign_in=sign_in_of(claims))
 
     async def logout_everywhere(self, actor: Actor) -> None:
-        """Invalidate every token issued to the user so far."""
+        """Invalidate every token issued to the user so far, but for the apps they connected:
+        those are disconnected one by one."""
         user = await self._users.get(actor.id, lock=True)
-        await self._users.update(actor.id, {"token_version": user.token_version + 1})
+        old, new = user.token_version, user.token_version + 1
+        await self._users.update(actor.id, {"token_version": new})
+        await self._apps.carry_along(actor.id, old, new)
         await self._audit.record(actor, "auth.logout", object_type="user", object_id=actor.id)
         await self._users.commit()
 
