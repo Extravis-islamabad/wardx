@@ -170,6 +170,16 @@ jobs:
           New-LocalUser pamxadmin -Password $password | Out-Null
           Add-LocalGroupMember Administrators pamxadmin
       - run: .venv/Scripts/python -m pytest -q -p no:cacheprovider tests/integration/rotation/test_windows.py -k real
+      # The desktop client: with the compiler inside Windows, against a real API and gateway.
+      - shell: powershell
+        run: |
+          foreach ($what in @{}, @{ Tests = $true }) { ./build.ps1 @what; if ($LASTEXITCODE) { exit 1 } }
+          bin/Tests.exe; if ($LASTEXITCODE) { exit 1 }
+          bin/Tests.exe desktop 127.0.0.1 3399; exit $LASTEXITCODE
+        working-directory: Frontend/clients/desktop-client
+      - run: .venv/Scripts/python -m pytest -q -p no:cacheprovider tests/integration/test_desktop_client.py
+        env:
+          WARDX_TEST_CLIENT: ${{ github.workspace }}/Frontend/clients/desktop-client/bin/Tests.exe
 
   frontend:
     runs-on: ubuntu-latest

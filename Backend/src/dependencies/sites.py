@@ -35,3 +35,10 @@ async def get_site_service(session: SQLSessionDep) -> SiteService:
 
 
 SiteServiceDep = Annotated[SiteService, Depends(get_site_service)]
+
+
+async def get_gateway_host_key(session: SQLSessionDep) -> str | None:
+    return await SiteRepository(session).gateway_key()
+
+
+GatewayHostKeyDep = Annotated[str | None, Depends(get_gateway_host_key)]

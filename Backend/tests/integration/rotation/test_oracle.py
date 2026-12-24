@@ -171,9 +171,8 @@ async def test_signing_in(oracle, cert):
         "orclpdb1",
         0,
     )
-    assert (
-        await _verify(cert, password="Wrong-Passw0rd-1")
-    ).outcome == Outcome.AUTH_FAILED  # gitleaks:allow
+    refused = await _verify(cert, password="Wrong-Passw0rd-1")  # gitleaks:allow
+    assert refused.outcome == Outcome.AUTH_FAILED
     for code, outcome, words in (
         ("ORA-28000", Outcome.REJECTED_BY_DEVICE, "is locked"),
         ("ORA-28001", Outcome.REJECTED_BY_DEVICE, "expired"),

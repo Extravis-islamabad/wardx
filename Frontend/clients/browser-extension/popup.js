@@ -192,7 +192,7 @@ $('disconnect').addEventListener('click', (event) =>
 
 async function start() {
   server = (await chrome.storage.local.get('server')).server ?? '';
-  $('server').value = server;
+  $('server').value ||= server; // not over what was typed meanwhile
   [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   try {
     const url = new URL(tab?.url ?? '');

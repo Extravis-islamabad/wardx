@@ -18,6 +18,12 @@ export function ConnectedApps() {
         disconnect the ones you do not know or no longer use.
       </Text>
       <p className="mb-0 mt-2 text-xs">
+        <a href="/downloads/PAMX.exe" download>
+          Get the desktop client
+        </a>{' '}
+        for Windows: desktops in tabs and terminals, one double-click away. Nothing to install, just start it.
+      </p>
+      <p className="mb-0 mt-1 text-xs">
         <a href="/downloads/pamx-browser-extension.zip" download>
           Get the browser extension
         </a>{' '}

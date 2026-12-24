@@ -41,3 +41,27 @@ codes; accounts by a web address in a template field; Safari.
 
 Tested in CI with a real Chrome against a real PAMX. **Not yet tried: Edge and Firefox, and real
 sites** (forms differ widely).
+
+## Desktop client
+
+`Frontend/clients/desktop-client`: `PAMX.exe`, for Windows 10 and 11. It needs only the .NET
+Framework that is part of Windows. The web console's image builds it and offers it for download;
+`build.ps1` builds it on any Windows, with the compiler inside Windows.
+
+- **Desktops** open in tabs, in Windows' own Remote Desktop control, through the RDP port of the
+  gateway ([RDP client](REMOTE_DESKTOP.md)). That port must be set up and reachable.
+- **Terminals** open in a window of their own, with the ssh of Windows and a gateway password that
+  works once. ssh asks the program for it: it is on no command line. The gateway's host key comes
+  from PAMX (`GET /gateway/info`), so a false gateway is refused without asking the person.
+- **Web sites** open in the browser.
+- **Copy password** is a normal use of the credential; it leaves the clipboard after 30 seconds and
+  stays out of the clipboard history. "Held by me" gives it back.
+- It keeps the server's address on the computer, nothing else. Closing it ends the connection.
+
+Not there yet: terminals in tabs; asking for access (it points to the console); macOS and Linux.
+
+The program is **not signed**: Windows warns at the first start ("More info", "Run anyway"), and
+some companies block it. That needs a code-signing certificate of your own.
+
+Tested in CI on a real Windows against a real API and SSH gateway. **Not yet tried: a real Windows
+desktop in a tab**; so far the control only reported a server it could not reach.

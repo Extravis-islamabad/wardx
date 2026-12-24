@@ -4,3 +4,5 @@ dist
 .env.*
 !.env.example
 *.md
+clients/desktop-client/bin
+clients/desktop-client/obj

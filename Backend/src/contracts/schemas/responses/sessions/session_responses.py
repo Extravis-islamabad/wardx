@@ -68,6 +68,8 @@ class GatewayInfoResponse(BaseModel):
     web: bool
     # Remote desktops can be opened in an RDP client of one's own.
     rdp_client: bool
+    # The gateway's SSH host key, so a client knows it before the first connection.
+    host_key: str | None
 
 
 class DesktopTicketResponse(BaseModel):

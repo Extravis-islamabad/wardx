@@ -1,5 +1,11 @@
 # PAMX web console: build with Node, serve the static bundle with nginx,
 # which also proxies /api to the backend so the browser sees one origin.
+# The desktop client, for people to download from the console. .NET Framework, built on Linux.
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS desktop
+WORKDIR /src
+COPY clients/desktop-client ./
+RUN dotnet build PAMX.csproj -c Release -o /out -nologo -v quiet
+
 FROM node:20-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
@@ -9,6 +15,7 @@ RUN npm run build
 # For people to download from the console (Security, "Connected apps").
 RUN apk add --no-cache zip && mkdir dist/downloads \
     && cd clients/browser-extension && zip -qr /src/dist/downloads/pamx-browser-extension.zip . -x 'tests/*'
+COPY --from=desktop /out/PAMX.exe dist/downloads/PAMX.exe
 
 FROM nginx:1.27-alpine
 COPY docker/nginx.conf.template /etc/nginx/templates/default.conf.template

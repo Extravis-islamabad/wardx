@@ -35,7 +35,11 @@ from src.core.config import get_settings
 from src.core.enums import Protocol
 from src.core.permissions import ACCESS_USE, INVENTORY_MANAGE
 from src.dependencies.auth import ActorDep, require_permission
-from src.dependencies.sessions import DesktopTicketServiceDep, HostKeyServiceDep
+from src.dependencies.sessions import (
+    DesktopTicketServiceDep,
+    HostKeyServiceDep,
+)
+from src.dependencies.sites import GatewayHostKeyDep
 from src.dependencies.tenant import TenantDep
 from src.errors.exceptions import ConflictError
 from src.gateway.naming import COMPANY_SEPARATOR, SEPARATOR
@@ -51,7 +55,9 @@ router = APIRouter(tags=["sessions"])
     summary="How to connect through the SSH gateway",
     responses={**UNAUTHORIZED_RESPONSE},
 )
-async def gateway_info(tenant: TenantDep) -> APIResponse[GatewayInfoResponse]:
+async def gateway_info(
+    tenant: TenantDep, host_key: GatewayHostKeyDep
+) -> APIResponse[GatewayInfoResponse]:
     s = get_settings()
     prefix = "" if tenant.is_default else f"{tenant.slug}{COMPANY_SEPARATOR}"
     return ok(
@@ -61,6 +67,7 @@ async def gateway_info(tenant: TenantDep) -> APIResponse[GatewayInfoResponse]:
             web=Protocol.HTTPS in s.screen_protocols,
             rdp_client=bool(s.rdp_door),
             port=s.gateway_port,
+            host_key=host_key,
             login_format=f"{prefix}<you>{SEPARATOR}<account>{SEPARATOR}<target>",
         )
     )

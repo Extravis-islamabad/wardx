@@ -7,3 +7,6 @@ ef7bc646bbcd9cf6c88e51dff6240d66bd0faade:Backend/tests/integration/test_custom_r
 ef7bc646bbcd9cf6c88e51dff6240d66bd0faade:Backend/tests/integration/test_custom_roles.py:generic-api-key:148
 # A made-up wrong password in the Oracle tests; reviewed 2026-12-25, not a credential.
 88b050df5ce90db00efcfe482b18bee50dbc7b4d:Backend/tests/integration/rotation/test_oracle.py:generic-api-key:174
+95bc5eb0ce9db0ae20bbe7237ce133198a10fd64:Backend/tests/integration/rotation/test_oracle.py:generic-api-key:175
+# The browser extension's public key: a manifest's "key" gives the extension its fixed id.
+95bc5eb0ce9db0ae20bbe7237ce133198a10fd64:Frontend/clients/browser-extension/manifest.json:generic-api-key:6
