@@ -14,5 +14,7 @@ export {
   useSaveSafePolicy,
   useSafeAudit,
   useSafeAppFetch,
+  useSafeDesktop,
+  useSaveSafeDesktop,
   useSaveSafeAppFetch,
 } from './useSafes';

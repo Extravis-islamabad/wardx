@@ -28,6 +28,8 @@ POLICY_COLUMNS = (
     # application access
     "allow_app_fetch",
     "app_cache_seconds",
+    # remote desktops
+    "desktop_transfers",
 )
 _LEVEL_COLUMNS = ("position", "required_approvals", "approver_type", "approver_key")
 

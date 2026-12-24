@@ -1,7 +1,8 @@
 """One remote desktop session: browser <-> gateway <-> guacd <-> target.
 
 The gateway logs in with the vaulted password; the browser only ever receives the picture.
-What the browser sends is limited to keyboard, mouse and window size. Everything drawn is
+What the browser sends is limited to keyboard, mouse and window size, and to clipboard texts
+and files where the folder allows them (transfers.py, file_transfers.py). Everything drawn is
 recorded as it is forwarded, with the pointer but not the keys (they would include any
 password typed on the remote screen).
 """
@@ -18,17 +19,22 @@ import structlog
 from starlette.websockets import WebSocket, WebSocketDisconnect, WebSocketState
 
 from src.core.config import Settings
+from src.core.enums import Transfer
 from src.gateway.broker import Broker, CloseOrder, Grant
+from src.gateway.file_transfers import FILES, FileTransfers
 from src.gateway.guac import GuacdConnection, GuacError, InstructionParser, encode
 from src.gateway.recording_writer import RecordingWriter
+from src.gateway.shared_folder import FolderFull, SharedFolder
+from src.gateway.transfers import ClipboardTransfers, Crossed
 from src.transport import rdp_tls
 from src.transport.routeros_api import Unavailable
 from src.transport.sites import reached
 
 logger = structlog.get_logger(__name__)
 
-# Nothing else from the browser reaches guacd: no clipboard, files or connection changes.
+# Besides these only allowed clipboard texts reach guacd: no files, no connection changes.
 ALLOWED = frozenset({"sync", "key", "mouse", "touch", "size", "ack", "nop", "disconnect"})
+_CLIPBOARD = frozenset({"clipboard", "blob", "end"})
 INTERNAL = ""  # the tunnel's own messages: its id and pings
 # Guacamole status codes: what the browser shows, and what the session is recorded as.
 SERVER_ERROR, SESSION_CLOSED, DENIED = 0x0200, 0x020B, 0x0303
@@ -36,12 +42,20 @@ _CLIENT_TIMEOUT = 0x0308  # the browser fell silent: a closed laptop, a lost net
 _ENDED = {0x0000, 0x0209, 0x020A, SESSION_CLOSED}
 _SEND_SECONDS = 5
 _PROBE_SECONDS = 8
+_WAITING_REPORTS = 100  # beyond these the session waits for the database
+_REPORT_SECONDS = 15
+_DRIVE_NAME = "Files"  # Windows shows it as "Files on PAMX"
+_CLIENT_NAME = "PAMX"
 
 
 def split_domain(username: str) -> tuple[str, str]:
     r"""(domain, user) of ``DOMAIN\user``; ``user@domain`` is understood as it is."""
     domain, separator, user = username.partition("\\")
     return (domain, user) if separator else ("", username)
+
+
+def _no(allowed: bool) -> str:
+    return "false" if allowed else "true"
 
 
 class SessionFailed(Exception):
@@ -111,6 +125,11 @@ class DesktopSession:
         self._ways = contextlib.AsyncExitStack()
         # guacd's last error instruction: why the remote side ended it.
         self._error: tuple[str, int] | None = None
+        self._texts = ClipboardTransfers(grant.transfers)
+        self._folder: SharedFolder | None = None
+        self._files: FileTransfers | None = None
+        self._crossed: asyncio.Queue[Crossed | None] = asyncio.Queue()
+        self._started = time.monotonic()
         self._from_target = 0
         self._from_user = 0
 
@@ -157,7 +176,25 @@ class DesktopSession:
                 company=self.broker.tenant.tenant_id,
             )
         )
-        return await self._connect(*await self._check_certificate())
+        security, pin = await self._check_certificate()
+        if self.grant.transfers & FILES:
+            await self._share_folder()
+        return await self._connect(security, pin)
+
+    async def _share_folder(self) -> None:
+        folder = SharedFolder(self._settings.desktop_files_dir, self.grant.session_id)
+        try:
+            await folder.create()
+        except OSError as exc:
+            logger.error("desktop_files_dir_unusable", error=str(exc))
+            raise SessionFailed("The folder for file transfer cannot be used") from exc
+        self._folder = folder
+        self._files = FileTransfers(
+            folder.path,
+            self.grant.transfers,
+            self._settings.desktop_file_max_mb * 1_000_000,
+            _DRIVE_NAME,
+        )
 
     async def _enter(self, way):
         try:
@@ -203,6 +240,17 @@ class DesktopSession:
     async def _connect(self, security: str, pin: str) -> GuacdConnection:
         timeout = self._settings.target_connect_timeout_seconds
         domain, username = split_domain(self.grant.account_username)
+        allowed = self.grant.transfers
+        drive = {}
+        if self._folder is not None:
+            drive = {
+                "enable-drive": "true",
+                "drive-name": _DRIVE_NAME,
+                "drive-path": self._folder.path.as_posix(),
+                # The gateway moves the files itself; guacd only shows the target the drive.
+                "disable-upload": "true",
+                "disable-download": "true",
+            }
         return await GuacdConnection.open(
             self._settings.guacd_host,
             self._settings.guacd_port,
@@ -217,11 +265,13 @@ class DesktopSession:
                 "security": security,
                 "ignore-cert": "false",
                 "cert-fingerprints": rdp_tls.freerdp_fingerprint(pin),
+                "client-name": _CLIENT_NAME,
                 "resize-method": "display-update",
-                "disable-copy": "true",
-                "disable-paste": "true",
+                "disable-copy": _no(Transfer.COPY in allowed),
+                "disable-paste": _no(Transfer.PASTE in allowed),
                 "disable-audio": "true",
                 "enable-font-smoothing": "true",
+                **drive,
             },
             size=self._size,
             wait_seconds=timeout,
@@ -235,6 +285,9 @@ class DesktopSession:
             asyncio.create_task(self._to_target()),
             asyncio.create_task(self._ordered.wait()),
         ]
+        if self._folder is not None:
+            tasks.append(asyncio.create_task(self._watch_folder()))
+        reporter = asyncio.create_task(self._report())
         try:
             done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
             for task in done:
@@ -243,10 +296,57 @@ class DesktopSession:
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+            await self._finish_reports(reporter)
+
+    async def _watch_folder(self) -> None:
+        try:
+            await self._folder.watch(self._settings.desktop_files_max_mb * 1_000_000)
+        except FolderFull:
+            raise SessionFailed(
+                "The drive for files is full. Connect again to go on; its files are gone."
+            ) from None
+
+    # ── What crossed, on record ──
+
+    async def _note_crossed(self) -> None:
+        for transfers in filter(None, (self._texts, self._files)):
+            for crossed in transfers.crossed():
+                self._crossed.put_nowait(crossed)
+        if self._crossed.qsize() > _WAITING_REPORTS:
+            await self._crossed.join()
+
+    async def _report(self) -> None:
+        while (crossed := await self._crossed.get()) is not None:
+            try:
+                await self.broker.record_transfer(
+                    self.grant, round(time.monotonic() - self._started, 3), crossed
+                )
+            except Exception:
+                # Nothing crosses without a record, as with the recording itself.
+                logger.exception("transfer_not_recorded", session_id=str(self.grant.session_id))
+                for transfers in filter(None, (self._texts, self._files)):
+                    transfers.allowed = frozenset()
+                self.order_close(CloseOrder("failed", "A transfer could not be recorded"))
+            finally:
+                self._crossed.task_done()
+
+    async def _finish_reports(self, reporter: asyncio.Task) -> None:
+        for transfers in filter(None, (self._texts, self._files)):
+            transfers.close()
+        try:
+            async with asyncio.timeout(_REPORT_SECONDS):
+                await self._note_crossed()
+                self._crossed.put_nowait(None)
+                await reporter
+        except TimeoutError:
+            logger.error("transfers_not_recorded", session_id=str(self.grant.session_id))
 
     async def _to_browser(self) -> None:
+        if self._files is not None:
+            await self._send(self._files.greeting())
         limit = self._settings.desktop_recording_max_mb * 1_000_000
         while found := await self._guacd.read():
+            shown, kept = [], []
             for instruction in found:
                 if instruction.opcode == "error" and len(instruction.args) > 1:
                     text, code = instruction.args[:2]
@@ -256,12 +356,19 @@ class DesktopSession:
                     return
                 if instruction.opcode == "sync" and instruction.args:
                     self._recording.synced(instruction.args[0])
-            text = "".join(i.raw for i in found)
+                to_browser, to_recording = self._texts.from_target(instruction)
+                if to_browser:
+                    shown.append(instruction.raw)
+                if to_recording:
+                    kept.append(instruction.raw)
+            await self._note_crossed()
+            text = "".join(shown)
             self._from_target += len(text)
-            self._recording.add(text)
+            self._recording.add("".join(kept))
             if self._recording.size > limit:
                 raise SessionFailed("The recording reached its size limit. Connect again to go on.")
-            await self._ws.send_text(text)
+            if text:
+                await self._ws.send_text(text)
 
     async def _to_target(self) -> None:
         parser = InstructionParser()
@@ -276,10 +383,21 @@ class DesktopSession:
                 if instruction.opcode == INTERNAL:
                     if instruction.args[:1] == ("ping",):
                         await self._ws.send_text(instruction.raw)
+                    continue
+                if self._files and (answer := self._files.handle(instruction)) is not None:
+                    if answer:
+                        await self._ws.send_text(answer)
                 elif instruction.opcode in ALLOWED:
                     forward.append(instruction.raw)
                     if instruction.opcode == "mouse":
                         self._recording.add(instruction.raw)
+                elif instruction.opcode in _CLIPBOARD:
+                    onward, answer = self._texts.from_user(instruction)
+                    if onward:
+                        forward.append(onward)
+                    if answer:
+                        await self._ws.send_text(answer)
+            await self._note_crossed()
             if forward:
                 await self._guacd.write("".join(forward))
 
@@ -293,6 +411,8 @@ class DesktopSession:
         if self._guacd is not None:
             self._guacd.close()
         await self._ways.aclose()
+        if self._folder is not None:
+            await self._folder.remove()
         recording: dict = {}
         if self._recording is not None:
             try:

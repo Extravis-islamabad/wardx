@@ -24,6 +24,15 @@ export function useSessionCommands(sessionId: string | undefined, live: boolean)
   });
 }
 
+/** Texts and files that crossed a remote desktop; polled while the session is still live. */
+export function useSessionTransfers(sessionId: string, live: boolean) {
+  return useQuery({
+    queryKey: sessionsKeys.transfers(sessionId),
+    queryFn: async () => (await sessionsService.transfers(sessionId)).data,
+    refetchInterval: live ? LIVE_COMMANDS_POLL_MS : false,
+  });
+}
+
 /** The cast is fetched with the user's token, never by URL; a recording never changes. */
 export function useSessionRecording(sessionId: string, desktop = false) {
   return useQuery({

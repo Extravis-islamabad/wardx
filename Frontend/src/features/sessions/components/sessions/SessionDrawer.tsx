@@ -1,7 +1,7 @@
 import { Descriptions, Drawer, Table, Tabs, Typography, type TableProps } from 'antd';
 import { useState } from 'react';
 import { StatusTag } from '@/components';
-import { SCREEN_MODES, SessionStatus } from '@/constants/enums/sessions';
+import { SCREEN_MODES, SessionMode, SessionStatus } from '@/constants/enums/sessions';
 import { StatusVariant } from '@/constants/enums/status';
 import { SessionDrawerTab, sessionDuration } from '@/features/sessions/constants';
 import { useSessionCommands } from '@/features/sessions/hooks';
@@ -9,6 +9,7 @@ import type { GatewaySession, SessionCommand } from '@/services/sessions-service
 import { fmtTime } from '@/utils/format';
 import { DesktopPlayer } from '../desktop/DesktopPlayer';
 import { RecordingPlayer } from './RecordingPlayer';
+import { TransfersTable } from './TransfersTable';
 
 const DRAWER_SIZE = 960;
 
@@ -88,6 +89,11 @@ export function SessionDrawer({ session, onClose }: { session: GatewaySession | 
                     {session.status === SessionStatus.ACTIVE ? 'Available when the session ends.' : 'No recording.'}
                   </Typography.Text>
                 ),
+              },
+              session.mode === SessionMode.DESKTOP && {
+                key: SessionDrawerTab.TRANSFERS,
+                label: 'Transfers',
+                children: <TransfersTable sessionId={session.id} live={session.status === SessionStatus.ACTIVE} />,
               },
               // A desktop has no command lines to list.
               !desktop && {

@@ -16,7 +16,7 @@ from __future__ import annotations
 import contextlib
 import uuid
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -35,7 +35,7 @@ from src.dependencies.identity import build_auth_service, build_mfa_service
 from src.dependencies.inventory import build_account_service, build_target_service
 from src.dependencies.keys import build_tenant_key_service
 from src.dependencies.rotation import build_rotation_guard
-from src.dependencies.safes import build_safe_access_service
+from src.dependencies.safes import build_safe_access_service, build_safe_desktop_service
 from src.dependencies.sessions import (
     build_command_rule_service,
     build_desktop_ticket_service,
@@ -47,6 +47,7 @@ from src.dependencies.sessions import (
 from src.dependencies.vault import build_vault_service
 from src.errors.exceptions import AppError
 from src.gateway.policy import CommandPolicy
+from src.gateway.transfers import Crossed
 from src.models import utcnow
 from src.services.inventory.account_service import ACCOUNT_SECRET
 
@@ -87,6 +88,8 @@ class Grant:
     owns_checkout: bool
     expires_at: datetime
     policy: CommandPolicy
+    # What may cross a remote desktop: any of Transfer.
+    transfers: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -246,6 +249,9 @@ class Broker:
         policy = await build_command_rule_service(session).policy_for(
             RuleScopeDTO(account_id=account.id, target_id=target.id, platform=target.platform)
         )
+        transfers: frozenset[str] = frozenset()
+        if target.protocol == Protocol.RDP:
+            transfers = await build_safe_desktop_service(session).allowed(account.safe_id)
         session_id = await build_gateway_session_service(session).start(
             actor,
             checkout_id=checkout.id,
@@ -280,6 +286,7 @@ class Broker:
             owns_checkout=owns,
             expires_at=checkout.expires_at,
             policy=policy,
+            transfers=transfers & self.settings.desktop_transfers,
         )
 
     async def _obtain_checkout(
@@ -368,6 +375,12 @@ class Broker:
                 blocked_rule=blocked_rule,
                 blocked=blocked,
                 edited=edited,
+            )
+
+    async def record_transfer(self, grant: Grant, offset: float, crossed: Crossed) -> None:
+        async with self._session() as session:
+            await build_gateway_session_service(session).record_transfer(
+                grant.actor, grant.session_id, offset=offset, **asdict(crossed)
             )
 
     async def close_orders(self, grants: list[Grant]) -> dict[uuid.UUID, CloseOrder]:

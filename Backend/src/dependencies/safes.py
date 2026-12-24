@@ -34,6 +34,7 @@ from src.services.safes.policy_inheritance import PolicyInheritance
 from src.services.safes.safe_access_service import SafeAccessService
 from src.services.safes.safe_app_fetch_service import SafeAppFetchService
 from src.services.safes.safe_audit_service import SafeAuditService
+from src.services.safes.safe_desktop_service import SafeDesktopService
 from src.services.safes.safe_health_service import SafeHealthService
 from src.services.safes.safe_service import SafeService
 
@@ -121,6 +122,19 @@ async def get_safe_app_fetch_service(session: SQLSessionDep) -> SafeAppFetchServ
     return build_safe_app_fetch_service(session)
 
 
+def build_safe_desktop_service(session: AsyncSession) -> SafeDesktopService:
+    return SafeDesktopService(
+        SafeRepository(session),
+        build_safe_access_service(session),
+        build_audit_service(session),
+        build_policy_inheritance(session),
+    )
+
+
+async def get_safe_desktop_service(session: SQLSessionDep) -> SafeDesktopService:
+    return build_safe_desktop_service(session)
+
+
 async def get_safe_service(session: SQLSessionDep) -> SafeService:
     return build_safe_service(session)
 
@@ -144,4 +158,5 @@ SafeServiceDep = Annotated[SafeService, Depends(get_safe_service)]
 SafeHealthServiceDep = Annotated[SafeHealthService, Depends(get_safe_health_service)]
 ApprovalPolicyServiceDep = Annotated[ApprovalPolicyService, Depends(get_approval_policy_service)]
 SafeAuditServiceDep = Annotated[SafeAuditService, Depends(get_safe_audit_service)]
+SafeDesktopServiceDep = Annotated[SafeDesktopService, Depends(get_safe_desktop_service)]
 SafeAppFetchServiceDep = Annotated[SafeAppFetchService, Depends(get_safe_app_fetch_service)]

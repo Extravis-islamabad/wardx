@@ -77,7 +77,15 @@ async def gateway_info(tenant: TenantDep) -> APIResponse[GatewayInfoResponse]:
 async def desktop_ticket(
     account_id: uuid.UUID, service: DesktopTicketServiceDep, actor: ActorDep
 ) -> APIResponse[DesktopTicketResponse]:
-    return ok(DesktopTicketResponse(ticket=await service.issue(actor, account_id)))
+    ticket, transfers = await service.issue(actor, account_id)
+    settings = get_settings()
+    return ok(
+        DesktopTicketResponse(
+            ticket=ticket,
+            transfers=sorted(transfers & settings.desktop_transfers),
+            file_max_bytes=settings.desktop_file_max_mb * 1_000_000,
+        )
+    )
 
 
 @router.post(

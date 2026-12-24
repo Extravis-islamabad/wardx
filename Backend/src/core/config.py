@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from src.core.enums import Protocol
+from src.core.enums import Protocol, Transfer
 
 # Development-only keys are generated here on first start; never used in production.
 DEV_STATE_DIR = Path(".wardx")
@@ -87,6 +87,12 @@ class Settings(BaseSettings):
     desktop_max_sessions: int = 15
     # A session ends when its recording reaches this size: replays are read into memory.
     desktop_recording_max_mb: int = 256
+    # Files to and from a desktop pass through here, one folder per session, removed after it.
+    # guacd has to see it at the same path, as the same user. Empty: no file transfer.
+    desktop_files_dir: str = ""
+    desktop_file_max_mb: int = 200  # one upload
+    # A session ends when its folder grows beyond this: the target writes to it too.
+    desktop_files_max_mb: int = 1024
 
     # ── Sites and their engines (docs/phase1/SITES.md) ──
     # Where the other processes reach the gateway's relay, which leads into the sites. Empty:
@@ -155,6 +161,15 @@ class Settings(BaseSettings):
         if not self.guacd_host:
             return frozenset()
         return frozenset({Protocol.RDP, Protocol.HTTPS} if self.browser_host else {Protocol.RDP})
+
+    @property
+    def desktop_transfers(self) -> frozenset[str]:
+        """What can cross a remote desktop on this server; each folder allows some of it."""
+        if not self.guacd_host:
+            return frozenset()
+        clipboard = {Transfer.PASTE, Transfer.COPY}
+        files = {Transfer.UPLOAD, Transfer.DOWNLOAD} if self.desktop_files_dir else set()
+        return frozenset(clipboard | files)
 
     @property
     def is_production(self) -> bool:

@@ -36,6 +36,7 @@ from src.models.security.alert import Alert
 from src.models.sessions.command_rule import CommandRule
 from src.models.sessions.gateway_session import GatewaySession
 from src.models.sessions.session_command import SessionCommand
+from src.models.sessions.session_transfer import SessionTransfer
 from src.models.vault.secret import Secret
 
 __all__ = [
@@ -76,6 +77,7 @@ __all__ = [
     "Secret",
     "SecretTemplate",
     "SessionCommand",
+    "SessionTransfer",
     "TZ",
     "Site",
     "SiteEngine",

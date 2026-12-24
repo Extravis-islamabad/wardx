@@ -11,5 +11,6 @@ export const safesKeys = {
   health: () => ['safes', 'health'] as const,
   policy: (safeId: string) => ['safes', 'policy', safeId] as const,
   appFetch: (safeId: string) => ['safes', 'app-fetch', safeId] as const,
+  desktop: (safeId: string) => ['safes', 'desktop', safeId] as const,
   audit: (safeId: string, params: PageQuery) => ['safes', 'audit', safeId, params] as const,
 };

@@ -16,7 +16,7 @@ from src.routers.v1.platform import tenants
 from src.routers.v1.provider import apps, credentials, token
 from src.routers.v1.reports import reports
 from src.routers.v1.rotation import account_rotation, changers, dependencies, jobs, safe_policy
-from src.routers.v1.safes import app_fetch, members, policy, safes
+from src.routers.v1.safes import app_fetch, desktop, members, policy, safes
 from src.routers.v1.safes import audit as safe_audit
 from src.routers.v1.security import alerts
 from src.routers.v1.sessions import command_rules, gateway, sessions, tls_cert
@@ -48,6 +48,7 @@ for _module in (
     policy,
     safe_audit,
     app_fetch,
+    desktop,
     apps,
     token,
     credentials,

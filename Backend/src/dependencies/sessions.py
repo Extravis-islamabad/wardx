@@ -118,6 +118,7 @@ def build_tls_cert_service(session: AsyncSession) -> TlsCertService:
 def build_desktop_ticket_service(session: AsyncSession) -> DesktopTicketService:
     from src.dependencies.identity import build_sign_in_network_service, build_user_grant_service
     from src.dependencies.inventory import build_account_service, build_target_service
+    from src.dependencies.safes import build_safe_desktop_service
 
     async def actor_for(user_id: uuid.UUID, source_ip: str | None) -> Actor | None:
         user = await UserRepository(session).get(user_id)
@@ -134,6 +135,7 @@ def build_desktop_ticket_service(session: AsyncSession) -> DesktopTicketService:
         build_target_service(session),
         actor_for,
         available=get_settings().screen_protocols,
+        transfers_of=build_safe_desktop_service(session).allowed,
     )
 
 

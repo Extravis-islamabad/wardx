@@ -35,6 +35,7 @@ def _to_dto(row: Safe, accounts: int = 0, members: int = 0) -> SafeDTO:
         permission_source_id=row.permission_source_id,
         inherit_policy=row.inherit_policy,
         owner_id=row.owner_id,
+        desktop_transfers=tuple(row.desktop_transfers),
     )
 
 

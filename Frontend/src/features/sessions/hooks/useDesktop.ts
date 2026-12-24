@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Guacamole, type GuacClient } from '@/lib/guacamole';
-import { sessionsService } from '@/services/sessions-services';
+import { sessionsService, type DesktopTicket } from '@/services/sessions-services';
 import { errorMessage } from '@/utils/notifyApiError';
+import { useDesktopTransfers } from './useDesktopTransfers';
 
 const TUNNEL = '/api/v1/sessions/desktop';
 /** Pixels from here on are drawn at double density by the browser itself. */
@@ -40,6 +41,8 @@ export function useDesktop(accountId: string) {
   const [state, setState] = useState(DesktopState.CONNECTING);
   const [reason, setReason] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const transfers = useDesktopTransfers();
+  const { attach } = transfers;
 
   useEffect(() => {
     const screen = box.current;
@@ -58,7 +61,7 @@ export function useDesktop(accountId: string) {
     };
 
     const open = async () => {
-      let ticket: string;
+      let ticket: DesktopTicket;
       try {
         ticket = await sessionsService.desktopTicket(accountId);
       } catch (e) {
@@ -79,6 +82,8 @@ export function useDesktop(accountId: string) {
         if (next === Guacamole.Client.State.CONNECTED) setState(DesktopState.OPEN);
         if (next === Guacamole.Client.State.DISCONNECTED) end('The session has ended.');
       };
+
+      const detach = attach(guac, screen, ticket);
 
       const mouse = new Guacamole.Mouse(element);
       mouse.onEach(['mousedown', 'mousemove', 'mouseup'], (e) =>
@@ -115,6 +120,7 @@ export function useDesktop(accountId: string) {
 
       cleanUp = () => {
         window.clearTimeout(settle);
+        detach();
         watcher.disconnect();
         screen.removeEventListener('blur', release);
         screen.removeEventListener('mousedown', focus);
@@ -123,7 +129,7 @@ export function useDesktop(accountId: string) {
         client.current = null;
         guac.disconnect();
       };
-      guac.connect(query(ticket, screen));
+      guac.connect(query(ticket.ticket, screen));
       watcher.observe(screen);
     };
     void open();
@@ -132,7 +138,7 @@ export function useDesktop(accountId: string) {
       over = true;
       cleanUp();
     };
-  }, [accountId, attempt]);
+  }, [accountId, attempt, attach]);
 
   const sendCtrlAltDelete = useCallback(() => {
     for (const down of [1, 0] as const) {
@@ -145,6 +151,7 @@ export function useDesktop(accountId: string) {
     box,
     state,
     reason,
+    transfers,
     sendCtrlAltDelete,
     disconnect: () => client.current?.disconnect(),
     reconnect: () => setAttempt((n) => n + 1),

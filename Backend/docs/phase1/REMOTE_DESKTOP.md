@@ -26,11 +26,38 @@ guacd is Apache Guacamole's daemon, pinned to 1.6.0 (older versions have known h
 
 ## During
 
-- The browser may send keys, pointer and window size. Clipboard, files, printing and sound are
-  off in both directions.
+- The browser may send keys, pointer and window size, and what the folder allows of the
+  clipboard and files (next section). Printing and sound are off in both directions.
 - Kill, check-out expiry, a disabled user and a suspended company end the session within
   seconds, as with SSH.
 - Command rules do not apply: a desktop has no command lines.
+
+## Clipboard and files
+
+Four switches per folder (folder, "Remote desktop"), all off at first and inherited like the
+other policies: **paste**, **copy**, **upload**, **download**. Changing them needs
+"manage_members" on the folder or `safes.manage`, is audited, and counts for sessions opened
+afterwards.
+
+- **Paste** sends the computer's text only when the person presses Ctrl + V (or uses the Transfer
+  panel), never by itself. A copy made inside the desktop is not replaced by an older text.
+- **Copy** hands over text copied in the desktop. Text only, up to 256 KB each way.
+- **Files** go through a drive the desktop shows as "Files on PAMX", with a folder of its own per
+  session, deleted when the session ends (and at gateway start, if something was left). Files
+  can also be dropped onto the desktop.
+- Each text and file is on record with its size, files also with name and SHA-256: in the audit
+  trail (`session.paste`, `.copy`, `.upload`, `.download`) and under Sessions, "Transfers". The
+  contents are kept nowhere, not even in the recording. If that record cannot be written, the
+  session ends.
+- Enforced twice for texts: the gateway drops what is not allowed (`src/gateway/transfers.py`),
+  and guacd is told the same. Files never pass through guacd's own file transfer: the gateway
+  reads and writes the drive (`src/gateway/file_transfers.py`), guacd only shows it to the target.
+- The drive itself is attached when upload or download is allowed, and the target can read and
+  write it either way: with only "upload", what the target writes there cannot be fetched.
+- Files are not scanned for malware.
+
+The gateway and guacd share the volume `desktop-files` at the same path and run as the same user
+(10001). It belongs to one gateway: with several, each has its own guacd and its own volume.
 
 ## Recording
 
@@ -47,6 +74,9 @@ recording, no session. A session ends when its recording reaches
 | `WARDX_GUACD_PORT` | 4822 | |
 | `WARDX_DESKTOP_PORT` | 8742 | Private: only the web server connects |
 | `WARDX_DESKTOP_MAX_SESSIONS` | 15 | Per gateway |
+| `WARDX_DESKTOP_FILES_DIR` | empty: no files | Compose sets `/transfers` |
+| `WARDX_DESKTOP_FILE_MAX_MB` | 200 | One upload |
+| `WARDX_DESKTOP_FILES_MAX_MB` | 1024 | A session's drive; beyond it the session ends |
 | `WARDX_GUACD_MEMORY` | 1536m | Compose: the container's memory limit |
 
 guacd is handed passwords in the clear: keep it on the private Compose network and never publish
@@ -55,10 +85,12 @@ its port.
 ## Tested
 
 CI opens real desktops through a real guacd: xrdp (TLS) and FreeRDP's server with network level
-authentication, with a wrong password and a wrong certificate too. **Not yet tried on a real
-Windows machine.**
+authentication, with a wrong password and a wrong certificate too; clipboard and drive in both
+directions on xrdp. Sessions to a real Windows server have worked; **clipboard and files have not
+been tried on Windows yet.**
 
 ## Not there yet
 
-VNC; the clipboard; signing in to one machine with an account stored on another (a domain
-account works only on a target of its own); opening the desktop in an installed RDP client.
+VNC; clipboard and files for web sessions; pictures and files on the clipboard; signing in to one
+machine with an account stored on another (a domain account works only on a target of its own);
+opening the desktop in an installed RDP client.

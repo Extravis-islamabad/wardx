@@ -46,6 +46,18 @@ class SessionCommandResponse(BaseModel):
     rule_id: uuid.UUID | None
 
 
+class SessionTransferResponse(BaseModel):
+    id: int
+    occurred_at: datetime
+    offset_seconds: float
+    # paste | copy | upload | download
+    action: str
+    file_name: str | None
+    size_bytes: int
+    sha256: str | None
+    completed: bool
+
+
 class GatewayInfoResponse(BaseModel):
     host: str
     port: int
@@ -58,6 +70,9 @@ class GatewayInfoResponse(BaseModel):
 
 class DesktopTicketResponse(BaseModel):
     ticket: str
+    # What may cross this desktop: paste, copy, upload, download.
+    transfers: list[str]
+    file_max_bytes: int
 
 
 class HostKeyProbeResponse(BaseModel):

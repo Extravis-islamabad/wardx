@@ -2,6 +2,7 @@ import { CopyOutlined, EyeInvisibleOutlined, EyeOutlined } from '@ant-design/ico
 import { Button as AntdButton, Input, Space } from 'antd';
 import { useState } from 'react';
 import type { RevealedSecret } from '@/services/access-services';
+import { copyText } from '@/utils/copyText';
 import { notify } from '@/utils/notify';
 
 const MASK_MAX_LENGTH = 24;
@@ -10,8 +11,8 @@ const MASK_MAX_LENGTH = 24;
 export function SecretValue({ value, name = 'secret' }: { value: string; name?: string }) {
   const [visible, setVisible] = useState(false);
   const copy = async () => {
-    await navigator.clipboard.writeText(value);
-    notify.success('Copied — clear your clipboard when done');
+    if (await copyText(value)) notify.success('Copied — clear your clipboard when done');
+    else notify.error('The browser did not allow copying. Select the text instead.');
   };
   const multiline = visible && value.includes('\n');
   const shown = visible ? value : '•'.repeat(Math.min(value.length, MASK_MAX_LENGTH));

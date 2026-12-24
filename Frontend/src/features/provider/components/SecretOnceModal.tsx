@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, ModalFooter, ModalTitle } from '@/components';
 import { useFullClientId } from '@/features/provider/useFullClientId';
 import type { NewAppSecret } from '@/services/provider-services';
+import { copyText } from '@/utils/copyText';
 import { notify } from '@/utils/notify';
 
 const MASK = '•'.repeat(24);
@@ -15,8 +16,8 @@ export function SecretOnceModal({ created, onClose }: { created: NewAppSecret | 
   useEffect(() => setVisible(false), [created]);
 
   const copy = async (value: string, what: string) => {
-    await navigator.clipboard.writeText(value);
-    notify.success(`${what} copied — clear your clipboard when done`);
+    if (await copyText(value)) notify.success(`${what} copied — clear your clipboard when done`);
+    else notify.error('The browser did not allow copying. Select the text instead.');
   };
 
   return (

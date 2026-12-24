@@ -1,6 +1,10 @@
+import { SwapOutlined } from '@ant-design/icons';
 import { Result, Spin } from 'antd';
+import { useState } from 'react';
 import { Button } from '@/components';
+import { Transfer } from '@/constants/enums/sessions';
 import { DesktopState, useDesktop } from '@/features/sessions/hooks';
+import { TransferPanel } from './TransferPanel';
 
 /** The remote desktop, filling its parent under a thin bar with what a browser cannot send. */
 interface DesktopScreenProps {
@@ -11,7 +15,8 @@ interface DesktopScreenProps {
 }
 
 export function DesktopScreen({ accountId, title, web }: DesktopScreenProps) {
-  const { box, state, reason, sendCtrlAltDelete, disconnect, reconnect } = useDesktop(accountId);
+  const { box, state, reason, transfers, sendCtrlAltDelete, disconnect, reconnect } = useDesktop(accountId);
+  const [panel, setPanel] = useState(false);
   const open = state === DesktopState.OPEN;
 
   return (
@@ -22,6 +27,11 @@ export function DesktopScreen({ accountId, title, web }: DesktopScreenProps) {
       >
         <strong className="mr-auto truncate">{title}</strong>
         {open && <span className="text-xs">This session is recorded</span>}
+        {open && transfers.allowed.size > 0 && (
+          <Button variant="admin" size="small" icon={<SwapOutlined />} onClick={() => setPanel((p) => !p)}>
+            Transfer
+          </Button>
+        )}
         {!web && (
           <Button variant="admin" size="small" disabled={!open} onClick={sendCtrlAltDelete}>
             Ctrl + Alt + Del
@@ -39,13 +49,18 @@ export function DesktopScreen({ accountId, title, web }: DesktopScreenProps) {
           Disconnect
         </Button>
       </header>
-      <div className="relative min-h-0 flex-1 bg-black">
+      <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
         <div
           ref={box}
           tabIndex={0}
           role="application"
           aria-label={title}
           className="flex h-full w-full items-center justify-center overflow-hidden outline-none"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (transfers.allowed.has(Transfer.UPLOAD)) transfers.upload(Array.from(e.dataTransfer.files));
+          }}
         />
         {state === DesktopState.CONNECTING && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white">
@@ -70,6 +85,7 @@ export function DesktopScreen({ accountId, title, web }: DesktopScreenProps) {
             />
           </div>
         )}
+        <TransferPanel open={panel && open} onClose={() => setPanel(false)} transfers={transfers} />
       </div>
     </div>
   );

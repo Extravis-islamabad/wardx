@@ -8,6 +8,7 @@ import {
   type CommandVerdict,
   type SessionMode,
   type SessionStatus,
+  type Transfer,
 } from '@/constants/enums/sessions';
 
 export interface GatewaySession {
@@ -46,6 +47,25 @@ export interface SessionCommand {
   command: string;
   verdict: CommandVerdict;
   rule_id: string | null;
+}
+
+/** A clipboard text or file that crossed a remote desktop. */
+export interface SessionTransfer {
+  id: number;
+  occurred_at: string;
+  offset_seconds: number;
+  action: Transfer;
+  file_name: string | null;
+  size_bytes: number;
+  sha256: string | null;
+  completed: boolean;
+}
+
+export interface DesktopTicket {
+  ticket: string;
+  /** What may cross this desktop. */
+  transfers: Transfer[];
+  file_max_bytes: number;
 }
 
 export interface GatewayInfo {
@@ -88,12 +108,17 @@ export const sessionsService = {
     return data;
   },
 
+  async transfers(id: string): Promise<ApiResponse<SessionTransfer[]>> {
+    const { data } = await apiClient.get<ApiResponse<SessionTransfer[]>>(`${BASE}/${id}/transfers`);
+    return data;
+  },
+
   /** A one-use ticket the browser opens the remote desktop with, within seconds. */
-  async desktopTicket(accountId: string): Promise<string> {
-    const { data } = await apiClient.post<ApiResponse<{ ticket: string }>>(`accounts/${accountId}/desktop`, undefined, {
+  async desktopTicket(accountId: string): Promise<DesktopTicket> {
+    const { data } = await apiClient.post<ApiResponse<DesktopTicket>>(`accounts/${accountId}/desktop`, undefined, {
       skipErrorNotify: true,
     });
-    return data.data.ticket;
+    return data.data;
   },
 
   // The player renders a failed load in place of the recording.

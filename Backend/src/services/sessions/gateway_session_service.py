@@ -125,6 +125,41 @@ class GatewaySessionService:
             )
         await self._sessions.commit()
 
+    async def record_transfer(
+        self,
+        actor: Actor,
+        session_id: uuid.UUID,
+        *,
+        offset: float,
+        action: str,
+        name: str | None,
+        size: int,
+        sha256: str | None,
+        completed: bool,
+    ) -> None:
+        """A clipboard text or file that crossed a remote desktop; never its contents."""
+        await self._sessions.add_transfer(
+            {
+                "session_id": session_id,
+                "occurred_at": utcnow(),
+                "offset_seconds": offset,
+                "action": action,
+                "file_name": name,
+                "size_bytes": size,
+                "sha256": sha256,
+                "completed": completed,
+            }
+        )
+        await self._audit.record(
+            actor,
+            f"session.{action}",
+            object_type="session",
+            object_id=session_id,
+            outcome="success" if completed else "failure",
+            details={"file": name, "bytes": size, "sha256": sha256},
+        )
+        await self._sessions.commit()
+
     async def close_state(
         self, session_ids: list[uuid.UUID]
     ) -> list[tuple[uuid.UUID, datetime | None, str | None, str | None, datetime | None]]:

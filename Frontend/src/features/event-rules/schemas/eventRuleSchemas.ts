@@ -10,7 +10,14 @@ const group = (label: string, actions: string[]) => ({
 /** The events people most often want to hear about; any other action can be typed in. */
 export const EVENT_OPTIONS = [
   group('Passwords', ['checkout.create', 'secret.reveal', 'secret.emergency_reveal', 'secret.app_fetch', 'secret.set']),
-  group('Sessions', ['session.start', 'session.command_blocked', 'session.terminate', 'session.recording_view']),
+  group('Sessions', [
+    'session.start',
+    'session.command_blocked',
+    'session.upload',
+    'session.download',
+    'session.terminate',
+    'session.recording_view',
+  ]),
   group('Sign-in and refusals', ['auth.login', 'auth.mfa', 'access.denied', 'action.failed']),
   group('Folders', ['safe.create', 'safe_member.add', 'safe_member.update', 'safe_member.remove', 'safe.policy_update']),
   group('People', ['user.create', 'user.update', 'user.grant', 'role.update']),

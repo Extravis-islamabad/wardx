@@ -2,6 +2,7 @@ export { sessionsKeys } from './sessionsKeys';
 export {
   useSessions,
   useSessionCommands,
+  useSessionTransfers,
   useSessionRecording,
   useGatewayInfo,
   useTerminateSession,
@@ -14,3 +15,4 @@ export {
   useTestCommand,
 } from './useCommandRules';
 export * from './useDesktop';
+export * from './useDesktopTransfers';

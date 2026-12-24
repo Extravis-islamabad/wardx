@@ -4,6 +4,7 @@ GET  /sessions                           — page through sessions (yours, or al
                                            sessions.view_all)
 GET  /sessions/{session_id}              — one session
 GET  /sessions/{session_id}/commands     — the commands typed, with their verdicts
+GET  /sessions/{session_id}/transfers    — texts and files that crossed a remote desktop
 GET  /sessions/{session_id}/recording    — the recording: asciicast, or Guacamole for a
                                            remote desktop (audited, hash-checked)
 POST /sessions/{session_id}/terminate    — ask the gateway to disconnect a live session
@@ -33,6 +34,7 @@ from src.contracts.schemas.responses.dashboard.stats_responses import SessionSta
 from src.contracts.schemas.responses.sessions.session_responses import (
     SessionCommandResponse,
     SessionResponse,
+    SessionTransferResponse,
 )
 from src.core.permissions import ACCESS_USE, SESSIONS_TERMINATE, SESSIONS_VIEW_ALL
 from src.dependencies.auth import ActorDep, require_permission
@@ -152,6 +154,20 @@ async def session_commands(
 ) -> APIResponse[list[SessionCommandResponse]]:
     rows = await service.commands(actor, session_id)
     return ok([_command_response(r) for r in rows])
+
+
+@router.get(
+    "/{session_id}/transfers",
+    response_model=APIResponse[list[SessionTransferResponse]],
+    dependencies=[Depends(require_permission(ACCESS_USE, SESSIONS_VIEW_ALL))],
+    summary="List what crossed a remote desktop session: clipboard texts and files",
+    responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE, **NOT_FOUND_RESPONSE},
+)
+async def session_transfers(
+    session_id: uuid.UUID, service: SessionServiceDep, actor: ActorDep
+) -> APIResponse[list[SessionTransferResponse]]:
+    rows = await service.transfers(actor, session_id)
+    return ok([SessionTransferResponse(**asdict(r)) for r in rows])
 
 
 @router.get(

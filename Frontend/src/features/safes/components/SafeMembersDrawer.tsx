@@ -15,6 +15,7 @@ import { AddMemberModal } from './AddMemberModal';
 import { ApprovalPolicyTab } from './ApprovalPolicyTab';
 import { SafeAuditTab } from './SafeAuditTab';
 import { SafeAppFetchTab } from './SafeAppFetchTab';
+import { SafeDesktopTab } from './SafeDesktopTab';
 import { SafeHealthTag } from './SafeHealthTag';
 import { SafeRotationPolicyTab } from '@/features/rotation/components/SafeRotationPolicyTab';
 
@@ -177,6 +178,16 @@ export function SafeMembersDrawer({ safe, onClose }: { safe: Safe | null; onClos
                 <>
                   {inheritedPolicy}
                   <SafeRotationPolicyTab safeId={safe.id} canEdit={canManageSafes && canEditPolicy} />
+                </>
+              ),
+            },
+            {
+              key: 'desktop',
+              label: 'Remote desktop',
+              children: (
+                <>
+                  {inheritedPolicy}
+                  <SafeDesktopTab safeId={safe.id} canEdit={canSeeMembers && canEditPolicy} />
                 </>
               ),
             },

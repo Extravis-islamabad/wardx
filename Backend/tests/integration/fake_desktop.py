@@ -25,6 +25,12 @@ ARGS = (
     "disable-audio",
     "enable-font-smoothing",
     "resize-method",
+    "client-name",
+    "enable-drive",
+    "drive-name",
+    "drive-path",
+    "disable-upload",
+    "disable-download",
 )
 DRAWN = encode("size", 0, 1024, 768) + encode("img", 1, 14, 0, "image/png", 0, 0)
 NLA, TLS, OLD = 2, 1, 0
@@ -77,6 +83,7 @@ class FakeGuacd:
         self.args = ARGS
         self.after_ready = DRAWN + encode("sync", 1000)
         self.hang_up = False
+        self.writer: asyncio.StreamWriter | None = None
         self.port = 0
         self._server: asyncio.Server | None = None
 
@@ -86,6 +93,10 @@ class FakeGuacd:
 
     async def stop(self) -> None:
         self._server.close()
+
+    async def send(self, text: str) -> None:
+        self.writer.write(text.encode())
+        await self.writer.drain()
 
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         parser = InstructionParser()
@@ -97,6 +108,7 @@ class FakeGuacd:
                     elif got.opcode == "connect":
                         self.connects.append(dict(zip(self.args, got.args, strict=True)))
                         writer.write((encode("ready", "$1") + self.after_ready).encode())
+                        self.writer = writer
                         if self.hang_up:
                             return
                     elif self.connects:

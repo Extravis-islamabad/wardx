@@ -19,6 +19,7 @@ from src.contracts.dto.sessions.gateway_session_dto import (
     GatewaySessionDTO,
     GatewaySessionFilterDTO,
     SessionCommandDTO,
+    SessionTransferDTO,
 )
 from src.core.context import Actor
 from src.core.enums import KeyPurpose
@@ -107,6 +108,10 @@ class SessionService:
     async def commands(self, actor: Actor, session_id: uuid.UUID) -> list[SessionCommandDTO]:
         await self.get(actor, session_id)
         return await self._sessions.commands(session_id)
+
+    async def transfers(self, actor: Actor, session_id: uuid.UUID) -> list[SessionTransferDTO]:
+        await self.get(actor, session_id)
+        return await self._sessions.transfers(session_id)
 
     async def recording(self, actor: Actor, session_id: uuid.UUID) -> RecordingView:
         """The recording's plaintext and whether it still matches the hash taken when it

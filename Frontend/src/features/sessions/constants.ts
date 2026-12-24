@@ -17,6 +17,7 @@ export enum RuleScope {
 export enum SessionDrawerTab {
   REPLAY = 'replay',
   COMMANDS = 'commands',
+  TRANSFERS = 'transfers',
 }
 
 export const RULE_SCOPE_OPTIONS = [

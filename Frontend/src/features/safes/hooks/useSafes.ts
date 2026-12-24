@@ -1,3 +1,4 @@
+import type { Transfer } from '@/constants/enums/sessions';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   safesService,
@@ -139,6 +140,22 @@ export function useSafeAudit(safeId: string | undefined, params: PageQuery) {
     queryFn: () => safesService.audit(safeId as string, params),
     enabled: !!safeId,
     retry: false,
+  });
+}
+
+export function useSafeDesktop(safeId: string) {
+  return useQuery({
+    queryKey: safesKeys.desktop(safeId),
+    queryFn: async () => (await safesService.desktop(safeId)).data,
+    enabled: !!safeId,
+  });
+}
+
+export function useSaveSafeDesktop(safeId: string) {
+  const invalidate = useInvalidateSafes();
+  return useMutation({
+    mutationFn: (transfers: Transfer[]) => safesService.saveDesktop(safeId, transfers),
+    onSuccess: invalidate,
   });
 }
 

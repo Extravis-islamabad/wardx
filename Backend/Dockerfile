@@ -20,10 +20,12 @@ COPY --chown=wardx:wardx src ./src
 COPY --chown=wardx:wardx migrations ./migrations
 COPY --chown=wardx:wardx docker/entrypoint.sh /usr/local/bin/wardx-entrypoint
 
-# /data holds recordings and the gateway host key; mount a volume there.
+# /data holds recordings and the gateway host key; mount a volume there. /transfers is shared
+# with guacd: files on their way to and from remote desktops.
 RUN chmod 0755 /usr/local/bin/wardx-entrypoint \
  && mkdir -p /data/recordings /data/keys \
- && chown -R wardx:wardx /data && chmod 0700 /data/keys
+ && chown -R wardx:wardx /data && chmod 0700 /data/keys \
+ && install -d -o wardx -g wardx -m 0700 /transfers
 
 ENV WARDX_ENVIRONMENT=production \
     WARDX_APP_ROLE=api \

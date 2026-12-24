@@ -57,6 +57,13 @@ class SafeAppFetchResponse(BaseModel):
     app_cache_seconds: int
 
 
+class SafeDesktopResponse(BaseModel):
+    safe_id: uuid.UUID
+    desktop_transfers: list[str]
+    # What this server is set up for.
+    available: list[str]
+
+
 class SafeMemberResponse(BaseModel):
     id: uuid.UUID
     safe_id: uuid.UUID

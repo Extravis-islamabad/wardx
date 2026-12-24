@@ -13,8 +13,9 @@ from src.contracts.dto.sessions.gateway_session_dto import (
     GatewaySessionDTO,
     GatewaySessionFilterDTO,
     SessionCommandDTO,
+    SessionTransferDTO,
 )
-from src.models import Checkout, GatewaySession, SessionCommand
+from src.models import Checkout, GatewaySession, SessionCommand, SessionTransfer
 from src.repositories.base import BaseRepository
 
 
@@ -151,7 +152,31 @@ class GatewaySessionRepository(BaseRepository):
         )
         return [_command_dto(r) for r in rows]
 
+    async def transfers(self, session_id: uuid.UUID) -> list[SessionTransferDTO]:
+        rows = await self._session.scalars(
+            select(SessionTransfer)
+            .where(SessionTransfer.session_id == session_id)
+            .order_by(SessionTransfer.id)
+        )
+        return [
+            SessionTransferDTO(
+                id=r.id,
+                occurred_at=r.occurred_at,
+                offset_seconds=r.offset_seconds,
+                action=r.action,
+                file_name=r.file_name,
+                size_bytes=r.size_bytes,
+                sha256=r.sha256,
+                completed=r.completed,
+            )
+            for r in rows
+        ]
+
     # ── Gateway side ──
+
+    async def add_transfer(self, values: dict[str, Any]) -> None:
+        self._session.add(SessionTransfer(**values))
+        await self._session.flush()
 
     async def create(self, values: dict[str, Any]) -> uuid.UUID:
         row = GatewaySession(**values)

@@ -1,4 +1,5 @@
 /** Wraps /api/v1/safes/*: safes, their members and their health. */
+import type { Transfer } from '@/constants/enums/sessions';
 import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse, PageQuery, Paginated } from '@/types/api';
 import type {
@@ -122,6 +123,13 @@ export interface ApprovalPolicy {
   level_timeout_hours: number;
 }
 
+export interface SafeDesktop {
+  safe_id: string;
+  desktop_transfers: Transfer[];
+  /** What this server is set up for. */
+  available: Transfer[];
+}
+
 export interface SafeAppFetch {
   safe_id?: string;
   approval_required?: boolean;
@@ -180,6 +188,16 @@ export const safesService = {
   /** Events about the safe, its accounts and their requests and check-outs (view_audit). */
   async audit(safeId: string, params: PageQuery): Promise<Paginated<AuditEvent>> {
     const { data } = await apiClient.get<Paginated<AuditEvent>>(`${BASE}/${safeId}/audit`, { params });
+    return data;
+  },
+
+  async desktop(safeId: string): Promise<ApiResponse<SafeDesktop>> {
+    const { data } = await apiClient.get<ApiResponse<SafeDesktop>>(`${BASE}/${safeId}/desktop`);
+    return data;
+  },
+
+  async saveDesktop(safeId: string, desktop_transfers: Transfer[]): Promise<ApiResponse<SafeDesktop>> {
+    const { data } = await apiClient.put<ApiResponse<SafeDesktop>>(`${BASE}/${safeId}/desktop`, { desktop_transfers });
     return data;
   },
 

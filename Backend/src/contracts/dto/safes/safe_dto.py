@@ -29,6 +29,8 @@ class SafeDTO:
     permission_source_id: uuid.UUID | None = None
     inherit_policy: bool = False
     owner_id: uuid.UUID | None = None
+    # What may cross its remote desktops: any of Transfer.
+    desktop_transfers: tuple[str, ...] = ()
 
     @property
     def is_personal(self) -> bool:

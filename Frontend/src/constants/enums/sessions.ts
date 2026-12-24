@@ -17,6 +17,14 @@ export enum SessionMode {
 /** Sessions recorded as a picture, not as text. */
 export const SCREEN_MODES: readonly string[] = [SessionMode.DESKTOP, SessionMode.WEB];
 
+/** What may cross between a remote desktop and the person's own computer. */
+export enum Transfer {
+  PASTE = 'paste',
+  COPY = 'copy',
+  UPLOAD = 'upload',
+  DOWNLOAD = 'download',
+}
+
 export enum CommandVerdict {
   ALLOWED = 'allowed',
   BLOCKED = 'blocked',

@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, Integer, String, Text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.models.base import TZ, Base, utcnow
@@ -46,6 +46,8 @@ class Safe(Base):
     # Credential provider (docs/phase1/CREDENTIAL_PROVIDER.md §3, §4).
     allow_app_fetch: Mapped[bool] = mapped_column(Boolean, default=False)
     app_cache_seconds: Mapped[int] = mapped_column(Integer, default=300)
+    # What may cross its remote desktops (docs/phase1/REMOTE_DESKTOP.md).
+    desktop_transfers: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(TZ, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TZ, default=utcnow, onupdate=utcnow)

@@ -24,6 +24,12 @@ from src.services.safes.safe_access_service import SafeAccessService
 
 
 class SafeAppFetchService:
+    _action = "safe.app_fetch_update"
+
+    @staticmethod
+    def _view(safe: SafeDTO) -> dict:
+        return safe.app_fetch_view()
+
     def __init__(
         self,
         safes: SafeRepository,
@@ -56,13 +62,13 @@ class SafeAppFetchService:
         after = await self._safes.get(safe_id)
         await self._audit.record(
             actor,
-            "safe.app_fetch_update",
+            self._action,
             object_type="safe",
             object_id=safe_id,
             safe_id=safe_id,
             details={
-                "before": before.app_fetch_view(),
-                "after": after.app_fetch_view(),
+                "before": self._view(before),
+                "after": self._view(after),
                 "applied_to": applied_to,
             },
         )

@@ -26,6 +26,7 @@ from src.gateway.engines import Admitted, EngineGate, is_engine
 from src.gateway.naming import GatewayLogin, parse_login
 from src.gateway.recording_writer import RecordingWriter, upload_leftover_spools
 from src.gateway.relay import Relay
+from src.gateway.shared_folder import clear_leftovers
 from src.services.platform.tenant_registry import registry
 from src.services.session_recordings.recording_objects import salvage
 from src.storage.object_store import build_object_store
@@ -222,6 +223,8 @@ class Gateway:
 
     async def start(self) -> None:
         self.recording_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if self.settings.desktop_files_dir:
+            clear_leftovers(self.settings.desktop_files_dir)
         # Finished uploads that failed last time, then this node's orphaned sessions.
         uploaded = await upload_leftover_spools(self.store, self.spool_dir)
         if uploaded:

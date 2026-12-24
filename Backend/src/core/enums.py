@@ -118,6 +118,15 @@ class KeyPurpose(StrEnum):
     IDENTITY = "identity"
 
 
+class Transfer(StrEnum):
+    """What may cross between a remote desktop and the person's own computer."""
+
+    PASTE = "paste"  # text into the desktop
+    COPY = "copy"  # text out of it
+    UPLOAD = "upload"
+    DOWNLOAD = "download"
+
+
 class SafePermission(StrEnum):
     """What a safe member may do (docs/phase1/SAFES_AND_APPROVALS.md, section (a))."""
 

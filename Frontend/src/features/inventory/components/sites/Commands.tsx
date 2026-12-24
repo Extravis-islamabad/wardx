@@ -1,16 +1,13 @@
 import { CopyOutlined } from '@ant-design/icons';
 import { Button } from '@/components';
+import { copyText } from '@/utils/copyText';
 import { notify } from '@/utils/notify';
 
 /** Commands to paste into a terminal, as they are. */
 export function Commands({ text }: { text: string }) {
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      notify.success('Copied');
-    } catch {
-      notify.error('The browser did not allow copying. Select the text instead.');
-    }
+    if (await copyText(text)) notify.success('Copied');
+    else notify.error('The browser did not allow copying. Select the text instead.');
   };
   return (
     <div className="mb-3">

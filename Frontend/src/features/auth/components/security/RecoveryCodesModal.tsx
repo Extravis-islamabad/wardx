@@ -2,6 +2,7 @@ import { CopyOutlined } from '@ant-design/icons';
 import { Modal } from 'antd';
 import { Box, Button, ModalFooter, ModalTitle, Text } from '@/components';
 import { RECOVERY_CODES_COPIED } from '@/features/auth/constants';
+import { copyText } from '@/utils/copyText';
 import { notify } from '@/utils/notify';
 
 /** Shown once after enrolling or regenerating; it can only be dismissed by confirming. */
@@ -27,9 +28,9 @@ export function RecoveryCodesModal({ codes, onDone }: { codes: string[] | null; 
               variant="admin"
               size="small"
               icon={<CopyOutlined />}
-              onClick={() => {
-                void navigator.clipboard.writeText(codes?.join('\n') ?? '');
-                notify.success(RECOVERY_CODES_COPIED);
+              onClick={async () => {
+                if (await copyText(codes?.join('\n') ?? '')) notify.success(RECOVERY_CODES_COPIED);
+                else notify.error('The browser did not allow copying. Select the text instead.');
               }}
             >
               Copy all

@@ -11,6 +11,9 @@ One Compose file runs the whole product:
 | `browser` | Browser/Dockerfile | Chromium for the web launcher; receives passwords, so never publish it | internal only |
 | `web`     | `Frontend/`      | nginx serving the console, proxying `/api/` to `api`      | `3741`           |
 
+`gateway` and `guacd` share the `desktop-files` volume (`/transfers`): files of open remote desktop
+sessions only, so it needs no backup. Both run as user 10001 for that.
+
 `api` and `gateway` share the `wardx-data` volume (`/data`): recordings the gateway writes are
 replayed by the API, and the gateway's SSH host key is kept in `/data/keys`.
 

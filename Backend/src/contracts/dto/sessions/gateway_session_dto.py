@@ -55,6 +55,18 @@ class GatewaySessionFilterDTO:
 
 
 @dataclass(frozen=True)
+class SessionTransferDTO:
+    id: int
+    occurred_at: datetime
+    offset_seconds: float
+    action: str
+    file_name: str | None
+    size_bytes: int
+    sha256: str | None
+    completed: bool
+
+
+@dataclass(frozen=True)
 class SessionCommandDTO:
     id: int
     occurred_at: datetime

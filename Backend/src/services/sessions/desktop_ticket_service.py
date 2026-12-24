@@ -46,14 +46,17 @@ class DesktopTicketService:
         targets: TargetService,
         actor_for: Callable[[uuid.UUID, str | None], Awaitable[Actor | None]],
         available: frozenset[str],
+        transfers_of: Callable[[uuid.UUID], Awaitable[frozenset[str]]],
     ) -> None:
         self._tickets = tickets
         self._accounts = accounts
         self._targets = targets
         self._actor_for = actor_for
         self._available = available
+        self._transfers_of = transfers_of
 
-    async def issue(self, actor: Actor, account_id: uuid.UUID) -> str:
+    async def issue(self, actor: Actor, account_id: uuid.UUID) -> tuple[str, frozenset[str]]:
+        """The ticket, and what may cross the desktop it opens."""
         account = await self._accounts.get(account_id)
         await self._accounts.authorise(actor, account, SafePermission.USE, SafePermission.RETRIEVE)
         target = await self._targets.get(account.target_id)
@@ -72,7 +75,9 @@ class DesktopTicketService:
             seconds=TICKET_SECONDS,
         )
         await self._tickets.commit()
-        return ticket
+        if target.protocol != Protocol.RDP:
+            return ticket, frozenset()
+        return ticket, await self._transfers_of(account.safe_id)
 
     async def take(self, ticket: str, source_ip: str | None) -> tuple[Actor, uuid.UUID] | None:
         """Who the ticket was given to and for which account; None if it is not good."""

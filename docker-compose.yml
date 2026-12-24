@@ -18,6 +18,7 @@ x-backend: &backend
     WARDX_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-wardx}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-wardx}
     WARDX_RECORDING_DIR: /data/recordings
     WARDX_GUACD_HOST: guacd
+    WARDX_DESKTOP_FILES_DIR: /transfers
     WARDX_BROWSER_HOST: browser
     WARDX_RELAY_HOST: gateway
   volumes:
@@ -58,6 +59,9 @@ services:
       <<: *backend-env
       WARDX_APP_ROLE: gateway
       WARDX_GATEWAY_PORT: 2222
+    volumes:
+      - wardx-data:/data
+      - desktop-files:/transfers
     # Remote desktops, for the web server only; the way into the sites, for the API only.
     expose:
       - "8742"
@@ -74,9 +78,20 @@ services:
   guacd:
     image: guacamole/guacd:1.6.0
     restart: unless-stopped
+    # The gateway's user, so that both can use the files on their way to and from a desktop.
+    user: "10001:10001"
+    environment:
+      HOME: /tmp
+    volumes:
+      - type: volume
+        source: desktop-files
+        target: /transfers
+        volume: {nocopy: true}
     expose:
       - "4822"
     networks: [default, browsers]
+    # The gateway's image gives the shared volume its owner.
+    depends_on: [gateway]
     mem_limit: ${WARDX_GUACD_MEMORY:-1536m}
     pids_limit: 1024
     cap_drop: [ALL]
@@ -145,3 +160,5 @@ networks:
 volumes:
   pg-data:
   wardx-data:
+  # Files of open remote desktop sessions only.
+  desktop-files:

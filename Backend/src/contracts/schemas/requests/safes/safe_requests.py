@@ -6,7 +6,7 @@ import uuid
 
 from pydantic import BaseModel, Field
 
-from src.core.enums import ApproverType, PrincipalType, SafePermission, TicketMode
+from src.core.enums import ApproverType, PrincipalType, SafePermission, TicketMode, Transfer
 
 
 class SafeCreate(BaseModel):
@@ -41,6 +41,11 @@ class SafeAppFetchIn(BaseModel):
     allow_app_fetch: bool = False
     # max_cache_seconds served to apps.
     app_cache_seconds: int = Field(300, ge=0, le=3600)
+
+
+class SafeDesktopIn(BaseModel):
+    # What may cross between the folder's remote desktops and people's own computers.
+    desktop_transfers: list[Transfer] = Field(max_length=len(Transfer))
 
 
 class SafeMemberCreate(BaseModel):
