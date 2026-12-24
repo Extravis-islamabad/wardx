@@ -21,6 +21,7 @@ class _OneShotClient(asyncssh.SSHClient):
     def __init__(self, secret: str) -> None:
         self._secret = secret
         self.used = False
+        self._offered = False
 
     def password_auth_requested(self) -> str | None:
         if self.used:
@@ -29,7 +30,12 @@ class _OneShotClient(asyncssh.SSHClient):
         return self._secret
 
     def kbdint_auth_requested(self) -> str | None:
-        return "" if not self.used else None
+        # Offered once: Windows refuses it without asking anything, and would be asked again
+        # until it hangs up.
+        if self.used or self._offered:
+            return None
+        self._offered = True
+        return ""
 
     def kbdint_challenge_received(self, name, instructions, lang, prompts):
         if not prompts:

@@ -38,6 +38,7 @@ driver = WindowsDriver()
 @dataclass
 class FakeWindows(FakeCli):
     platform = "windows"
+    refuses_kbdint = True
     admins: tuple[str, ...] = ("pamxadmin",)
     uses: list[dict] = field(default_factory=list)
     refuses: str | None = None

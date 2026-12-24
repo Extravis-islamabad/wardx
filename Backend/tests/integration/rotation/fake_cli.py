@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 import asyncssh
 
@@ -15,6 +16,7 @@ class FakeCli:
     # "drop" closes the connection; "drop-after" does so once the command took effect.
     faults: dict[str, list[str]] = field(default_factory=dict)
     typed: list[str] = field(default_factory=list, repr=False)
+    refuses_kbdint: ClassVar[bool] = False
     logins: list[tuple[str, bool]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -31,6 +33,12 @@ class FakeCli:
         class Server(asyncssh.SSHServer):
             def begin_auth(self, username: str) -> bool:
                 return True
+
+            def kbdint_auth_supported(self) -> bool:
+                return device.refuses_kbdint
+
+            def get_kbdint_challenge(self, username, lang, submethods) -> bool:
+                return False  # refused without a question, as Windows does
 
             def password_auth_supported(self) -> bool:
                 return True
