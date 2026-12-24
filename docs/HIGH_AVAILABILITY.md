@@ -107,6 +107,6 @@ the same day.
 ## What was tested
 
 On every push, GitHub starts two servers with HAProxy as described here (`deploy/ha/test`), opens
-sessions through both, reaches a site from both, and takes one away. Another test kills a gateway,
-the leading scheduler and the database's primary (`Backend/tests/lab_ha`). Not tested: other load
-balancers, Patroni itself, and three or more servers.
+sessions through both, reaches a site from both, and takes one away. The HA lab
+(`lab/ha/README.md`), which someone has to start, also kills the database's primary. Not tested:
+other load balancers, Patroni itself, and three or more servers.

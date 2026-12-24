@@ -121,6 +121,8 @@ class RdpListener:
             finally:
                 await screen.finish()
         except (OSError, EOFError, TimeoutError, wire.WireError) as exc:
+            if isinstance(exc, asyncio.IncompleteReadError) and not exc.partial:
+                return  # said nothing: a load balancer looking whether the port answers
             logger.info("rdp_client_refused", source_ip=address, reason=str(exc)[:200])
         except Exception:
             logger.exception("rdp_client_failed", source_ip=address)

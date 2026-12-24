@@ -1,6 +1,6 @@
 # PAMX HA lab (Backend/docs/phase1/HA_DR.md §8)
 
-> **Opt-in.** Nothing here runs in a plain `pytest` run; GitHub runs it in a job of its own. The tests need
+> **Opt-in.** Nothing here runs in a plain `pytest` run or in CI: the tests need
 > `WARDX_LAB=ha` (`Backend/tests/lab_gate.py`). Lab only: local containers and processes,
 > no real devices.
 

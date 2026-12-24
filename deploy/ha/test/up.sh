@@ -31,11 +31,11 @@ docker build -q -t wardx-lab/linux-ssh:1 lab/linux > /dev/null
 docker run -d --name target -p 10.99.0.1:2242:22 \
   -e LAB_USERS="wardx_rot_sess:$(value WARDX_S3_SECRET_KEY)" wardx-lab/linux-ssh:1 > /dev/null
 
-# The load balancer reaches the containers through Docker's own networks here. The database's
-# first address does not answer: a standby that is down must not matter.
+# The load balancer comes from 10.99.0.1, being on this machine. The database's first address does
+# not answer: a standby that is down must not matter.
 prepare() { # directory, name, address, other
   sudo sh "$1/deploy/ha/prepare.sh" --name "$2" --address "$3" --others "$4" \
-    --db 10.99.0.1:5999,10.99.0.1:5432 --balancers 172.16.0.0/12 --s3 http://10.99.0.1:9000
+    --db 10.99.0.1:5999,10.99.0.1:5432 --balancers 10.99.0.1 --s3 http://10.99.0.1:9000
 }
 ports() { # directory, console, ssh, rdp: they share one machine here
   sed -i "s/^WARDX_WEB_PORT=.*/WARDX_WEB_PORT=$2/; s/^WARDX_GATEWAY_PORT=.*/WARDX_GATEWAY_PORT=$3/; s/^WARDX_RDP_PORT=.*/WARDX_RDP_PORT=$4/" "$1/.env"
