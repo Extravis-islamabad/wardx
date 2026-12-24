@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { Button, ErrorState, FormField, ModalFooter, StatusTag } from '@/components';
 import { StatusVariant } from '@/constants/enums/status';
 import { useAccounts, useUpdateAccount } from '@/features/inventory/hooks';
-import { SYNC_LABEL, SYNC_VARIANT } from '@/features/rotation/constants';
+import { DEPENDENCY_PLATFORMS, SYNC_LABEL, SYNC_VARIANT } from '@/features/rotation/constants';
 import { useAccountRotation } from '@/features/rotation/hooks';
 import type { Account } from '@/services/inventory-services';
 import type { AccountRotation, RotationJob } from '@/services/rotation-services';
 import { fmtTime } from '@/utils/format';
 import { notify } from '@/utils/notify';
+import { DependenciesTab } from './DependenciesTab';
 import { ResolveJobModal } from './ResolveJobModal';
 import { RotationActionModal, type RotationAction } from './RotationActionModal';
 import { RotationJobsTable } from './RotationJobsTable';
@@ -214,6 +215,9 @@ export function AccountRotationDrawer({
           items={[
             { key: 'rotation', label: 'Rotation', children: <RotationStatus account={account} canManage={canManage} /> },
             { key: 'settings', label: 'Rotation settings', children: <RotationSettings account={account} canManage={canManage} /> },
+            ...(DEPENDENCY_PLATFORMS.includes(account.target.platform)
+              ? [{ key: 'dependencies', label: 'Dependencies', children: <DependenciesTab account={account} canManage={canManage} /> }]
+              : []),
           ]}
         />
       )}

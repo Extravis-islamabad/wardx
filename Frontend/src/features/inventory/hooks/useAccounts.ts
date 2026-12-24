@@ -5,10 +5,11 @@ import { dashboardKeys } from '@/features/dashboard/hooks/dashboardKeys';
 import { safesKeys } from '@/features/safes/hooks/safesKeys';
 import { inventoryKeys } from './inventoryKeys';
 
-export function useAccounts(params: PageQuery) {
+export function useAccounts(params: PageQuery, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: inventoryKeys.accounts(params),
     queryFn: () => accountsService.list(params),
+    enabled: options.enabled ?? true,
   });
 }
 

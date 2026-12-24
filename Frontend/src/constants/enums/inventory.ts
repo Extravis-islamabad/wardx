@@ -17,6 +17,8 @@ export const PLATFORMS: { value: string; label: string }[] = [
 ];
 
 export const DEFAULT_PLATFORM = 'cisco_ios';
+export const WINDOWS = 'windows';
+
 
 /** Platforms rotated over a TLS API (MikroTik API-SSL): they also pin a TLS certificate. */
 export const TLS_API_PLATFORMS: readonly string[] = ['mikrotik_routeros'];

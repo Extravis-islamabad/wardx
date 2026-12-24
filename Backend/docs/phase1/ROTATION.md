@@ -116,12 +116,15 @@ Device notes the drivers must handle:
     remote desktop certificate and its SSH host key are two separate pins.
   - The request goes to PowerShell's standard input, so no password is in a command line or in
     Windows' script log.
-  - An account that runs a service, a scheduled task or an IIS application pool is refused and
-    the uses are listed. An ordinary user may not be allowed to look; the job then says so.
+  - An account that runs a service, a scheduled task or an IIS application pool that is not
+    registered as a dependency (§18) is refused and the uses are listed. An ordinary user may not be allowed to look; the job then says so.
   - Domain controllers are refused; their accounts belong to an Active Directory target.
   - To prepare a machine, as an administrator: `Add-WindowsCapability -Online -Name
     OpenSSH.Server~~~~0.0.1.0`, `Set-Service sshd -StartupType Automatic`, `Start-Service sshd`,
     and let only PAMX reach port 22 in the firewall.
+  - Where sshd lets only some groups in (Windows Server 2025 does), an account outside them could
+    not prove its new password, so a reset is refused before anything changes. Add it with
+    `Add-LocalGroupMember 'OpenSSH Users' <name>`.
   - GitHub's tests run the script on a real Windows Server.
 - **NX-OS, Junos, FortiOS, PAN-OS, Comware (built 2026-12-24, `drivers/network_driver.py` and one
   file each, lab-unverified):** written from the vendors' documentation and tested against
@@ -144,12 +147,8 @@ Device notes the drivers must handle:
     setting up the lab). So the MikroTik `verify` never treats a successful login alone as
     proof: it also logs in once with a deliberately wrong password and requires that to be
     refused, and refuses to promote if it isn't.
-- **Windows: dependent usages block rotation (Q15).** Before any change, the driver checks
-  whether the account runs a **service** (`Win32_Service.StartName`), a **scheduled task**
-  (`Get-ScheduledTask` principal) or an **IIS application pool** (`processModel.userName`, when
-  the WebAdministration module is present). If any match, the rotation is refused before the
-  device is touched, with outcome `blocked_by_dependents` and a reason naming each dependent.
-  Rotating them along with the password comes later (§11, Q15).
+- **Windows: dependent usages block rotation (Q15)** until each is registered as a dependency
+  (§18). The refusal comes before the device is touched and names them.
 
 ## 3. Password policy per platform
 
@@ -707,12 +706,36 @@ domain controller, port 636. This settles Q11 (§11).
   refused login says why: locked out, disabled, expired, or must change its password.
 - The domain's minimum password age (one day by default) refuses a second self-change on the
   same day; a reconcile account is not bound by it.
-- **Not covered:** Windows services, scheduled tasks and IIS pools that run as the account.
-  The controller cannot tell where it is used, so they stop until they get the new password.
-  Check before allowing rotation; dependency changers come later.
+- Windows services, scheduled tasks and IIS pools that run as the account keep the old password
+  until they get the new one. The controller cannot tell where they are: look on each computer
+  and register them (§18) before allowing rotation.
 - After a change the domain may go on accepting the **old** password for up to an hour
   (`OldPasswordAllowedPeriod`, seen on Samba too). To shut someone out at once, disable the
   account in the domain.
 - Verify logs in to the same controller, so replication to the others does not delay it.
 - Tests: a fake controller everywhere, and a real Samba domain controller in GitHub's tests
   (`WARDX_TEST_AD`). Not yet tried on a Windows Server domain controller.
+
+## 18. Dependencies (2026-12-24)
+
+Windows services, scheduled tasks and IIS application pools keep their own copy of the password
+of the account they run as. Registered ones get the new password after every change
+(`040_account_dependencies.sql`, `src/services/rotation/dependency_*.py`). Local Windows accounts
+have them on their own computer, domain accounts on any Windows target.
+
+- **Registering:** the account's rotation drawer → Dependencies → Find and add. PAMX signs in to
+  the computer with a stored administrator account, over SSH with the pinned host key, and lists
+  what runs as the account. It needs `manage_accounts` on both accounts; for another computer
+  also `retrieve`, since the password is sent there.
+- **Updating:** the scheduler passes the password on once the account's own login has proven it.
+  It never sends one typed in by hand before a verify succeeded. A running service is restarted
+  so that it uses the new password at once; switch that off per service to restart it yourself.
+- **Failures:** three attempts, one and five minutes apart, then an alert
+  (`rotation.dependency_failed`). "Update now" starts over. The account's password stays changed
+  either way: between the change and the update a service cannot start again.
+- **An unregistered use** of a local account still blocks its rotation. For a domain account PAMX
+  cannot know of it.
+- Not covered: COM+ and DCOM identities, passwords in configuration files, and group managed
+  service accounts, which need no changer.
+- Tests: a simulated computer everywhere; a real service and a real task on Windows Server in
+  GitHub's tests.

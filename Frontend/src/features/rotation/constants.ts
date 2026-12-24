@@ -1,4 +1,5 @@
 import { StatusVariant } from '@/constants/enums/status';
+import type { DependencyKind } from '@/services/rotation-services';
 
 /** Rotation job states and account sync states (Backend/docs/phase1/ROTATION.md). */
 export const JOB_STATUS_VARIANT: Record<string, StatusVariant> = {
@@ -51,3 +52,12 @@ export const JOB_STATUS_OPTIONS = Object.keys(JOB_STATUS_VARIANT).map((s) => ({ 
 /** Confirming an untrustworthy verify accepts a known risk: same rule as break-glass. */
 export const MIN_CONFIRM_REASON = 20;
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** Accounts that services, scheduled tasks and IIS application pools can run as. */
+export const DEPENDENCY_PLATFORMS: readonly string[] = ['windows', 'active_directory'];
+
+export const USE_LABEL: Record<DependencyKind, string> = {
+  service: 'Service',
+  task: 'Scheduled task',
+  app_pool: 'IIS application pool',
+};
