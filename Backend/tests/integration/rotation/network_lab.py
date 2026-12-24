@@ -7,7 +7,7 @@ import pytest
 from src.core.config import get_settings
 from src.rotation.drivers.registry import default_registry
 from tests.integration.rotation.fake_cli import FakeCli
-from tests.integration.rotation.rotation_support import Lab, sql, tag
+from tests.integration.rotation.rotation_support import Lab, put_off_jobs, sql, tag
 
 START = "Start-Passw0rd-1x"  # gitleaks:allow
 ADMIN = "Admin-Passw0rd-2y"  # gitleaks:allow
@@ -77,3 +77,4 @@ async def netlab_fixture(client, admin):
     yield env
     settings.rotation_enabled = False
     await env.router.stop()
+    await put_off_jobs()

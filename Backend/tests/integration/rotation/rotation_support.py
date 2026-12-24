@@ -224,6 +224,14 @@ class Lab:
         return [r["kind"] for r in rows]
 
 
+async def put_off_jobs() -> None:
+    """Unfinished jobs of a test would run, and take a turn, whenever their retry is due."""
+    await sql(
+        "UPDATE access.rotation_jobs SET not_before = NOW() + INTERVAL '1 day' "
+        "WHERE finished_at IS NULL"
+    )
+
+
 @pytest.fixture(name="rotlab")
 async def rotlab_fixture(client, admin):
     """Rotation switched on, the fake driver registered for 'generic'."""
@@ -234,3 +242,4 @@ async def rotlab_fixture(client, admin):
     with default_registry().override(FAKE_PLATFORM, env.driver):
         yield env
     settings.rotation_enabled = previous
+    await put_off_jobs()
