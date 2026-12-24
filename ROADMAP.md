@@ -17,7 +17,7 @@ was planned then.
 | Secret templates with custom fields | Templates: text, notes, web address, number and choice fields; secret ones sealed and shown only on a check-out (`031_secret_templates.sql`). Every account still needs a target | ✅ |
 | Personal folders | "My passwords" in the vault: one folder per person, for passwords only they use (`039_personal_folders.sql`, `Backend/docs/phase1/SAFES_AND_APPROVALS.md`) | ✅ |
 | Secret policy inherited down folders | Approval, rotation and application access (`030_folder_policy_inheritance.sql`) | ✅ |
-| Custom roles | Roles built from a permission catalog, never above the grantor's own (`029_custom_roles.sql`); not yet for directory users | ✅ |
+| Custom roles | Roles built from a permission catalog, never above the grantor's own (`029_custom_roles.sql`); directory groups can give them too | ✅ |
 | IP address restrictions | Sign-in networks: roles, custom roles or people limited to addresses, on the console, the API and the SSH gateway (`032_sign_in_networks.sql`); `wardx networks clear` on the server is the way back in | ✅ |
 | Heartbeat and remote password changing | Verify and rotation: Linux, local Windows accounts (over OpenSSH), MikroTik, PostgreSQL, MySQL, MariaDB, SQL Server and Active Directory; Cisco IOS/IOS-XE and NX-OS, Huawei VRP, H3C Comware, Juniper Junos, Fortinet FortiOS and Palo Alto PAN-OS (these and SQL Server tested on simulators only) | 🟡 |
 | Dependency changers | Windows services, scheduled tasks and IIS application pools get the new password of the local or domain account they run as (`040_account_dependencies.sql`, `Backend/docs/phase1/ROTATION.md` §18) | ✅ |

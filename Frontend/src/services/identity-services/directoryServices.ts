@@ -7,6 +7,7 @@ import type { SyncStatus } from '@/constants/enums/identity';
 export interface RoleMapping {
   group_dn: string;
   role: Role;
+  custom_role_id?: string | null;
 }
 
 export interface SyncResult {
@@ -57,6 +58,7 @@ export interface DirectoryConfig {
 export type DirectoryConfigInput = Omit<
   DirectoryConfig,
   | 'has_bind_password'
+  | 'role_mappings'
   | 'updated_at'
   | 'last_sync_at'
   | 'last_sync_status'
@@ -66,6 +68,7 @@ export type DirectoryConfigInput = Omit<
   | 'reachability_error'
 > & {
   bind_password?: string;
+  role_mappings: { group_dn: string; role?: Role; custom_role_id?: string }[];
 };
 
 export interface DirectoryTestResult {
@@ -75,6 +78,7 @@ export interface DirectoryTestResult {
   full_name: string | null;
   groups: string[];
   role: Role | null;
+  custom_role_name: string | null;
 }
 
 const BASE = 'directory';

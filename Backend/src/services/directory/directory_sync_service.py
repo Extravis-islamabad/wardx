@@ -61,8 +61,15 @@ class _Plan:
 
 
 def _changed(user: UserDTO, found: DirectoryUser) -> bool:
-    return (user.role, user.email, user.full_name, user.external_id) != (
+    return (
+        user.role,
+        user.custom_role_id,
+        user.email,
+        user.full_name,
+        user.external_id,
+    ) != (
         found.role,
+        found.custom_role_id,
         found.email,
         found.full_name,
         found.dn,
@@ -165,10 +172,15 @@ class DirectorySyncService:
             )
         result.disabled = [{"username": u.username, "reason": r} for u, r in plan.disable]
         result.enabled = [u.username for u, _ in plan.enable]
+        names = await self._directory.custom_role_names()
         result.role_changes = [
-            {"username": u.username, "from": u.role, "to": f.role}
+            {
+                "username": u.username,
+                "from": u.custom_role_name or u.role,
+                "to": names.get(f.custom_role_id, f.role) if f.custom_role_id else f.role,
+            }
             for u, f in plan.refresh
-            if u.role != f.role
+            if (u.role, u.custom_role_id) != (f.role, f.custom_role_id)
         ]
         result.profile_updates = len(plan.refresh)
 

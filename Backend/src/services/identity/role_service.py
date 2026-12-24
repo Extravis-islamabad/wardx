@@ -96,6 +96,8 @@ class RoleService:
         role = await self._get(role_id, lock=True)
         if role.user_count:
             raise ConflictError(f"{role.user_count} people hold this role; give them another first")
+        if await self._roles.mapped_in_directory(role_id):
+            raise ConflictError("A directory group gives this role; change the mapping first")
         await self._roles.delete(role_id)
         await self._audit.record(
             actor,

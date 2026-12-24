@@ -50,6 +50,7 @@ async def _look(kind: str, *, password: str = PASSWORD, pin: str | None = None) 
     session.grant = Grant
     session._settings = Settings(guacd_host=guacd_host, guacd_port=int(guacd_port))
     session._size = (1024, 768, 96)
+    session._near = Target
     conn: GuacdConnection = await session._connect(found.security, pin or found.fingerprint)
     seen = []
     try:

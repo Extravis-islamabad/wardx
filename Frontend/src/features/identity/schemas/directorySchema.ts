@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Role } from '@/constants/enums/auth';
 import { DIRECTORY_PRESETS, DirectoryPreset } from '@/features/identity/constants';
+import { roleChoice } from '@/features/identity/roleChoice';
 import type { DirectoryConfig } from '@/services/identity-services';
 
 export const directoryFormSchema = z.object({
@@ -18,7 +19,8 @@ export const directoryFormSchema = z.object({
   attr_full_name: z.string().min(1),
   group_base_dn: z.string().optional(),
   group_filter: z.string().optional(),
-  role_mappings: z.array(z.object({ group_dn: z.string().min(3, 'Group DN'), role: z.enum(Role) })),
+  /** `role` is a roleChoice: a built-in role or a custom one. */
+  role_mappings: z.array(z.object({ group_dn: z.string().min(3, 'Group DN'), role: z.string().min(1) })),
   default_role: z.enum(Role).nullable(),
   nested_groups: z.boolean(),
   timeout_seconds: z.number().int().min(1).max(60),
@@ -50,7 +52,7 @@ export const directoryFormValuesFrom = (c: DirectoryConfig | null): DirectoryFor
   attr_full_name: c?.attr_full_name ?? 'displayName',
   group_base_dn: c?.group_base_dn ?? '',
   group_filter: c?.group_filter ?? '',
-  role_mappings: c?.role_mappings ?? [],
+  role_mappings: (c?.role_mappings ?? []).map((m) => ({ group_dn: m.group_dn, role: roleChoice(m) })),
   default_role: c?.default_role ?? null,
   // On by default for Active Directory (the in-chain rule is AD-only).
   nested_groups: c?.nested_groups ?? AD.nested_groups,

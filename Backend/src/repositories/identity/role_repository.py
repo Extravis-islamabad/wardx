@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from src.contracts.dto.identity.role_dto import CustomRoleDTO
 from src.errors.exceptions import ConflictError
-from src.models import CustomRole, User
+from src.models import CustomRole, DirectoryConfig, User
 from src.repositories.base import BaseRepository
 
 
@@ -58,6 +58,11 @@ class RoleRepository(BaseRepository):
             select(func.count()).select_from(User).where(User.custom_role_id == role_id)
         )
         return _to_dto(row, count or 0)
+
+    async def mapped_in_directory(self, role_id: uuid.UUID) -> bool:
+        """A directory group gives this role to its members."""
+        mappings = await self._session.scalar(select(DirectoryConfig.role_mappings))
+        return any(m.get("custom_role_id") == str(role_id) for m in mappings or [])
 
     async def create(self, values: dict[str, Any]) -> CustomRoleDTO:
         row = CustomRole(**values)

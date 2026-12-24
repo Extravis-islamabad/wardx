@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field, field_validator
+import uuid
+
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from src.core.enums import Role
 
@@ -11,7 +13,15 @@ AD_USER_FILTER = "(&(objectClass=user)(sAMAccountName={username}))"
 
 class RoleMapping(BaseModel):
     group_dn: str = Field(min_length=3, max_length=1000)
-    role: Role
+    role: Role = Role.USER
+    # A custom role instead of a built-in one.
+    custom_role_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_role(self) -> RoleMapping:
+        if self.custom_role_id is not None and self.role is not Role.USER:
+            raise ValueError("choose a built-in role or a custom one, not both")
+        return self
 
 
 class DirectoryConfigIn(BaseModel):

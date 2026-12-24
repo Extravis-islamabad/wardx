@@ -1,3 +1,5 @@
+import uuid
+
 import pytest
 
 from src.directory.ldap_client import (
@@ -138,3 +140,11 @@ def test_nested_lookup_searches_in_chain_and_unions_with_member_of():
 
 def test_nested_groups_off_reads_member_of_only(client):
     assert client.lookup("bahmed").groups == (OPERATORS,)
+
+
+def test_custom_roles_rank_between_user_and_auditor():
+    first, second = uuid.uuid4(), uuid.uuid4()
+    both = (ADMINS, OPERATORS)
+    assert resolve_role(both, ((ADMINS, first), (OPERATORS, second)), None) == first
+    assert resolve_role(both, ((ADMINS, "user"), (OPERATORS, second)), None) == second
+    assert resolve_role(both, ((ADMINS, first), (OPERATORS, "auditor")), None) == "auditor"

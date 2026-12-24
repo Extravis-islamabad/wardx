@@ -9,7 +9,8 @@ import {
   ROLE_SHORT_OPTIONS,
   type DirectoryPreset,
 } from '@/features/identity/constants';
-import { useSaveDirectoryConfig } from '@/features/identity/hooks';
+import { useRoles, useSaveDirectoryConfig } from '@/features/identity/hooks';
+import { roleChoiceOptions, rolePayload } from '@/features/identity/roleChoice';
 import {
   directoryFormSchema,
   directoryFormValuesFrom,
@@ -72,6 +73,7 @@ const DnInput = ({
 
 export function DirectoryConfigForm({ config }: { config: DirectoryConfig | null }) {
   const { mutateAsync: saveConfig, isPending } = useSaveDirectoryConfig();
+  const roleOptions = roleChoiceOptions(useRoles().data);
   const {
     control,
     handleSubmit,
@@ -90,6 +92,7 @@ export function DirectoryConfigForm({ config }: { config: DirectoryConfig | null
     try {
       await saveConfig({
         ...values,
+        role_mappings: values.role_mappings.map((m) => ({ group_dn: m.group_dn, ...rolePayload(m.role) })),
         ca_cert_pem: values.ca_cert_pem || null,
         bind_password: values.bind_password || undefined,
         group_base_dn: values.group_base_dn || null,
@@ -261,7 +264,8 @@ export function DirectoryConfigForm({ config }: { config: DirectoryConfig | null
 
       <SectionCard title="Groups → PAMX roles" className="!mb-2">
         <Typography.Paragraph type="secondary">
-          A user in several mapped groups gets the highest role. Roles are refreshed at every sign-in.
+          A user in several mapped groups gets the highest role: a custom role counts above User and below Auditor, and of
+          several custom roles the first listed here applies. Roles are refreshed at every sign-in.
         </Typography.Paragraph>
         {mappings.fields?.map((m, i) => (
           <div key={m.id} className="mb-2 flex items-end gap-2">
@@ -278,12 +282,12 @@ export function DirectoryConfigForm({ config }: { config: DirectoryConfig | null
                 invalid={!!errors.role_mappings?.[i]?.group_dn}
               />
             </FormField>
-            <FormField className="w-36" label={i === 0 ? 'Role' : undefined} htmlFor={`role_mappings.${i}.role`}>
+            <FormField className="w-48" label={i === 0 ? 'Role' : undefined} htmlFor={`role_mappings.${i}.role`}>
               <Controller
                 control={control}
                 name={`role_mappings.${i}.role`}
                 render={({ field }) => (
-                  <Select {...field} id={`role_mappings.${i}.role`} className="w-full" options={ROLE_SHORT_OPTIONS} />
+                  <Select {...field} id={`role_mappings.${i}.role`} className="w-full" options={roleOptions} />
                 )}
               />
             </FormField>

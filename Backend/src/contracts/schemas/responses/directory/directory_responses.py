@@ -48,6 +48,7 @@ class DirectoryTestResultResponse(BaseModel):
     full_name: str | None
     groups: list[str]
     role: Role | None
+    custom_role_name: str | None = None
 
 
 class SyncResultResponse(BaseModel):

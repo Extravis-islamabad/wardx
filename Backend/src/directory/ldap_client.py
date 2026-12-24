@@ -11,6 +11,7 @@ refused before any bind: many servers treat it as an anonymous bind that
 from __future__ import annotations
 
 import ssl
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -18,7 +19,9 @@ import ldap3
 from ldap3.core.exceptions import LDAPException
 from ldap3.utils.conv import escape_filter_chars
 
-ROLE_RANK = {"admin": 4, "approver": 3, "auditor": 2, "user": 1}
+ROLE_RANK = {"admin": 4, "approver": 3, "auditor": 2, "user": 0}
+# A custom role: below the built-in ones that stand for more, above plain "user".
+_CUSTOM_RANK = 1
 # Active Directory's LDAP_MATCHING_RULE_IN_CHAIN: transitive (nested) group membership.
 IN_CHAIN_RULE = "1.2.840.113556.1.4.1941"
 
@@ -54,7 +57,8 @@ class DirectorySettings:
     ca_cert_pem: str | None = None
     group_base_dn: str | None = None
     group_filter: str | None = None
-    role_mappings: tuple[tuple[str, str], ...] = ()
+    # Group DN to a built-in role, or to a custom one by its id.
+    role_mappings: tuple[tuple[str, str | uuid.UUID], ...] = ()
     default_role: str | None = None
     timeout_seconds: int = 10
     # Active Directory only: also resolve nested groups with LDAP_MATCHING_RULE_IN_CHAIN.
@@ -69,6 +73,8 @@ class DirectoryUser:
     full_name: str | None
     groups: tuple[str, ...] = field(default_factory=tuple)
     role: str | None = None
+    # With a custom role, ``role`` is 'user' (as on iam.users).
+    custom_role_id: uuid.UUID | None = None
 
 
 ConnectionFactory = Callable[[DirectorySettings, str, str], ldap3.Connection]
@@ -113,12 +119,15 @@ def domain_root(dn: str) -> str:
 
 
 def resolve_role(
-    groups: tuple[str, ...], mappings: tuple[tuple[str, str], ...], default: str | None
-) -> str | None:
+    groups: tuple[str, ...],
+    mappings: tuple[tuple[str, str | uuid.UUID], ...],
+    default: str | None,
+) -> str | uuid.UUID | None:
+    """The highest role of the mapped groups; of several custom ones, the first listed."""
     member_of = {normalise_dn(g) for g in groups}
     matched = [role for group_dn, role in mappings if normalise_dn(group_dn) in member_of]
     if matched:
-        return max(matched, key=lambda r: ROLE_RANK.get(r, 0))
+        return max(matched, key=lambda r: ROLE_RANK.get(r, _CUSTOM_RANK))
     return default
 
 
@@ -195,13 +204,16 @@ class DirectoryClient:
     def _to_user(self, conn: ldap3.Connection, entry: ldap3.Entry, login: str) -> DirectoryUser:
         s = self.settings
         groups = self._groups(conn, entry)
+        role = resolve_role(groups, s.role_mappings, s.default_role)
+        custom = role if isinstance(role, uuid.UUID) else None
         return DirectoryUser(
             dn=entry.entry_dn,
             username=_first(entry, s.attr_username) or login,
             email=_first(entry, s.attr_email),
             full_name=_first(entry, s.attr_full_name),
             groups=groups,
-            role=resolve_role(groups, s.role_mappings, s.default_role),
+            role="user" if custom else role,
+            custom_role_id=custom,
         )
 
     def lookup(self, username: str) -> DirectoryUser:

@@ -140,3 +140,58 @@ async def test_enabling_without_a_bind_password_is_refused(client, admin):
     resp = await client.put("/directory", headers=admin, json={**CONFIG, "bind_password": None})
     assert resp.status_code == 200 and resp.json()["data"]["has_bind_password"] is True
     await client.put("/directory", headers=admin, json={**CONFIG, "enabled": False})
+
+
+async def test_a_group_can_give_a_custom_role(client, admin, directory):
+    role = (
+        await client.post(
+            "/roles", headers=admin, json={"name": "Log readers", "permissions": ["audit.view"]}
+        )
+    ).json()["data"]
+    mappings = [{"group_dn": OPERATORS, "custom_role_id": role["id"]}]
+    # bahmed's groups were changed above: a fresh tree puts them back among the operators.
+    directory_service.set_connection_factory(mock_factory(build_directory()))
+    saved = await client.put(
+        "/directory", headers=admin, json={**CONFIG, "role_mappings": mappings}
+    )
+    assert saved.status_code == 200, saved.text
+
+    found = await client.post("/directory/test", headers=admin, json={"username": "bahmed"})
+    assert found.json()["data"]["custom_role_name"] == "Log readers"
+    preview = await client.post("/directory/sync", headers=admin, json={"dry_run": True})
+    assert {"username": "bahmed", "from": "auditor", "to": "Log readers"} in preview.json()["data"][
+        "role_changes"
+    ]
+
+    resp = await _login(client, "bahmed", "Dir-Pass-bahmed1")
+    assert resp.status_code == 200, resp.text
+    headers = {"Authorization": f"Bearer {resp.json()['data']['access_token']}"}
+    me = (await client.get("/auth/me", headers=headers)).json()["data"]
+    assert (me["role"], me["custom_role_name"]) == ("user", "Log readers")
+    assert (await client.get("/audit/events", headers=headers)).status_code == 200
+    assert (await client.get("/accounts", headers=headers)).status_code == 403
+
+    # Back to a built-in role: signed out, and the custom one is gone.
+    resp = await client.put("/directory", headers=admin, json=CONFIG)
+    assert resp.status_code == 200
+    assert (await _login(client, "bahmed", "Dir-Pass-bahmed1")).status_code == 200
+    assert (await client.get("/audit/events", headers=headers)).status_code == 401
+
+
+async def test_a_mapped_role_cannot_be_deleted_or_missing(client, admin, directory):
+    role = (
+        await client.post(
+            "/roles", headers=admin, json={"name": "Mapped", "permissions": ["audit.view"]}
+        )
+    ).json()["data"]
+
+    async def save(**mapping):
+        body = {**CONFIG, "role_mappings": [{"group_dn": OPERATORS, **mapping}]}
+        return (await client.put("/directory", headers=admin, json=body)).status_code
+
+    assert await save(custom_role_id=role["id"], role="admin") == 422
+    assert await save(custom_role_id=role["id"]) == 200
+    assert (await client.delete(f"/roles/{role['id']}", headers=admin)).status_code == 409
+    assert await save(role="user") == 200
+    assert (await client.delete(f"/roles/{role['id']}", headers=admin)).status_code == 200
+    assert await save(custom_role_id=role["id"]) == 404

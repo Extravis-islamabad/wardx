@@ -18,6 +18,7 @@ from src.dependencies.vault import build_vault_service
 from src.repositories.access.checkout_repository import CheckoutRepository
 from src.repositories.directory.directory_config_repository import DirectoryConfigRepository
 from src.repositories.identity.group_cache_repository import GroupCacheRepository
+from src.repositories.identity.role_repository import RoleRepository
 from src.repositories.identity.user_repository import UserRepository
 from src.repositories.rotation.rotation_account_repository import RotationAccountRepository
 from src.repositories.rotation.rotation_job_repository import RotationJobRepository
@@ -33,6 +34,7 @@ def build_directory_service(session: AsyncSession) -> DirectoryService:
         UserRepository(session),
         build_vault_service(session),
         build_audit_service(session),
+        RoleRepository(session),
         side_sessions=current_tenant().session_factory(),
     )
 

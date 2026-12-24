@@ -37,6 +37,7 @@ from src.directory.ldap_client import (
 from src.errors.exceptions import ConflictError, DirectoryUnavailable, NotFoundError
 from src.models import utcnow
 from src.repositories.directory.directory_config_repository import DirectoryConfigRepository
+from src.repositories.identity.role_repository import RoleRepository
 from src.repositories.identity.user_repository import UserRepository
 from src.services.audit.audit_service import AuditService
 from src.services.vault.vault_service import VaultService
@@ -72,8 +73,10 @@ class DirectoryService:
         users: UserRepository,
         vault: VaultService,
         audit: AuditService,
+        roles: RoleRepository,
         side_sessions: SideSessions | None = None,
     ) -> None:
+        self._roles = roles
         self._config = config
         self._users = users
         self._vault = vault
@@ -92,6 +95,7 @@ class DirectoryService:
     ) -> DirectoryConfigDTO:
         current = await self._config.get(lock=True)
         changes = dict(values)
+        await self._require_roles(changes["role_mappings"])
         bind_version = current.bind_secret_version if current else None
         if bind_password:
             bind_version = await self._vault.next_version(BIND_SECRET, _CONFIG_OWNER)
@@ -126,6 +130,20 @@ class DirectoryService:
         )
         await self._config.commit()
         return cfg
+
+    async def _require_roles(self, mappings: list[dict[str, Any]]) -> None:
+        """Every custom role mapped to exists. The locks keep them from being deleted now."""
+        for role_id in sorted({m["custom_role_id"] for m in mappings if m.get("custom_role_id")}):
+            if await self._roles.get(uuid.UUID(role_id), lock=True) is None:
+                raise NotFoundError("Role not found")
+
+    async def custom_role_names(self) -> dict[uuid.UUID, str]:
+        return {r.id: r.name for r in await self._roles.list()}
+
+    async def custom_role_name(self, user: DirectoryUser) -> str | None:
+        if user.custom_role_id is None:
+            return None
+        return (await self.custom_role_names()).get(user.custom_role_id)
 
     async def client(self) -> DirectoryClient:
         """A client for the configured directory, signed in as the service account."""
@@ -195,6 +213,7 @@ class DirectoryService:
         """Create or refresh the local row for a directory user (caller commits)."""
         profile = {
             "role": found.role,
+            "custom_role_id": found.custom_role_id,
             "email": found.email,
             "full_name": found.full_name,
             "external_id": found.dn,
@@ -210,7 +229,7 @@ class DirectoryService:
                 }
             )
         changes: dict[str, Any] = {}
-        if existing.role != found.role:
+        if (existing.role, existing.custom_role_id) != (found.role, found.custom_role_id):
             # A role change ends existing sessions, like an admin edit would.
             changes["token_version"] = existing.token_version + 1
         if existing.disabled_reason == SYNC_DISABLED:
@@ -239,7 +258,13 @@ class DirectoryService:
             ca_cert_pem=cfg.ca_cert_pem,
             group_base_dn=cfg.group_base_dn,
             group_filter=cfg.group_filter,
-            role_mappings=tuple((m["group_dn"], m["role"]) for m in cfg.role_mappings),
+            role_mappings=tuple(
+                (
+                    m["group_dn"],
+                    uuid.UUID(m["custom_role_id"]) if m.get("custom_role_id") else m["role"],
+                )
+                for m in cfg.role_mappings
+            ),
             default_role=cfg.default_role,
             timeout_seconds=cfg.timeout_seconds,
             nested_groups=cfg.nested_groups,

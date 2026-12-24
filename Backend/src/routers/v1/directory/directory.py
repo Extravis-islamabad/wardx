@@ -126,6 +126,7 @@ async def test_lookup(
             full_name=user.full_name,
             groups=list(user.groups),
             role=user.role,
+            custom_role_name=await service.custom_role_name(user),
         )
     )
 

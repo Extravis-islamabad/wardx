@@ -41,7 +41,7 @@ export function DirectoryTestUser() {
           </Descriptions.Item>
           <Descriptions.Item label="PAMX role">
             {r.role ? (
-              <StatusTag label={r.role} variant={StatusVariant.INFO} />
+              <StatusTag label={r.custom_role_name ?? r.role} variant={StatusVariant.INFO} />
             ) : (
               <StatusTag label="none — sign-in refused" variant={StatusVariant.DANGER} />
             )}
