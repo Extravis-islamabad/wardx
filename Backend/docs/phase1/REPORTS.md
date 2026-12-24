@@ -17,7 +17,8 @@ holds. Tables: schema `reports` (`036_report_schedules.sql`, `048_custom_reports
   files of each schedule are kept; removing a schedule removes its files.
 - It runs with the rights of whoever saved it last. When that person is disabled or may no longer
   see the audit trail, it stops and says so.
-- Recipients get a notification in PAMX. There is no e-mail.
+- Recipients get a notification in PAMX. With a [mail server](MAIL.md) it is
+  mailed too, without the report itself.
 - Making and downloading a report are audited with the file's SHA-256, so a copy can be compared
   with what PAMX made.
 

@@ -297,7 +297,8 @@ data: migrations only add, backfill and move.
    - In-app only (`notify.notifications`, per user, with read and unread state).
    - Created when a request is made (the level-1 approvers), when it advances (the next
      approvers and the requester), and when it is approved, denied or expires (the requester).
-   - The console shows a bell with an unread count. No email.
+   - The console shows a bell with an unread count. With a
+     [mail server](MAIL.md) people are mailed too.
 6. **Audit:** every decision is audited, with its level.
 
 ### Migration (no data loss)

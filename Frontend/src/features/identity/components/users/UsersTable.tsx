@@ -1,4 +1,4 @@
-import { Select, Space, Switch, Tooltip, type TablePaginationConfig, type TableProps } from 'antd';
+import { Select, Space, Switch, Tooltip, Typography, type TablePaginationConfig, type TableProps } from 'antd';
 import { Button, DataTable, StatusTag } from '@/components';
 import { AuthSource } from '@/constants/enums/auth';
 import { DisabledReason } from '@/constants/enums/identity';
@@ -15,6 +15,8 @@ interface UsersTableProps {
   pagination: TablePaginationConfig;
   /** `choice` is a `roleChoice` value. */
   onChangeRole: (user: User, choice: string) => void;
+  /** Only for people PAMX keeps itself; the others' comes from where they sign in. */
+  onChangeEmail: (user: User, email: string | null) => void;
   onToggleActive: (user: User, isActive: boolean) => void;
   onResetMfa: (user: User) => void;
   /** Grant (true) or revoke (false) break-glass access. */
@@ -38,6 +40,7 @@ export function UsersTable({
   query,
   pagination,
   onChangeRole,
+  onChangeEmail,
   onToggleActive,
   onResetMfa,
   onEmergency,
@@ -59,6 +62,24 @@ export function UsersTable({
       ),
     },
     { title: 'Name', dataIndex: 'full_name', key: 'full_name', render: (v: string | null) => v ?? '—' },
+    {
+      title: 'E-mail',
+      key: 'email',
+      render: (_, u) =>
+        u.auth_source === AuthSource.LOCAL ? (
+          <Typography.Text
+            editable={{
+              text: u.email ?? '',
+              tooltip: 'Change the e-mail address',
+              onChange: (v) => v.trim() !== (u.email ?? '') && onChangeEmail(u, v.trim() || null),
+            }}
+          >
+            {u.email ?? '—'}
+          </Typography.Text>
+        ) : (
+          (u.email ?? '—')
+        ),
+    },
     {
       title: 'Role',
       key: 'role',

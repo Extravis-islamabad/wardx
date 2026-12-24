@@ -26,6 +26,7 @@ from src.dependencies.event_rules import run_event_rules
 from src.dependencies.health import build_cluster_service
 from src.dependencies.key_rotation import rewrap_keys
 from src.dependencies.log_receivers import send_audit_trail
+from src.dependencies.mail import send_mail
 from src.dependencies.reports import run_due_reports
 from src.dependencies.rotation import (
     build_dependency_worker,
@@ -291,6 +292,14 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         "interval",
         seconds=10,
         id="event_rules",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        leader_only(elector, every_tenant(send_mail)),
+        "interval",
+        seconds=10,
+        id="mail",
         max_instances=1,
         coalesce=True,
     )

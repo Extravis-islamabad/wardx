@@ -54,6 +54,7 @@ export default function Users() {
         query={users}
         pagination={paginationFor(users.data?.total)}
         onChangeRole={(u, choice) => update(u, rolePayload(choice))}
+        onChangeEmail={(u, email) => update(u, { email })}
         onToggleActive={(u, is_active) => update(u, { is_active })}
         onResetMfa={setResettingMfa}
         onEmergency={(user, grant) => setEmergency({ user, grant })}

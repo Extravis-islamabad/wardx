@@ -9,8 +9,9 @@ from datetime import datetime
 from sqlalchemy import func, select, update
 
 from src.contracts.dto.notify.notification_dto import NotificationDTO
-from src.models import Notification
+from src.models import Notification, utcnow
 from src.repositories.base import BaseRepository
+from src.repositories.notify.mail_repository import MailRepository
 
 
 def _to_dto(row: Notification) -> NotificationDTO:
@@ -29,8 +30,11 @@ def _to_dto(row: Notification) -> NotificationDTO:
 
 class NotificationRepository(BaseRepository):
     async def add_many(self, user_ids: Iterable[uuid.UUID], values: dict) -> None:
+        user_ids = [*user_ids]
+        mailed = await MailRepository(self._session).wanting(user_ids, values["kind"])
         for user_id in user_ids:
-            self._session.add(Notification(user_id=user_id, **values))
+            at = utcnow() if user_id in mailed else None
+            self._session.add(Notification(user_id=user_id, mail_next_at=at, **values))
         await self._session.flush()
 
     async def list_for(

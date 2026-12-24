@@ -29,6 +29,7 @@ from src.models.inventory.target import Target
 from src.models.keys.tenant_key import TenantKey
 from src.models.notify.event_rule import EventCursor, EventRule, EventTask
 from src.models.notify.log_receiver import LogReceiver
+from src.models.notify.mail import MailPreference, MailServer
 from src.models.notify.notification import Notification
 from src.models.provider.app import App
 from src.models.provider.app_secret import AppSecret
@@ -80,6 +81,8 @@ __all__ = [
     "GatewaySession",
     "MfaRecoveryCode",
     "LogReceiver",
+    "MailPreference",
+    "MailServer",
     "Notification",
     "PasswordChanger",
     "RateCounter",

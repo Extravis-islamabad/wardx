@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,3 +25,6 @@ class Notification(Base):
     object_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(TZ, default=utcnow)
     read_at: Mapped[datetime | None] = mapped_column(TZ)
+    # When to try mailing it next; None: not, or not any more.
+    mail_next_at: Mapped[datetime | None] = mapped_column(TZ)
+    mail_attempts: Mapped[int] = mapped_column(Integer, default=0)

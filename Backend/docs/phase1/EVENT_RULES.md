@@ -9,7 +9,7 @@ A rule names audit actions (`secret.reveal`, `session.*`), and may ask for a res
 
 | Does | How |
 |---|---|
-| Tell people | A notification in PAMX, one per rule and look, however many events matched. Only people who may see the audit trail. There is no e-mail. |
+| Tell people | A notification in PAMX, one per rule and look, however many events matched. Only people who may see the audit trail. With a [mail server](MAIL.md) it is mailed too. |
 | Call a web address | An HTTPS POST with the events as JSON, up to 100 at a time, and a `text` line for chat tools. The events' `details` are left out. |
 | Change the account's password | A normal rotation request with the note "Event rule ...". The target has to allow rotation. |
 

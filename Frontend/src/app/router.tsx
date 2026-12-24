@@ -43,6 +43,7 @@ const Roles = lazy(() => import('@/pages/identity/Roles'));
 const EncryptionKeys = lazy(() => import('@/pages/identity/EncryptionKeys'));
 const Sites = lazy(() => import('@/pages/inventory/Sites'));
 const Discovery = lazy(() => import('@/pages/discovery/Discovery'));
+const Mail = lazy(() => import('@/pages/mail/Mail'));
 const LogForwarding = lazy(() => import('@/pages/log-forwarding/LogForwarding'));
 const SecondStep = lazy(() => import('@/pages/identity/SecondStep'));
 const SingleSignOn = lazy(() => import('@/pages/identity/SingleSignOn'));
@@ -100,6 +101,7 @@ const routes = createBrowserRouter([
       { path: ROUTES.REPORTS, element: guard(ROUTES.REPORTS, <Reports />) },
       { path: ROUTES.TICKET_SYSTEMS, element: guard(ROUTES.TICKET_SYSTEMS, <TicketSystems />) },
       { path: ROUTES.REPORT_BUILDER, element: guard(ROUTES.REPORT_BUILDER, <ReportBuilder />) },
+      { path: ROUTES.MAIL, element: guard(ROUTES.MAIL, <Mail />) },
       { path: ROUTES.LOG_FORWARDING, element: guard(ROUTES.LOG_FORWARDING, <LogForwarding />) },
       { path: ROUTES.EVENT_RULES, element: guard(ROUTES.EVENT_RULES, <EventRules />) },
       { path: ROUTES.SECURITY, element: guard(ROUTES.SECURITY, <Security />) },

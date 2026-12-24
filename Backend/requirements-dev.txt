@@ -4,4 +4,5 @@ pytest-asyncio>=0.23
 httpx>=0.27
 ruff>=0.5
 pyrad==2.6.0  # somebody else's RADIUS, for the test server to answer with
+aiosmtpd==1.4.6  # somebody else's mail server, for the tests of e-mail
 pgserver>=0.1.4  # embedded PostgreSQL for the integration tests (no Docker needed)

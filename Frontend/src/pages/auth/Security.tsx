@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { CodePromptModal, MfaEnrol, RecoveryCodesModal, SecurityKeys } from '@/features/auth/components';
 import { MfaPromptMode } from '@/features/auth/constants';
 import { useDisableMfa, useMfaStatus, useRegenerateRecoveryCodes } from '@/features/auth/hooks';
+import { MailPreferences } from '@/features/mail/components';
 import { notify } from '@/utils/notify';
 import SecurityKpis from '@/features/auth/components/security/SecurityKpis';
 
@@ -78,6 +79,7 @@ export default function Security() {
         </Typography.Title>
         <SecurityKeys enabled={enabled} onCodes={setCodes} />
       </SectionCard>
+      <MailPreferences />
       <RecoveryCodesModal codes={codes} onDone={() => setCodes(null)} />
       <CodePromptModal
         open={prompt === MfaPromptMode.DISABLE}

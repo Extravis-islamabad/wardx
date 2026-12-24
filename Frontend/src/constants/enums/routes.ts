@@ -28,6 +28,8 @@ export enum ROUTES {
   COMMAND_POLICY = '/policy',
   /** What PAMX does by itself when something happens. */
   EVENT_RULES = '/event-rules',
+  /** The company's mail server. */
+  MAIL = '/mail',
   /** SIEMs and log servers that get the audit trail. */
   LOG_FORWARDING = '/log-forwarding',
   /** ServiceNow and BMC Remedy, asked about the tickets people give. */
