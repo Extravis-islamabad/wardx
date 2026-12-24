@@ -467,6 +467,16 @@ Migrations 022 to 026. Where a choice was open, the more restrictive one was tak
 31. Lab timings: heartbeat 2 s, lost after 10 s, leader interval 2 s, rotation lease 15 s,
     recording flush 1 s.
 
+**Behind a load balancer (2026-12-25)**
+32. `WARDX_LOAD_BALANCERS` names the balancers of ports 2222 and 3390. They must send a PROXY
+    header (v1 or v2); it is read before SSH or RDP starts, and nobody else's is believed
+    (`src/gateway/balancer.py`). Without it sign-in networks, RDP tickets and the audit trail would
+    all see the balancer.
+33. Sites: `WARDX_RELAY_HOST` lists every gateway; all are asked at once and the first that has an
+    engine of the site is used, so a node that is down costs no time.
+34. Installation: `docker-compose.ha.yml`, `deploy/ha/`, guide `docs/HIGH_AVAILABILITY.md`. GitHub
+    runs that setup (`deploy/ha/test`) and the HA lab on every push.
+
 **Differences from the spec and limitations**
 - §8 "restore to a point in time" is covered by the WAL hooks and the runbook; the lab drill
   restores a logical dump, and PITR replay itself is not exercised automatically.

@@ -27,6 +27,14 @@ say() { echo "$*"; echo "$(date -u +%FT%TZ) $*" >> "$STATE/history"; }
 # Remember the version so it is not tried again every minute; a newer push is.
 give_up() { echo "$NEW" > "$STATE/failed"; say "FAILED ${NEW:0:7}: $*"; exit 1; }
 
+# One of several servers may wait, so that they do not all restart at once
+# (docs/HIGH_AVAILABILITY.md).
+DELAY=${PAMX_DELAY_MINUTES:-0}
+if [ "$DELAY" -gt 0 ]; then
+  [ "$(cat "$STATE/waiting" 2>/dev/null || true)" = "$NEW" ] || echo "$NEW" > "$STATE/waiting"
+  [ $(( $(date +%s) - $(stat -c %Y "$STATE/waiting") )) -ge $((DELAY * 60)) ] || exit 0
+fi
+
 git fetch -q "$REMOTE" "$REF"
 if git merge-base --is-ancestor "$NEW" "$OLD"; then exit 0; fi  # already have something newer
 git merge-base --is-ancestor "$OLD" "$NEW" || give_up "this server has commits GitHub lacks"

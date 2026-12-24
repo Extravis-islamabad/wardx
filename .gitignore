@@ -9,3 +9,7 @@
 # Archify diagram workspace (generated locally).
 .archify/
 __pycache__/
+
+# Keys the servers of a high availability install share (deploy/ha/prepare.sh)
+/ha-keys/
+/.env.new.*

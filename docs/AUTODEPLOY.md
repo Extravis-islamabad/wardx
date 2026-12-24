@@ -32,6 +32,7 @@ sudo rm /var/lib/pamx-autodeploy/failed         # try the failed version once mo
 - A new backend version restarts the gateway, which ends open SSH sessions.
 - Backups are in `/home/PAM/backups/auto-*`, the last five. They are on the same disk and do
   not include `.env`: keep `WARDX_VAULT_KEK` offline, or a backup cannot be read.
+- With several servers, let all but the first wait: `docs/HIGH_AVAILABILITY.md`, section 6.
 - A failed start never restores a database by itself.
 - If the repository becomes private, give root a read-only deploy key and set `PAMX_REMOTE` to
   the SSH address with `systemctl edit pamx-autodeploy`.

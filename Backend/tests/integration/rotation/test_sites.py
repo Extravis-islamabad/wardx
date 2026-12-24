@@ -144,6 +144,28 @@ async def test_the_gateway_hands_connections_to_the_api_with_a_ticket(site, gate
         assert await reader.read(-1) == b"hello"
         writer.close()
 
+        # Several gateways: one is down, one has no engine of this site, one has.
+        async def without(reader, writer):
+            await reader.readline()
+            writer.write(f"{sites.OFFLINE}\n".encode())
+            writer.close()
+
+        other = await asyncio.start_server(without, "127.0.0.1", 0)
+        idle = other.sockets[0].getsockname()[1]
+        several = settings.model_copy(
+            update={"relay_host": f"127.0.0.1:1, 127.0.0.1:{idle}, 127.0.0.1"}
+        )
+        reader, writer = await sites._ask_gateway(several, where, "127.0.0.1", port)
+        assert await reader.read(-1) == b"hello"
+        writer.close()
+        several.relay_host = f"127.0.0.1:1,127.0.0.1:{idle}"
+        with pytest.raises(sites.SiteOffline, match="no engine"):
+            await sites._ask_gateway(several, where, "127.0.0.1", port)
+        several.relay_host = "127.0.0.1:1,127.0.0.1:2"
+        with pytest.raises(sites.SiteOffline, match="no gateway"):
+            await sites._ask_gateway(several, where, "127.0.0.1", port)
+        other.close()
+
         ticket = sites.ticket(settings, where, "127.0.0.1", port)
         forged = ticket.replace(str(port).encode(), b"22")
         for sent, answer in ((ticket, b"ok\nhello"), (ticket, b""), (forged, b""), (b"\n", b"")):

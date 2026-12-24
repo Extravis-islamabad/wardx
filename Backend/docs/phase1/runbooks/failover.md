@@ -6,6 +6,8 @@ site). Site loss is a different runbook: [dr-activation.md](dr-activation.md).
 
 ## 1. Configuration every node needs
 
+`deploy/ha/prepare.sh` writes all of this for the Compose install (`docs/HIGH_AVAILABILITY.md`).
+
 | Setting | Value |
 |---|---|
 | `WARDX_DATABASE_URL` | multi-host with `target_session_attrs=read-write`, e.g. `postgresql+asyncpg://wardx:…@/wardx?host=db1:5432&host=db2:5432&target_session_attrs=read-write`, or a VIP / DNS name that follows the primary |

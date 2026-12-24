@@ -24,6 +24,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 
 from src.core.config import Settings, resolve_gateway_host_key_file
+from src.gateway.balancer import real_address
 from src.gateway.rdp import share, wire
 from src.gateway.rdp.clipboard import CHANNEL
 from src.gateway.rdp.screen import RdpScreen
@@ -109,6 +110,9 @@ class RdpListener:
             self._opening += 1
             try:
                 async with asyncio.timeout(_OPENING_SECONDS):
+                    address = await real_address(
+                        address, self._settings.load_balancers, reader.readexactly
+                    )
                     ticket, screen = await self._open(reader, writer)
             finally:
                 self._opening -= 1

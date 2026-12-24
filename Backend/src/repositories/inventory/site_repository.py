@@ -131,6 +131,14 @@ class SiteRepository(BaseRepository):
             update(SiteEngine).where(SiteEngine.id.in_(engine_ids)).values(**values)
         )
 
+    async def still_connected(self, engine_ids: list[uuid.UUID], now: datetime) -> None:
+        """An engine that moved to another gateway is connected there before the old one notes
+        that it left: ``connected_at`` is put back then."""
+        await self.mark(
+            engine_ids,
+            {"last_seen_at": now, "connected_at": func.coalesce(SiteEngine.connected_at, now)},
+        )
+
     async def gateway_key(self) -> str | None:
         """The host key of the gateway node seen last (all of them have the same)."""
         return await self._session.scalar(

@@ -18,6 +18,7 @@ from src.core.config import Settings, resolve_gateway_host_key_file
 from src.core.context import Actor
 from src.core.tenant import TenantContext
 from src.errors.exceptions import AppError
+from src.gateway.balancer import BalancedServer
 from src.gateway.bridge import Bridge, alert
 from src.gateway.broker import Broker, CloseOrder, GatewayDenied
 from src.gateway.desktop import DesktopSession
@@ -54,8 +55,9 @@ def load_host_key(path: Path) -> asyncssh.SSHKey:
 class _Listener(asyncssh.SSHServer):
     """One instance per incoming connection: password auth against PAMX users."""
 
-    def __init__(self, gateway: Gateway) -> None:
+    def __init__(self, gateway: Gateway, address: str | None = None) -> None:
         self.gateway = gateway
+        self._address = address  # behind a load balancer: the user's own
         self.conn: asyncssh.SSHServerConnection | None = None
         # Of the company this person signs in to, known once a login name is.
         self.broker = gateway.broker
@@ -69,6 +71,8 @@ class _Listener(asyncssh.SSHServer):
 
     def connection_made(self, conn: asyncssh.SSHServerConnection) -> None:
         self.conn = conn
+        if self._address:
+            conn.set_extra_info(peername=(self._address, 0))
 
     def connection_lost(self, exc: Exception | None) -> None:
         if self._engine is not None:
@@ -182,7 +186,7 @@ class Gateway:
         self.relay = Relay(settings) if settings.relay_host else None
         self.desktop = DesktopListener(self) if settings.guacd_host else None
         self.rdp = RdpListener(self.desktop) if self.desktop and settings.rdp_door else None
-        self.server: asyncssh.SSHAcceptor | None = None
+        self.server: asyncssh.SSHAcceptor | BalancedServer | None = None
         self._watcher: asyncio.Task | None = None
         self._heartbeat: asyncio.Task | None = None
         self.host_key_fingerprint = self.host_key = ""
@@ -236,10 +240,7 @@ class Gateway:
         self.host_key = openssh_public(host_key)
         await self._join(self.broker)
         await self._join_new_tenants()
-        self.server = await asyncssh.create_server(
-            lambda: _Listener(self),
-            self.settings.gateway_listen_host,
-            self.settings.gateway_port,
+        await self._listen(
             server_host_keys=[host_key],
             process_factory=self._handle,
             encoding=None,
@@ -264,6 +265,23 @@ class Gateway:
             port=self.port,
             fingerprint=host_key.get_fingerprint("sha256"),
         )
+
+    async def _listen(self, **options) -> None:
+        where = self.settings.gateway_listen_host, self.settings.gateway_port
+        if not self.settings.load_balancers:
+            self.server = await asyncssh.create_server(lambda: _Listener(self), *where, **options)
+            return
+
+        async def serve(sock: socket.socket, address: str) -> None:
+            try:
+                await asyncssh.run_server(
+                    sock, server_factory=lambda: _Listener(self, address), **options
+                )
+            except (OSError, asyncssh.Error):
+                sock.close()  # left, or did not sign in
+
+        self.server = BalancedServer(self.settings.load_balancers, serve)
+        await self.server.start(*where)
 
     @property
     def port(self) -> int:

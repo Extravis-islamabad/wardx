@@ -36,6 +36,7 @@ from src.transport.routeros_api import API_SSL_DEFAULT_PORT
 OFFLINE = "no engine of its site is connected"
 _CONNECT_SECONDS = 10
 _TICKET_SECONDS = 30
+_LOOK_SECONDS = 5
 _CHUNK = 65536
 
 # (company, site)
@@ -141,21 +142,69 @@ def read_ticket(settings: Settings, line: bytes) -> dict:
     return asked
 
 
-async def _ask_gateway(settings: Settings, site: Site, host: str, port: int) -> Streams:
+Node = tuple[str, int]
+
+
+def _gateways(settings: Settings) -> list[Node]:
+    nodes = []
+    for one in filter(None, (n.strip() for n in settings.relay_host.split(","))):
+        name, _, port = one.partition(":")
+        nodes.append((name, int(port or settings.relay_port)))
+    return nodes
+
+
+async def _ask(settings: Settings, node: Node, site: Site, host: str, port: int) -> Streams:
     writer = None
     try:
         async with asyncio.timeout(_CONNECT_SECONDS + 5):
-            reader, writer = await asyncio.open_connection(settings.relay_host, settings.relay_port)
+            reader, writer = await asyncio.open_connection(*node)
             writer.write(ticket(settings, site, host, port))
             answer = (await reader.readline()).decode("utf-8", "replace").strip()
     except (OSError, TimeoutError) as exc:
         if writer is not None:
             writer.close()
         raise SiteOffline("the gateway, which its site is reached through, is down") from exc
+    except BaseException:
+        if writer is not None:
+            writer.close()
+        raise
     if answer != "ok":
         writer.close()
         raise SiteOffline(answer or OFFLINE)
     return reader, writer
+
+
+async def _knows(settings: Settings, node: Node, site: Site) -> Node:
+    """The node, if an engine of the site is connected to it; SiteOffline otherwise."""
+    async with asyncio.timeout(_LOOK_SECONDS):
+        _, writer = await _ask(settings, node, site, "", 0)
+    writer.close()
+    return node
+
+
+async def _ask_gateway(settings: Settings, site: Site, host: str, port: int) -> Streams:
+    """Through whichever gateway an engine of the site is connected to. All are asked at once,
+    so one that is down costs no time while another leads there."""
+    nodes = _gateways(settings)
+    if len(nodes) == 1:
+        return await _ask(settings, nodes[0], site, host, port)
+    why: list[OSError] = []
+    looking = [asyncio.create_task(_knows(settings, node, site)) for node in nodes]
+    try:
+        for found in asyncio.as_completed(looking):
+            try:
+                return await _ask(settings, await found, site, host, port)
+            except OSError as exc:  # also TimeoutError
+                why.append(exc)
+    finally:
+        for task in looking:
+            task.cancel()
+        await asyncio.gather(*looking, return_exceptions=True)
+    # What a gateway that answered said tells more than that another one is down.
+    told = [e for e in why if isinstance(e, SiteOffline) and e.__cause__ is None]
+    raise next((e for e in told if str(e) != OFFLINE), None) or SiteOffline(
+        OFFLINE if told else "no gateway, which its site is reached through, answers"
+    )
 
 
 async def dial(site_id: uuid.UUID, host: str, port: int, company: uuid.UUID | None = None):

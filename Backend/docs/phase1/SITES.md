@@ -50,8 +50,10 @@ engines off for some seconds.
 
 ## 5. Limits
 
-- One gateway node holds an engine's connection. The API asks `WARDX_RELAY_HOST` for it, so with
-  several gateway nodes that has to be the address the engines dial too.
+- One gateway node holds an engine's connection. The API, the scheduler and the other gateways ask
+  every node in `WARDX_RELAY_HOST` for it, so an engine may dial in to any of them
+  (`docs/HIGH_AVAILABILITY.md`). Between servers port 8743 is for them alone: who listens there
+  sees which systems are contacted.
 - ssh reports a connection as open before it is: a closed port looks like a connection that ends
   at once, and discovery only lists services that answer.
 - A web site's extra hosts go through the site when named in full; `*.example.com` does not.

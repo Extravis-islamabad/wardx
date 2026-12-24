@@ -170,7 +170,7 @@ class SiteService:
     async def seen(self, engine_ids: Iterable[uuid.UUID]) -> set[uuid.UUID]:
         """Note that these are connected; those that still may be."""
         allowed = list(await self._repo.allowed(list(engine_ids)))
-        await self._repo.mark(allowed, {"last_seen_at": utcnow()})
+        await self._repo.still_connected(allowed, utcnow())
         await self._repo.commit()
         return set(allowed)
 

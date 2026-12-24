@@ -160,7 +160,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -176,8 +176,49 @@ jobs:
       - run: python -m unittest discover -s tests
       - run: pip install -q . && pamx --version
 
+  # Two servers behind HAProxy as docs/HIGH_AVAILABILITY.md sets them up, and one taken away.
+  two-servers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r Backend/requirements-dev.txt
+      - run: bash deploy/ha/test/up.sh
+      - run: python deploy/ha/test/check.py
+      - if: failure()
+        run: |
+          docker ps -a
+          docker logs balancer 2>&1 | tail -30
+          for part in api scheduler gateway db; do for n in first second; do
+            echo "== $n $part"; docker logs "$n-$part-1" 2>&1 | tail -30; done; done
+
+  # A gateway, the leading scheduler and the database's primary killed (lab/ha/README.md).
+  failover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt
+      - run: docker build -q -t wardx-lab/linux-ssh:1 ../lab/linux
+      - run: WARDX_LAB=ha .venv/bin/python -m pytest -q -s -p no:cacheprovider tests/lab_ha
+      - if: failure()
+        run: tail -n 40 ../lab/ha/.run/logs/*.log
+
   ready:
-    needs: [backend, windows, frontend, sdk]
+    needs: [backend, windows, frontend, sdk, two-servers, failover]
     if: github.event_name == 'push' && github.ref == 'refs/heads/wardx_rashid'
     runs-on: ubuntu-latest
     timeout-minutes: 5

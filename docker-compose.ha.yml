@@ -1,0 +1,62 @@
+# One of several equal PAMX servers behind a load balancer (docs/HIGH_AVAILABILITY.md). Used on
+# top of docker-compose.yml; deploy/ha/prepare.sh writes COMPOSE_FILE and the settings to .env.
+#
+# Every server runs everything but the database and the store for recordings, which they share.
+
+x-node: &node
+  WARDX_NODE_NAME: ${WARDX_NODE_NAME:?run deploy/ha/prepare.sh}
+  WARDX_GATEWAY_NODE: ${WARDX_NODE_NAME}
+  WARDX_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-wardx}:${POSTGRES_PASSWORD}@/${POSTGRES_DB:-wardx}?${WARDX_DB_URL_HOSTS:?run deploy/ha/prepare.sh}&target_session_attrs=read-write
+  WARDX_RECORDING_STORE: s3
+  WARDX_RELAY_HOST: gateway,${WARDX_OTHER_GATEWAYS:?run deploy/ha/prepare.sh}
+  # What people connect to is the load balancer.
+  WARDX_RDP_PUBLIC_PORT: ${WARDX_PUBLIC_RDP_PORT:-3390}
+
+services:
+  # No database of its own: PostgreSQL's tools, pointed at the shared one. Backups before a
+  # deployment run through it. At least as new as the server (WARDX_DB_CLIENT_IMAGE).
+  db:
+    image: ${WARDX_DB_CLIENT_IMAGE:-postgres:17-alpine}
+    init: true
+    entrypoint: ["sleep", "infinity"]
+    environment:
+      PGHOST: ${WARDX_DB_HOSTS:?run deploy/ha/prepare.sh}
+      PGPORT: ${WARDX_DB_PORTS:?run deploy/ha/prepare.sh}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGTARGETSESSIONATTRS: read-write
+      PGCONNECT_TIMEOUT: 5
+    volumes: !override []
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" -c 'SELECT 1'"]
+      interval: 10s
+      timeout: 15s
+      retries: 20
+
+  api:
+    environment:
+      <<: *node
+      WARDX_APP_ROLE: api_only
+
+  # On every server; one of them leads, another takes over within seconds.
+  scheduler:
+    extends:
+      file: docker-compose.yml
+      service: api
+    environment:
+      <<: *node
+      WARDX_APP_ROLE: scheduler
+    depends_on:
+      api:
+        condition: service_healthy
+
+  gateway:
+    environment:
+      <<: *node
+      # The same on every server: SSH and RDP clients remember them.
+      WARDX_GATEWAY_HOST_KEY_FILE: /run/pamx/gateway_host_key
+      WARDX_RDP_CERT_FILE: /run/pamx/rdp_tls.pem
+    volumes:
+      - ./ha-keys:/run/pamx:ro
+    ports:
+      # The other servers' way to sites whose engine is connected here. Only they may reach it.
+      - "${WARDX_NODE_ADDRESS:?run deploy/ha/prepare.sh}:8743:8743"

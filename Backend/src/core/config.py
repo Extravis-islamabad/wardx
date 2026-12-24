@@ -101,7 +101,8 @@ class Settings(BaseSettings):
 
     # ── Sites and their engines (docs/phase1/SITES.md) ──
     # Where the other processes reach the gateway's relay, which leads into the sites. Empty:
-    # only the gateway itself does. A private network only: never publish the port.
+    # only the gateway itself does. With several gateways, all of them, separated by commas
+    # (host or host:port). A private network only: never publish the port.
     relay_host: str = ""
     relay_port: int = 8743
 
@@ -143,6 +144,9 @@ class Settings(BaseSettings):
     gateway_lost_seconds: int = 30
     # Optional: the SHA256 fingerprint every gateway node's host key must have.
     gateway_host_key_fingerprint: str = ""
+    # Load balancers in front of the gateway's SSH and RDP ports (CIDRs). They must send a
+    # PROXY header, which tells the user's own address (src/gateway/balancer.py).
+    load_balancers: list[str] = []
     # Recordings (§5, §5.1): "local" filesystem store or an S3-compatible "s3" store.
     recording_store: Literal["local", "s3"] = "local"
     recording_store_dir: str = ""  # local store; default <recording_dir>/store

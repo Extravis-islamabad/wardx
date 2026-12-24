@@ -43,8 +43,8 @@ Open `http://<host>:3741` and sign in as `admin`. Prefer to fill secrets yoursel
 - Keep `MFA_REQUIRED_ROLES` at least `["admin"]`.
 - To bring your own gateway host key, mount it read-only and set
   `WARDX_GATEWAY_HOST_KEY_FILE`; otherwise one is generated once on the volume.
-- Back up `pg-data` and `wardx-data` (see `docs/` backup runbooks); for HA/DR follow
-  `Backend/docs/phase1/HA_DR.md`.
+- Back up `pg-data` and `wardx-data` (see `docs/` backup runbooks). For several servers behind a
+  load balancer follow `docs/HIGH_AVAILABILITY.md`.
 
 ## Day-2
 
