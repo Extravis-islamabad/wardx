@@ -219,7 +219,8 @@ deployed for a customer.
 - **SIEM:** syslog (CEF/LEEF), plus Splunk, QRadar, Sentinel and Cortex XSIAM connectors.
 - **ITSM:** ServiceNow and BMC Remedy are done (`Backend/docs/phase1/TICKET_SYSTEMS.md`): access
   requires a ticket that is open there. Jira later.
-- **Automation:** REST API, PowerShell module, Python SDK, Terraform provider.
+- **Automation:** REST API; Python SDK, `pamx` command and PowerShell module are done (`sdk/`).
+  Java, .NET and Go SDKs and a Terraform provider later.
 - **AI layer:** natural-language audit queries and policy recommendations.
 - **AI agent identities:** controls for LLM agents that use privileged access.
 - **MonetX:**

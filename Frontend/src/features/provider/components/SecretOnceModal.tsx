@@ -8,6 +8,8 @@ import { copyText } from '@/utils/copyText';
 import { notify } from '@/utils/notify';
 
 const MASK = '•'.repeat(24);
+/** Sets up the command line of the SDK (sdk/README.md); it asks for the secret itself. */
+const initCommand = (clientId: string) => `pamx init --url ${window.location.origin} --client-id ${clientId}`;
 
 /** A new client secret, shown once: PAMX keeps only its hash and can never show it again. */
 export function SecretOnceModal({ created, onClose }: { created: NewAppSecret | null; onClose: () => void }) {
@@ -36,7 +38,7 @@ export function SecretOnceModal({ created, onClose }: { created: NewAppSecret | 
           type="warning"
           showIcon
           title="Copy the client secret now. It is shown only once; PAMX stores only a hash of it."
-          description="Put it in the collector's secret store or environment, never in MonetX's database or a ticket."
+          description="Put it in the program's secret store or environment, never in a database or a ticket."
         />
         {created && (
           <Descriptions column={1} size="small" className="!mb-3">
@@ -62,6 +64,16 @@ export function SecretOnceModal({ created, onClose }: { created: NewAppSecret | 
                   aria-label="Copy client secret"
                   icon={<CopyOutlined />}
                   onClick={() => void copy(created.client_secret, 'Client secret')}
+                />
+              </Space.Compact>
+            </Descriptions.Item>
+            <Descriptions.Item label="pamx command">
+              <Space.Compact block>
+                <Input readOnly value={initCommand(fullClientId(created.client_id))} className="font-mono" />
+                <AntdButton
+                  aria-label="Copy command"
+                  icon={<CopyOutlined />}
+                  onClick={() => void copy(initCommand(fullClientId(created.client_id)), 'Command')}
                 />
               </Space.Compact>
             </Descriptions.Item>
