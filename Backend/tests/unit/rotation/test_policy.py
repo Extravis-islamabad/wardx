@@ -38,6 +38,8 @@ def test_platform_defaults_are_valid_and_match_the_spec(platform):
         Platform.FORTINET_FORTIOS: (24, 12, 64),
         Platform.PALOALTO_PANOS: (24, 12, 63),
         Platform.MSSQL: (24, 12, 128),
+        Platform.ORACLE: (24, 12, 30),
+        Platform.VMWARE_ESXI: (24, 12, 40),
     }[platform]
     assert (policy.length, policy.min_length, policy.max_length) == expected
     assert "?" not in policy.symbols and policy.symbols == SAFE_SYMBOLS
