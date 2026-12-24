@@ -27,7 +27,9 @@ async def server(monkeypatch):
     monkeypatch.setattr(webhook, "refused", lambda _: False)
     async with FakeTickets() as fake:
         yield fake
-    await run_sql("UPDATE inventory.safes SET ticket_system_id = NULL")
+    await run_sql(
+        "UPDATE inventory.safes SET ticket_system_id = NULL WHERE ticket_system_id IS NOT NULL"
+    )
     await run_sql("DELETE FROM access.ticket_systems")
 
 

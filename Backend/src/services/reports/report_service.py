@@ -17,31 +17,35 @@ from zoneinfo import ZoneInfo
 
 import structlog
 
+from src.contracts.dto.reports.custom_report_dto import DefinitionDTO
 from src.contracts.dto.reports.report_dto import (
+    CUSTOM,
     PERIOD_KINDS,
     ReaderDTO,
     ReportFileDTO,
     ScheduleDTO,
+    TableDTO,
 )
 from src.core.context import SYSTEM_ACTOR, Actor
-from src.errors.exceptions import AppError, ConflictError, NotFoundError
+from src.errors.exceptions import AppError, ConflictError, ForbiddenError, NotFoundError
 from src.models.base import utcnow
 from src.repositories.reports.report_repository import ReportRepository
 from src.services.audit.audit_service import AuditService
 from src.services.notify.notification_service import NotificationService
 from src.services.reports import report_calendar
 from src.services.reports.csv_table import to_csv
+from src.services.reports.custom_report_service import (
+    CustomReportService,
+    InvalidReport,
+    checked,
+    may_read,
+)
 from src.services.reports.report_builder import ReportBuilder
 
 logger = structlog.get_logger(__name__)
 
 STALE = timedelta(minutes=30)
 FILES_KEPT = 30
-
-
-class InvalidReport(AppError):
-    status_code = 422
-    code = "invalid_report"
 
 
 class ReportService:
@@ -52,6 +56,8 @@ class ReportService:
         audit: AuditService,
         notifications: NotificationService,
         readers: Callable[[], Awaitable[dict[uuid.UUID, str]]],
+        custom: CustomReportService,
+        actor_for: Callable[[uuid.UUID], Awaitable[Actor | None]],
     ) -> None:
         self._repo = repo
         self._builder = builder
@@ -59,6 +65,8 @@ class ReportService:
         self._notifications = notifications
         # Everyone active who holds audit.view: id and display name.
         self._readers = readers
+        self._custom = custom
+        self._actor_for = actor_for
 
     # ── Schedules ──
 
@@ -78,6 +86,13 @@ class ReportService:
             ZoneInfo(values["time_zone"])
         except (KeyError, ValueError, OSError) as exc:
             raise InvalidReport("Unknown time zone") from exc
+        if values["kind"] != CUSTOM:
+            values["custom_id"] = None
+        elif values["custom_id"] is None:
+            raise InvalidReport("Choose which report to make")
+        else:
+            report = await self._custom.get(values["custom_id"])
+            checked(actor, DefinitionDTO.of(report.definition))
         values["recipients"] = list(dict.fromkeys(values["recipients"]))
         if set(values["recipients"]) - (await self._readers()).keys():
             raise InvalidReport("Only people who may see the audit trail can receive reports")
@@ -168,6 +183,9 @@ class ReportService:
                     object_type="report",
                     object_id=schedule.id,
                 )
+            except AppError as exc:
+                await self._repo.rollback()
+                summary = exc.message
             except Exception as exc:
                 logger.exception("report_failed", report=schedule.name)
                 await self._repo.rollback()
@@ -184,18 +202,30 @@ class ReportService:
         await self._repo.commit()
         return True
 
+    async def _table(
+        self, schedule: ScheduleDTO, since: datetime, until: datetime
+    ) -> tuple[TableDTO, str | None]:
+        if schedule.kind != CUSTOM:
+            return await self._builder.build(schedule.kind, since, until), None
+        definition = DefinitionDTO.of((await self._custom.get(schedule.custom_id)).definition)
+        owner = await self._actor_for(schedule.owner_id)
+        if owner is None:
+            raise ForbiddenError(f"{schedule.owner_name} is no longer active")
+        return await self._custom.table(owner, definition), definition.dataset
+
     async def _make(self, schedule: ScheduleDTO, now: datetime) -> ReportFileDTO:
         since, until = report_calendar.period(schedule, now)
         covers_period = schedule.kind in PERIOD_KINDS
         if not covers_period:
             until = now
-        table = await self._builder.build(schedule.kind, since, until)
+        table, dataset = await self._table(schedule, since, until)
         data = to_csv(table.header, table.rows).encode("utf-8-sig")  # Excel needs the mark
         file_id = await self._repo.add_file(
             {
                 "schedule_id": schedule.id,
                 "name": schedule.name,
                 "kind": schedule.kind,
+                "dataset": dataset,
                 "period_from": since if covers_period else None,
                 "period_to": until,
                 "row_count": table.count,
@@ -221,6 +251,8 @@ class ReportService:
         if found is None:
             raise NotFoundError("Report not found")
         file, content = found
+        if file.dataset and not may_read(actor, file.dataset):
+            raise ForbiddenError("You may not see everything this report holds")
         await self._audit.record(
             actor,
             "report.download",

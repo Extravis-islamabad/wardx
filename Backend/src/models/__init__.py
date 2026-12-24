@@ -29,7 +29,7 @@ from src.models.notify.notification import Notification
 from src.models.provider.app import App
 from src.models.provider.app_secret import AppSecret
 from src.models.provider.rate_counter import RateCounter
-from src.models.reports.report import ReportFile, ReportSchedule
+from src.models.reports.report import CustomReport, ReportFile, ReportSchedule
 from src.models.safes.safe import Safe
 from src.models.safes.safe_approval_level import SafeApprovalLevel
 from src.models.safes.safe_member import SafeMember
@@ -41,6 +41,7 @@ from src.models.sessions.session_transfer import SessionTransfer
 from src.models.vault.secret import Secret
 
 __all__ = [
+    "CustomReport",
     "TicketNote",
     "TicketSystem",
     "AccessRequest",

@@ -2,12 +2,14 @@
 import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse, PageQuery, Paginated } from '@/types/api';
 
-export type ReportKind = 'activity' | 'credential_use' | 'folder_access' | 'passwords';
+export type ReportKind = 'activity' | 'credential_use' | 'folder_access' | 'passwords' | 'custom';
 export type Frequency = 'daily' | 'weekly' | 'monthly';
 
 export interface SchedulePayload {
   name: string;
   kind: ReportKind;
+  /** The custom report it makes, for kind `custom`. */
+  custom_id: string | null;
   frequency: Frequency;
   /** Local hour in `time_zone`. */
   hour: number;

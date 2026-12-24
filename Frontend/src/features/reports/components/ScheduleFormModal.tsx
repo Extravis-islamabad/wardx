@@ -3,7 +3,7 @@ import { Input, Modal, Select, Switch } from 'antd';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
-import { useReaders, useSaveSchedule } from '@/features/reports/hooks';
+import { useCustomReports, useReaders, useSaveSchedule } from '@/features/reports/hooks';
 import {
   FREQUENCIES,
   HOURS,
@@ -15,18 +15,21 @@ import {
   schedulePayload,
   type ScheduleFormValues,
 } from '@/features/reports/schemas/reportSchemas';
-import type { Schedule } from '@/services/reports-services';
+import type { CustomReport, Schedule } from '@/services/reports-services';
 import { notify } from '@/utils/notify';
 
 interface ScheduleFormModalProps {
   open: boolean;
   schedule: Schedule | null;
+  /** A custom report to make a new schedule for. */
+  report?: CustomReport | null;
   onClose: () => void;
 }
 
-export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModalProps) {
+export function ScheduleFormModal({ open, schedule, report, onClose }: ScheduleFormModalProps) {
   const { mutateAsync: save, isPending } = useSaveSchedule();
   const readers = useReaders(open);
+  const custom = useCustomReports();
   const {
     control,
     handleSubmit,
@@ -42,8 +45,10 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
   const zone = watch('time_zone');
 
   useEffect(() => {
-    if (open) reset(scheduleFormValues(schedule));
-  }, [open, schedule, reset]);
+    if (!open) return;
+    const values = scheduleFormValues(schedule);
+    reset(report ? { ...values, name: report.name, kind: 'custom', custom_id: report.id } : values);
+  }, [open, schedule, report, reset]);
 
   const onSubmit = async (values: ScheduleFormValues) => {
     try {
@@ -90,6 +95,25 @@ export function ScheduleFormModal({ open, schedule, onClose }: ScheduleFormModal
         <FormField label="Report" htmlFor="report-kind" hint={REPORT_KINDS.find((k) => k.value === kind)?.hint}>
           {select('kind', REPORT_KINDS)}
         </FormField>
+        {kind === 'custom' && (
+          <FormField label="Which one" htmlFor="report-custom_id" required error={errors.custom_id?.message}>
+            <Controller
+              control={control}
+              name="custom_id"
+              render={({ field }) => (
+                <Select
+                  {...field}
+                  id="report-custom_id"
+                  className="w-full"
+                  loading={custom.isFetching}
+                  placeholder="A saved report"
+                  options={custom.data?.map((r) => ({ value: r.id, label: r.name }))}
+                  status={errors.custom_id ? 'error' : undefined}
+                />
+              )}
+            />
+          </FormField>
+        )}
         <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-3">
           <FormField label="Repeat" htmlFor="report-frequency">
             {select('frequency', FREQUENCIES)}

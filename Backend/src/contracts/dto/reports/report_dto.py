@@ -12,6 +12,8 @@ ACTIVITY = "activity"
 CREDENTIAL_USE = "credential_use"
 FOLDER_ACCESS = "folder_access"
 PASSWORDS = "passwords"
+# One that people put together themselves.
+CUSTOM = "custom"
 # About a stretch of time; the others say how things are when they are made.
 PERIOD_KINDS = frozenset({ACTIVITY, CREDENTIAL_USE})
 
@@ -35,6 +37,7 @@ class ScheduleDTO:
     last_run_at: datetime | None
     last_ok: bool | None
     last_detail: str | None
+    custom_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,7 @@ class ReportFileDTO:
     size_bytes: int
     sha256: str
     created_at: datetime
+    dataset: str | None = None
 
 
 @dataclass(frozen=True)

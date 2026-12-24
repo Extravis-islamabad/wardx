@@ -12,7 +12,9 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max
 
 class ScheduleSave(BaseModel):
     name: Name
-    kind: Literal["activity", "credential_use", "folder_access", "passwords"]
+    kind: Literal["activity", "credential_use", "folder_access", "passwords", "custom"]
+    # Which custom report, for "custom".
+    custom_id: uuid.UUID | None = None
     frequency: Literal["daily", "weekly", "monthly"]
     hour: int = Field(ge=0, le=23)
     # 0 is Monday; used by weekly reports.

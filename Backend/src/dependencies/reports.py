@@ -18,8 +18,10 @@ from src.dependencies.database import SQLSessionDep
 from src.repositories.audit.audit_event_repository import AuditEventRepository
 from src.repositories.identity.user_repository import UserRepository
 from src.repositories.notify.notification_repository import NotificationRepository
+from src.repositories.reports.custom_report_repository import CustomReportRepository
 from src.repositories.reports.report_repository import ReportRepository
 from src.services.notify.notification_service import NotificationService
+from src.services.reports.custom_report_service import CustomReportService
 from src.services.reports.report_builder import ReportBuilder
 from src.services.reports.report_service import ReportService
 
@@ -40,6 +42,20 @@ def audit_readers(session: AsyncSession) -> Callable[[], Awaitable[dict[uuid.UUI
     return readers
 
 
+def actor_for(session: AsyncSession) -> Callable[[uuid.UUID], Awaitable[Actor | None]]:
+    """An active person with the rights of their role, for work done in their name."""
+
+    async def found(user_id: uuid.UUID) -> Actor | None:
+        user = await UserRepository(session).get(user_id)
+        return Actor.of(user) if user and user.is_active else None
+
+    return found
+
+
+def build_custom_report_service(session: AsyncSession) -> CustomReportService:
+    return CustomReportService(CustomReportRepository(session), build_audit_service(session))
+
+
 def build_report_service(session: AsyncSession) -> ReportService:
     repo = ReportRepository(session)
     return ReportService(
@@ -48,6 +64,8 @@ def build_report_service(session: AsyncSession) -> ReportService:
         build_audit_service(session),
         NotificationService(NotificationRepository(session)),
         audit_readers(session),
+        build_custom_report_service(session),
+        actor_for(session),
     )
 
 
@@ -69,4 +87,9 @@ async def get_report_service(session: SQLSessionDep) -> ReportService:
     return build_report_service(session)
 
 
+async def get_custom_report_service(session: SQLSessionDep) -> CustomReportService:
+    return build_custom_report_service(session)
+
+
+CustomReportServiceDep = Annotated[CustomReportService, Depends(get_custom_report_service)]
 ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import ARRAY, Boolean, ForeignKey, Integer, LargeBinary, String, Text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.models.base import TZ, Base, utcnow
@@ -21,6 +22,8 @@ class ReportSchedule(Base):
     id: Mapped[uuid.UUID] = mapped_column(_ID, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(120))
     kind: Mapped[str] = mapped_column(String(20))
+    # The custom report it makes, for kind "custom".
+    custom_id: Mapped[uuid.UUID | None] = mapped_column(_ID)
     frequency: Mapped[str] = mapped_column(String(10))
     hour: Mapped[int] = mapped_column(Integer)
     weekday: Mapped[int] = mapped_column(Integer, default=0)
@@ -39,6 +42,19 @@ class ReportSchedule(Base):
     updated_at: Mapped[datetime] = mapped_column(TZ, default=utcnow, onupdate=utcnow)
 
 
+class CustomReport(Base):
+    __tablename__ = "custom_reports"
+    __table_args__ = {"schema": "reports"}
+
+    id: Mapped[uuid.UUID] = mapped_column(_ID, primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str | None] = mapped_column(Text)
+    definition: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    owner_id: Mapped[uuid.UUID] = mapped_column(_ID)
+    created_at: Mapped[datetime] = mapped_column(TZ, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(TZ, default=utcnow, onupdate=utcnow)
+
+
 class ReportFile(Base):
     __tablename__ = "files"
     __table_args__ = {"schema": "reports"}
@@ -47,6 +63,7 @@ class ReportFile(Base):
     schedule_id: Mapped[uuid.UUID] = mapped_column(_ID, ForeignKey("reports.schedules.id"))
     name: Mapped[str] = mapped_column(String(120))
     kind: Mapped[str] = mapped_column(String(20))
+    dataset: Mapped[str | None] = mapped_column(String(40))
     period_from: Mapped[datetime | None] = mapped_column(TZ)
     period_to: Mapped[datetime] = mapped_column(TZ)
     row_count: Mapped[int] = mapped_column(Integer)

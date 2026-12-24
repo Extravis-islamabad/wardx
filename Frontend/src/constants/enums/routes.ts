@@ -37,6 +37,8 @@ export enum ROUTES {
   AUDIT = '/audit',
   /** Reports made on a schedule. */
   REPORTS = '/reports',
+  /** Puts a report together; `new` for one that is not saved yet. */
+  REPORT_BUILDER = '/reports/build/:reportId',
 
   // Identity
   USERS = '/users',

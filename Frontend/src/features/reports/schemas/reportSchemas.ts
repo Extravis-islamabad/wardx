@@ -6,6 +6,7 @@ export const REPORT_KINDS: { value: ReportKind; label: string; hint: string }[] 
   { value: 'activity', label: 'All activity', hint: 'Every change, sign-in and refusal in the period.' },
   { value: 'credential_use', label: 'Password use', hint: 'Who used or saw which account in the period.' },
   { value: 'folder_access', label: 'Folder access', hint: 'Who may do what in each folder, as it is that day.' },
+  { value: 'custom', label: 'One of your own', hint: 'A report saved under Custom reports, as it is at that moment.' },
   { value: 'passwords', label: 'Password health', hint: 'Age, last change and last check of every password.' },
 ];
 export const kindLabel = (kind: ReportKind) => REPORT_KINDS.find((k) => k.value === kind)?.label ?? kind;
@@ -24,9 +25,11 @@ export const HOURS = Array.from({ length: 24 }, (_, hour) => ({ value: hour, lab
 
 const here = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
-export const scheduleFormSchema = z.object({
+export const scheduleFormSchema = z
+  .object({
   name: z.string().trim().min(2, 'At least 2 characters').max(120),
-  kind: z.enum(['activity', 'credential_use', 'folder_access', 'passwords']),
+  kind: z.enum(['activity', 'credential_use', 'folder_access', 'passwords', 'custom']),
+  custom_id: z.string().nullable(),
   frequency: z.enum(['daily', 'weekly', 'monthly']),
   hour: z.number(),
   weekday: z.number(),
@@ -34,12 +37,14 @@ export const scheduleFormSchema = z.object({
   time_zone: z.string(),
   enabled: z.boolean(),
   recipients: z.array(z.string()),
-});
+  })
+  .refine((v) => v.kind !== 'custom' || !!v.custom_id, { message: 'Choose a report', path: ['custom_id'] });
 export type ScheduleFormValues = z.infer<typeof scheduleFormSchema>;
 
 export const scheduleFormValues = (s: Schedule | null): ScheduleFormValues => ({
   name: s?.name ?? '',
   kind: s?.kind ?? 'activity',
+  custom_id: s?.custom_id ?? null,
   frequency: s?.frequency ?? 'weekly',
   hour: s?.hour ?? 8,
   weekday: s?.weekday ?? 0,
@@ -49,7 +54,11 @@ export const scheduleFormValues = (s: Schedule | null): ScheduleFormValues => ({
   recipients: s?.recipients ?? [],
 });
 
-export const schedulePayload = (v: ScheduleFormValues): SchedulePayload => ({ ...v, name: v.name.trim() });
+export const schedulePayload = (v: ScheduleFormValues): SchedulePayload => ({
+  ...v,
+  name: v.name.trim(),
+  custom_id: v.kind === 'custom' ? v.custom_id : null,
+});
 
 /** "Every week on Monday, 08:00" */
 export function describeSchedule(s: SchedulePayload): string {

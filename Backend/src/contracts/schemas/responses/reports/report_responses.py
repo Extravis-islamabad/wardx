@@ -14,6 +14,7 @@ class ScheduleResponse(BaseModel):
     id: uuid.UUID
     name: str
     kind: str
+    custom_id: uuid.UUID | None
     frequency: str
     hour: int
     weekday: int
