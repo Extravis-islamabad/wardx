@@ -94,6 +94,7 @@ def _to_dto(row: RotationJob, target: Target | None, steps=()) -> RotationJobDTO
         resolved_by=row.resolved_by,
         resolved_at=row.resolved_at,
         created_at=row.created_at,
+        new_username=row.new_username,
         steps=[_step_dto(s) for s in steps],
     )
 

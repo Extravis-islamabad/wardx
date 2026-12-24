@@ -114,6 +114,7 @@ class RotationJobDTO:
     resolved_by: uuid.UUID | None
     resolved_at: datetime | None
     created_at: datetime
+    new_username: str | None = None
     steps: list[RotationStepDTO] = field(default_factory=list)
 
     @property

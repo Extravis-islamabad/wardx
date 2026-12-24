@@ -8,6 +8,9 @@ import { notify } from '@/utils/notify';
 
 export type RotationAction = RotationOperation | 'confirm';
 
+/** What the account's secret is; ``cloud_key``: the provider makes it. */
+export type SecretKind = 'password' | 'ssh_key' | 'cloud_key';
+
 const TITLES: Record<RotationAction, string> = {
   rotate: 'Rotate now',
   verify: 'Verify on the device',
@@ -33,16 +36,29 @@ const KEY_HELP: Partial<Record<RotationAction, string>> = {
     'The reconcile account lists a new key for this account in ~/.ssh/authorized_keys, through sudo. When a login with it works, the key PAMX had is removed. Using the reconcile account is audited and is not a check-out.',
 };
 
+const CLOUD_HELP: Partial<Record<RotationAction, string>> = {
+  rotate:
+    'The provider makes a second key, which is stored in the vault at once. Only when it works is the old one deleted. An AWS key also gets a new id, so the user name here changes. It waits until every holder has released the account.',
+  verify: 'A fresh sign-in with the current key, then exactly one with a wrong key that must be refused.',
+  reconcile:
+    'The reconcile account asks the provider for a new key for this account. When it works, the key PAMX had is deleted. Using the reconcile account is audited and is not a check-out.',
+};
+
+const HELP_FOR: Record<SecretKind, Partial<Record<RotationAction, string>>> = {
+  password: HELP,
+  ssh_key: KEY_HELP,
+  cloud_key: CLOUD_HELP,
+};
+
 interface Props {
   accountId: string;
-  /** The account's secret is an SSH key. */
-  isKey: boolean;
+  kind: SecretKind;
   action: RotationAction | null;
   onClose: () => void;
 }
 
 /** Asks for the reason, then queues a rotate / verify / reconcile, or confirms a risk. */
-export function RotationActionModal({ accountId, isKey, action, onClose }: Props) {
+export function RotationActionModal({ accountId, kind, action, onClose }: Props) {
   const [reason, setReason] = useState('');
   const [dryRun, setDryRun] = useState(false);
   const request = useRequestRotation(accountId);
@@ -77,7 +93,7 @@ export function RotationActionModal({ accountId, isKey, action, onClose }: Props
   return (
     <Modal open title={<ModalTitle>{TITLES[action]}</ModalTitle>} onCancel={onClose} footer={null} destroyOnHidden>
       <Box className="px-2 border-0">
-        <Alert className="!mb-3" type={action === 'confirm' ? 'warning' : 'info'} showIcon title={(isKey && KEY_HELP[action]) || HELP[action]} />
+        <Alert className="!mb-3" type={action === 'confirm' ? 'warning' : 'info'} showIcon title={HELP_FOR[kind][action] ?? HELP[action]} />
         {changesDevice && drWarning && (
           <Alert className="!mb-3" type="warning" showIcon title="DR replication is behind" description={drWarning} />
         )}

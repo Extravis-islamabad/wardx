@@ -17,6 +17,7 @@ export const PLATFORMS: { value: string; label: string }[] = [
   { value: 'vmware_esxi', label: 'VMware ESXi' },
   { value: 'aws', label: 'Amazon Web Services' },
   { value: 'gcp', label: 'Google Cloud' },
+  { value: 'azure', label: 'Microsoft Azure (Entra ID)' },
   { value: 'generic', label: 'Other' },
 ];
 
@@ -39,11 +40,13 @@ const ONLY_PROTOCOL: Readonly<Record<string, string>> = {
   active_directory: 'ldaps',
   aws: 'api',
   gcp: 'api',
+  azure: 'api',
 };
 /** Clouds have one address for everyone, and a key instead of a login. */
 export const CLOUDS: Readonly<Record<string, { address: string; login: string }>> = {
   aws: { address: 'amazonaws.com', login: 'an access key: its id as the user name, its secret as the password' },
   gcp: { address: 'googleapis.com', login: 'a service account: its e-mail as the user name, its key file (JSON) as the password' },
+  azure: { address: '', login: 'an application: its client id as the user name, its client secret as the password' },
 };
 export const onlyProtocol = (platform: string) => ONLY_PROTOCOL[platform] as Protocol | undefined;
 /** Those whose one identity is the TLS certificate on their own port. */

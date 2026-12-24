@@ -61,6 +61,7 @@ class Platform(StrEnum):
     VMWARE_ESXI = "vmware_esxi"
     AWS = "aws"
     GCP = "gcp"
+    AZURE = "azure"
     GENERIC = "generic"
 
 

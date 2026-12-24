@@ -89,6 +89,8 @@ export interface AccountRotation {
   identity_blocker?: string | null;
   /** Why this kind of secret is not changed there. */
   secret_refusal: string | null;
+  /** The provider makes new secrets itself (cloud keys). */
+  made_by_provider: boolean;
   effective_policy: Record<string, unknown> | null;
   policy_error: string | null;
   effective_interval_days: number | null;

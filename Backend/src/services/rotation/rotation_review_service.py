@@ -123,6 +123,8 @@ class RotationReviewService:
                 "sync_status": UNVERIFIED,
             }
             details["new_version"] = job.candidate_version
+            if job.new_username:
+                changes["username"] = details["username"] = job.new_username
         elif action == "set_secret":
             if not secret or not secret.strip():
                 raise ConflictError("Give the password that is now on the device")

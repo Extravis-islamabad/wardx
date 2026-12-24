@@ -112,6 +112,8 @@ PLATFORM_DEFAULTS: dict[str, PasswordPolicy] = {
         _BASE, min_length=14, max_length=127, min_classes=3, forbid_username_substring=True
     ),
     Platform.MSSQL: replace(_BASE, forbid_username_substring=True),
+    # The people of an Entra ID tenant.
+    Platform.AZURE: replace(_BASE, min_length=14, min_classes=3, forbid_username_substring=True),
     Platform.VMWARE_ESXI: replace(_BASE, max_length=40, forbid_username_substring=True),
     # Oracle took at most 30 characters until 23ai.
     Platform.ORACLE: replace(_BASE, max_length=30, forbid_username_substring=True),

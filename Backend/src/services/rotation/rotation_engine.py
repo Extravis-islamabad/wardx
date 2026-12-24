@@ -244,7 +244,9 @@ class RotationEngine:
             ctx = await st.context(job_id)
         if ctx is None or ctx.job.status not in CLAIMABLE_STATES:
             return  # finished (or released) by an earlier run
-        driver = self.registry.for_account(ctx.target, ctx.account.secret_type)
+        driver = self.registry.for_account(
+            ctx.target, ctx.account.secret_type, ctx.account.username
+        )
         why = refusal(ctx, driver, enabled=self.enabled)
         if why is not None:
             async with self.store() as st:

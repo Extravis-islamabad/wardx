@@ -92,6 +92,7 @@ class AccountRotationResponse(BaseModel):
     # host-key or certificate mismatch), e.g. "learn the device identity first".
     identity_blocker: str | None = None
     secret_refusal: str | None
+    made_by_provider: bool = False
     effective_policy: dict[str, Any] | None
     policy_error: str | None
     effective_interval_days: int | None

@@ -40,6 +40,8 @@ class RotationJob(Base):
     finished_at: Mapped[datetime | None] = mapped_column(TZ)
     from_version: Mapped[int | None] = mapped_column(Integer)
     candidate_version: Mapped[int | None] = mapped_column(Integer)
+    # The candidate's own user name, where a new key comes with a new id (AWS).
+    new_username: Mapped[str | None] = mapped_column(String(255))
     secret_versions_touched: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
     driver: Mapped[str | None] = mapped_column(String(40))
     detail: Mapped[str | None] = mapped_column(Text)

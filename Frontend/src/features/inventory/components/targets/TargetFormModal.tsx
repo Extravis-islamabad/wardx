@@ -109,7 +109,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
           htmlFor="target-platform"
           required
           error={errors.platform?.message}
-          hint={CLOUDS[platform] && `For Discovery. Its account is ${CLOUDS[platform].login}.`}
+          hint={CLOUDS[platform] && `Its account is ${CLOUDS[platform].login}.${platform === 'azure' ? ' The address is the tenant, like contoso.onmicrosoft.com.' : ''}`}
         >
           <Controller
             control={control}
@@ -125,7 +125,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
                 onChange={(next: string) => {
                   const only = onlyProtocol(next) ?? (onlyProtocol(platform) && Protocol.SSH);
                   if (only) setValue('protocol', only);
-                  if (CLOUDS[next]) setValue('address', CLOUDS[next].address);
+                  if (CLOUDS[next]?.address) setValue('address', CLOUDS[next].address);
                   field.onChange(next);
                 }}
               />

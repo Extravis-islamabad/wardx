@@ -226,7 +226,7 @@ async def _source(client, admin, console, platform, address, username, secret): 
     made = await client.post("/targets", headers=admin, json={**body, "protocol": "api"})
     assert made.status_code == 201, made.text
     target = made.json()["data"]
-    assert target["non_rotatable_reason"].startswith("read only")
+    assert target["non_rotatable_reason"] is None
     body = {"target_id": target["id"], "username": username, "secret": secret}
     made = await client.post("/accounts", headers=admin, json={**body, "secret_type": "api_key"})
     assert made.status_code == 201, made.text

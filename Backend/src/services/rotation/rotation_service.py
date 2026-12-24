@@ -39,6 +39,7 @@ from src.repositories.rotation.rotation_job_repository import RotationJobReposit
 from src.rotation import policy as policies
 from src.rotation.drivers.registry import (
     default_registry,
+    made_by_provider,
     secret_refusal,
     ssh_port,
     uses_api_ssl,
@@ -70,8 +71,6 @@ def non_rotatable_reason(
         return f"no rotation driver for {platform} yet"
     if protocol not in getattr(driver, "protocols", {Protocol.SSH}):
         return f"the {platform} driver does not rotate over {protocol}"
-    if protocol == Protocol.API:
-        return "read only: PAMX uses its keys but does not change them yet"
     if not api_tls and uses_api_ssl(driver):
         return CLEARTEXT_API
     return None
@@ -101,6 +100,8 @@ class AccountRotationView:
     open_job: RotationJobDTO | None
     # Why the target's pinned identities block rotation now (missing pin, mismatch).
     identity_blocker: str | None
+    # The provider makes new secrets itself (cloud keys).
+    made_by_provider: bool
     jobs: list[RotationJobDTO]
 
 
@@ -205,7 +206,8 @@ class RotationService:
         target = await self._accounts.target_of(visible.id)
         safe_policy = await self._accounts.safe_policy(account.safe_id)
         effective, error = None, None
-        if account.secret_type == SecretType.PASSWORD:
+        issued = made_by_provider(target, account.secret_type, account.username)
+        if account.secret_type == SecretType.PASSWORD and not issued:
             try:
                 effective = policies.resolve(
                     target.platform, target.policy_overrides, account.password_length
@@ -228,6 +230,7 @@ class RotationService:
             effective_rotate_after_use=account.rotate_after_use or safe_policy.rotate_after_use,
             non_rotatable_reason=_fixed_reason(target),
             secret_refusal=secret_refusal(account.secret_type, target),
+            made_by_provider=issued,
             open_job=await self._jobs.open_for_account(account.id),
             jobs=jobs,
             identity_blocker=identity_refusal(target, default_registry().for_target(target)),

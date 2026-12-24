@@ -30,6 +30,7 @@ from src.rotation.drivers.base import (
     StepResult,
 )
 from src.rotation.passwords import generate
+from src.services.rotation.rotation_issued import IssuedMixin
 from src.services.rotation.rotation_keys import KeyMixin
 from src.services.rotation.rotation_verify import VerifyMixin
 
@@ -45,7 +46,7 @@ MAX_ATTEMPTS = 3
 Step = tuple[str, StepResult, int | None]
 
 
-class JobRun(VerifyMixin, KeyMixin):
+class JobRun(VerifyMixin, KeyMixin, IssuedMixin):
     def __init__(self, engine: RotationEngine, ctx: RotationContextDTO, driver: PlatformDriver):
         self.e = engine
         self.ctx = ctx
@@ -56,6 +57,7 @@ class JobRun(VerifyMixin, KeyMixin):
             ctx.job.from_version if ctx.job.from_version is not None else ctx.account.secret_version
         )
         self.c = ctx.job.candidate_version
+        self.new_username = ctx.job.new_username
         self.via_reconcile = (
             ctx.job.reason == RECONCILE or Capability.CHANGE_SELF not in driver.capabilities
         )
@@ -74,15 +76,28 @@ class JobRun(VerifyMixin, KeyMixin):
     async def login(self, *, after_change: bool) -> Credential:
         """Who connects for a device step: the account itself, or its reconcile account."""
         if self.via_reconcile:
-            rec = self.ctx.reconcile
-            async with self.e.store() as st:
-                value = await st.read_secret(rec.id, rec.secret_version)
-            return Credential(rec.username, value, await self.enable_secret(rec))
+            return await self.reconcile_login()
         version = self.c if after_change else self.n
         account = self.ctx.account
         return Credential(
-            account.username, await self.secret(version), await self.enable_secret(account)
+            self.who(version).username,
+            await self.secret(version),
+            await self.enable_secret(account),
         )
+
+    async def reconcile_login(self) -> Credential:
+        rec = self.ctx.reconcile
+        async with self.e.store() as st:
+            value = await st.read_secret(rec.id, rec.secret_version)
+        return Credential(rec.username, value, await self.enable_secret(rec))
+
+    async def vctx(self, secrets: list[str]):
+        """For a check of a login."""
+        ctx = self.e.driver_context(secrets)
+        rec = self.ctx.reconcile
+        if Capability.HELPED in self.driver.capabilities and rec and rec.secret_version:
+            ctx.helper = await self.reconcile_login()
+        return ctx
 
     async def enable_secret(self, account: RotationAccountDTO) -> str | None:
         if Capability.ENABLE not in self.driver.capabilities:
@@ -93,6 +108,8 @@ class JobRun(VerifyMixin, KeyMixin):
     def dctx(self):
         ctx = self.e.driver_context(list(self._secrets.values()))
         ctx.updated_after = self.ctx.dependencies
+        ctx.via_reconcile = self.via_reconcile
+        ctx.mark = f"PAMX {self.job.id}"
         ctx.old_key = self._secrets.get(self.n) if self.keys else None
         return ctx
 
@@ -136,8 +153,8 @@ class JobRun(VerifyMixin, KeyMixin):
     async def verify(self, version: int | None, secret: str | None = None) -> StepResult:
         """A positive login with one version (or a given secret)."""
         value = secret if secret is not None else await self.secret(version)
-        dctx = self.e.driver_context([value, *self._secrets.values()])
-        result = await self.driver.verify(self.target, self.account, value, dctx)
+        dctx = await self.vctx([value, *self._secrets.values()])
+        result = await self.driver.verify(self.target, self.who(version), value, dctx)
         if result.outcome == Outcome.HOST_KEY_MISMATCH:
             await self.record_mismatch(result, "verify")
         return result
@@ -152,11 +169,11 @@ class JobRun(VerifyMixin, KeyMixin):
 
     async def negative_check(self, known: list[str]) -> StepResult:
         """Exactly one login with a fresh wrong secret; it must be refused. Never retried."""
-        wrong = await self.wrong_secret()
+        wrong = await self.wrong_secret(known)
         while wrong in known:  # pragma: no cover - astronomically unlikely
-            wrong = await self.wrong_secret()
-        dctx = self.e.driver_context([wrong, *known])
-        result = await self.driver.verify(self.target, self.account, wrong, dctx)
+            wrong = await self.wrong_secret(known)
+        dctx = await self.vctx([wrong, *known])
+        result = await self.driver.verify(self.target, self.who(self.c), wrong, dctx)
         del wrong
         return result
 
@@ -185,7 +202,7 @@ class JobRun(VerifyMixin, KeyMixin):
             async with self.e.store() as st:
                 if await st.wait_for_release(self.ctx) is not None:
                     return
-            status = await self.store_candidate()
+            status = await (self.issue() if self.issued else self.store_candidate())
             fresh = True
         if status == CANDIDATE_STORED:
             if self.job.change_sent_at is not None and not fresh:
@@ -223,7 +240,7 @@ class JobRun(VerifyMixin, KeyMixin):
     async def on_connect_failure(self, result: StepResult, step_name: str) -> None:
         step = (step_name, result, self.n)
         who = f"{self.ctx.account.username}@{self.ctx.target.name}"
-        what = "key" if self.keys else "password"
+        what = "key" if self.keys or self.issued else "password"
         if result.outcome == Outcome.HOST_KEY_MISMATCH:
             await self.record_mismatch(result, "rotation")
             await self.fail(
@@ -258,7 +275,8 @@ class JobRun(VerifyMixin, KeyMixin):
                 alert=("rotation.reconcile_rejected", f"Reconcile account for {who} rejected"),
             )
         else:
-            await self.retry(CANDIDATE_STORED, result.detail, step, on_exhausted=self.fail_abandon)
+            status = RUNNING if self.issued else CANDIDATE_STORED
+            await self.retry(status, result.detail, step, on_exhausted=self.fail_abandon)
 
     async def change(self) -> str | None:
         """Steps 3 and 4: connect with N (or the reconcile account) and set C."""
@@ -343,7 +361,7 @@ class JobRun(VerifyMixin, KeyMixin):
 
     async def persist(self) -> str | None:
         """Step 5: save on the device (network platforms); retry once, else roll back."""
-        if self.keys:
+        if self.keys or self.issued:
             return await self.retire_old_key()
         if Capability.PERSIST not in self.driver.capabilities:
             return await self.advance(
@@ -407,7 +425,7 @@ class JobRun(VerifyMixin, KeyMixin):
 
     async def final_verify(self) -> None:
         """Step 6 and 7: a fresh login with C, the single negative check, then promote."""
-        c_res = await self.verify(self.c)
+        c_res = await self.settled(self.c)
         c_step = ("verify", c_res, self.c)
         if c_res.ok:
             known = [await self.secret(self.c)] + ([await self.secret(self.n)] if self.n else [])
@@ -415,9 +433,15 @@ class JobRun(VerifyMixin, KeyMixin):
             verdict = self.negative_verdict(neg)
             n_step = ("verify_negative", self.negative_step(neg, verdict), None)
             async with self.e.store() as st:
-                await st.promote(self.ctx, self.c, verdict, steps=[c_step, n_step])
+                await st.promote(
+                    self.ctx,
+                    self.c,
+                    verdict,
+                    steps=[c_step, n_step],
+                    username=self.new_username,
+                )
             return
-        if c_res.outcome != Outcome.AUTH_FAILED:
+        if c_res.outcome != Outcome.AUTH_FAILED or self.issued:
             await self.retry(PERSISTED, c_res.detail, c_step, on_exhausted=self.attention)
             return
         async with self.e.store() as st:

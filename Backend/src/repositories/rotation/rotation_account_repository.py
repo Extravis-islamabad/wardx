@@ -108,6 +108,7 @@ def _rotatable():
         Account.secret_version > 0,
         or_(
             Account.secret_type == SecretType.PASSWORD,
+            and_(Account.secret_type == SecretType.API_KEY, Target.protocol == Protocol.API),
             and_(
                 Account.secret_type == SecretType.SSH_KEY,
                 Target.platform == Platform.LINUX,

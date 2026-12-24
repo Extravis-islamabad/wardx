@@ -1,7 +1,9 @@
-"""Amazon Web Services: the users of an account and its computers (DISCOVERY.md).
+"""Amazon Web Services: the users of an account and its computers (DISCOVERY.md), and new access
+keys (CLOUD_KEYS.md).
 
-The login is an access key: its id is the user name, its secret the password. Only reads, with
-the actions of the managed policy SecurityAudit. The query APIs of STS, IAM and EC2 are called
+The login is an access key: its id is the user name, its secret the password. Looking around takes
+the actions of the managed policy SecurityAudit; a key changes itself with iam:ListAccessKeys,
+CreateAccessKey and DeleteAccessKey on its own user. The query APIs of STS, IAM and EC2 are called
 directly, signed with Signature Version 4.
 """
 
@@ -11,6 +13,7 @@ import asyncio
 import hashlib
 import hmac
 import re
+import secrets
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -27,6 +30,7 @@ from src.rotation.drivers.base import (
     FoundAccount,
     FoundSystem,
     Identity,
+    Issued,
     Outcome,
     StepResult,
     TargetRef,
@@ -51,6 +55,8 @@ _WRONG_KEY = {
     "InvalidAccessKeyId",
     "ExpiredToken",
 }
+_IAM = "2010-05-08"
+_KEYS_PER_USER = 2  # AWS's own limit
 _ADMIN_POLICIES = {"AdministratorAccess", "IAMFullAccess"}
 _REGIONS_AT_ONCE = 5
 _GONE = {"terminated", "shutting-down"}
@@ -171,7 +177,16 @@ class AwsDriver:
     protocols = frozenset({Protocol.API})
     # Nothing to pin: the certificate is AWS's own, checked against the public authorities.
     identities: frozenset[Identity] = frozenset()
-    capabilities = frozenset({Capability.VERIFY})
+    capabilities = frozenset(
+        {
+            Capability.VERIFY,
+            Capability.CHANGE_SELF,
+            Capability.CHANGE_VIA_RECONCILE,
+            Capability.ISSUED,
+        }
+    )
+    # A key of an attempt that broke off is seen in the list: ``issue`` then refuses.
+    asks_again = True
     default_policy: PasswordPolicy = platform_default(Platform.AWS)
 
     async def connect(self, target: TargetRef, login: Credential, ctx: DriverContext) -> AwsSession:
@@ -194,6 +209,63 @@ class AwsDriver:
         except DriverError as exc:
             return exc.result
         return StepResult(Outcome.OK, f"AWS accepts access key {account.username}")
+
+    @staticmethod
+    def wrong_secret(current: str) -> str:
+        return secrets.token_urlsafe(30)
+
+    @staticmethod
+    async def _user(session: AwsSession, account: AccountRef, ctx: DriverContext) -> dict[str, str]:
+        """Whose key it is: without a name AWS takes the user that signs the request."""
+        if not ctx.via_reconcile:
+            return {}
+        answer = await session.ask(
+            "iam", _IAM, "GetAccessKeyLastUsed", AccessKeyId=account.username
+        )
+        return {"UserName": answer.findtext(".//UserName") or ""}
+
+    async def issue(
+        self, session: AwsSession, account: AccountRef, ctx: DriverContext
+    ) -> tuple[StepResult, Issued | None]:
+        try:
+            user = await self._user(session, account, ctx)
+            listed = await session.ask("iam", _IAM, "ListAccessKeys", **user)
+            keys = [
+                f"{k.findtext('AccessKeyId')} ({(k.findtext('Status') or '').lower()}, made "
+                f"{(k.findtext('CreateDate') or '')[:16]})"
+                for k in listed.findall(".//AccessKeyMetadata/member")
+            ]
+            if len(keys) >= _KEYS_PER_USER:
+                detail = (
+                    f"The user already has two keys, as many as AWS allows: {', '.join(keys)}. "
+                    "Delete the one nobody uses, then rotate again. Nothing was changed"
+                )
+                return StepResult(Outcome.REJECTED_BY_DEVICE, detail), None
+            made = await session.ask("iam", _IAM, "CreateAccessKey", **user)
+        except DriverError as exc:
+            return exc.result, None
+        ident, secret = made.findtext(".//AccessKeyId"), made.findtext(".//SecretAccessKey")
+        if not ident or not secret:
+            return StepResult(Outcome.AMBIGUOUS, "AWS answered without a key"), None
+        ctx.transcript.add_secret(secret)
+        return StepResult(Outcome.OK, f"AWS made access key {ident}"), Issued(secret, ident)
+
+    async def take_off(
+        self,
+        session: AwsSession,
+        account: AccountRef,
+        value: str,
+        kept: str | None,
+        ctx: DriverContext,
+    ) -> StepResult:
+        try:
+            user = await self._user(session, account, ctx)
+            await session.ask("iam", _IAM, "DeleteAccessKey", AccessKeyId=account.username, **user)
+        except DriverError as exc:
+            if "NoSuchEntity" not in exc.result.detail:
+                return exc.result
+            return StepResult(Outcome.OK, f"AWS has no access key {account.username} any more")
+        return StepResult(Outcome.OK, f"access key {account.username} deleted")
 
     async def list_accounts(self, session: AwsSession, ctx: DriverContext) -> list[FoundAccount]:
         users: list[tuple[str, set[str], set[str]]] = []

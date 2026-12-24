@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from src.core.enums import DEFAULT_PORTS, Platform, Protocol, SecretType
-from src.rotation.drivers.base import Identity, PlatformDriver
+from src.rotation.drivers.base import Capability, Identity, PlatformDriver
 from src.rotation.drivers.scripted import ScriptedDriver
 from src.rotation.drivers.sited import SitedDriver
 
@@ -37,8 +37,13 @@ class DriverRegistry:
             return SitedDriver(ScriptedDriver(script))
         return self.get(target.platform)
 
-    def for_account(self, target, secret_type: str) -> PlatformDriver | None:
-        """The one that changes this account's secret: SSH keys have their own."""
+    def for_account(self, target, secret_type: str, username: str = "") -> PlatformDriver | None:
+        """The one that changes this account's secret: SSH keys have their own, and so have
+        the people of an Entra ID tenant, next to its applications."""
+        if target.platform == Platform.AZURE and "@" in username:
+            from src.rotation.drivers.azure_users import AzureUserDriver
+
+            return AzureUserDriver()
         if secret_type != SecretType.SSH_KEY:
             return self.for_target(target)
         if not keys_rotate_on(target):
@@ -68,12 +73,20 @@ def keys_rotate_on(target) -> bool:
     return target.platform == Platform.LINUX and target.protocol == Protocol.SSH
 
 
+def made_by_provider(target, secret_type: str, username: str) -> bool:
+    """Whether the provider makes the account's new secret: no password policy applies."""
+    driver = default_registry().for_account(target, secret_type, username)
+    return Capability.ISSUED in getattr(driver, "capabilities", ())
+
+
 def secret_refusal(secret_type: str, target) -> str | None:
     """Why PAMX does not change this kind of secret there."""
     if secret_type.startswith("snmp"):
         return SNMP_NOT_ROTATABLE
     if secret_type == SecretType.SSH_KEY:
         return None if keys_rotate_on(target) else "SSH keys are rotated on Linux and Unix only"
+    if secret_type == SecretType.API_KEY and target.protocol == Protocol.API:
+        return None
     return None if secret_type == SecretType.PASSWORD else "Only passwords and SSH keys are rotated"
 
 
@@ -86,6 +99,7 @@ def default_registry() -> DriverRegistry:
     if _default is None:
         from src.rotation.drivers.active_directory import ActiveDirectoryDriver
         from src.rotation.drivers.aws import AwsDriver
+        from src.rotation.drivers.azure import AzureAppDriver
         from src.rotation.drivers.cisco_ios import CiscoIosDriver
         from src.rotation.drivers.cisco_nxos import CiscoNxosDriver
         from src.rotation.drivers.fortinet_fortios import FortinetFortiosDriver
@@ -122,6 +136,7 @@ def default_registry() -> DriverRegistry:
         _default.register(ActiveDirectoryDriver())
         _default.register(AwsDriver())
         _default.register(GcpDriver())
+        _default.register(AzureAppDriver())
     return _default
 
 

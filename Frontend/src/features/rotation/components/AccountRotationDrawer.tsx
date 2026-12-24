@@ -74,10 +74,14 @@ function RotationStatus({ account, canManage }: { account: Account; canManage: b
           {r.effective_interval_days ? `every ${r.effective_interval_days} days` : 'not scheduled'}
         </Descriptions.Item>
         <Descriptions.Item label="After use">{r.effective_rotate_after_use ? 'rotates after every use' : 'no'}</Descriptions.Item>
-        <Descriptions.Item label={account.secret_type === 'ssh_key' ? 'New keys' : 'Password policy'} span={2}>
+        <Descriptions.Item label={account.secret_type === 'ssh_key' || r.made_by_provider ? 'New keys' : 'Password policy'} span={2}>
           {account.secret_type === 'ssh_key' ? (
             <Typography.Text type="secondary" className="text-xs">
               Of the kind it has now: RSA with 3072 bits or more, ECDSA, or Ed25519
+            </Typography.Text>
+          ) : r.made_by_provider ? (
+            <Typography.Text type="secondary" className="text-xs">
+              Made by the provider. The old one is deleted when the new one works.
             </Typography.Text>
           ) : r.effective_policy ? (
             <Typography.Text type="secondary" className="text-xs">
@@ -118,13 +122,14 @@ function RotationStatus({ account, canManage }: { account: Account; canManage: b
         </Space>
       )}
       <RotationJobsTable jobs={r.jobs} loading={rotation.isLoading} onResolve={canManage ? setResolving : undefined} />
-      <RotationActionModal accountId={account.id} isKey={account.secret_type === 'ssh_key'} action={action} onClose={() => setAction(null)} />
+      <RotationActionModal accountId={account.id} kind={account.secret_type === 'ssh_key' ? 'ssh_key' : r.made_by_provider ? 'cloud_key' : 'password'} action={action} onClose={() => setAction(null)} />
       <ResolveJobModal job={resolving} onClose={() => setResolving(null)} />
     </Space>
   );
 }
 
 function RotationSettings({ account, canManage }: { account: Account; canManage: boolean }) {
+  const rotation = useAccountRotation(account.id);
   const siblings = useAccounts({ page: 1, page_size: 200, target_id: account.target.id });
   const { mutateAsync: update, isPending } = useUpdateAccount();
   const [afterUse, setAfterUse] = useState(account.rotate_after_use);
@@ -170,7 +175,7 @@ function RotationSettings({ account, canManage }: { account: Account; canManage:
         <FormField label="Rotate every (days)" htmlFor="rot-interval" hint="Blank: the folder's interval">
           <InputNumber id="rot-interval" className="!w-full" min={1} max={3650} disabled={!canManage} value={interval} onChange={(v) => setInterval(v)} />
         </FormField>
-        {account.secret_type !== 'ssh_key' && (
+        {account.secret_type !== 'ssh_key' && !rotation.data?.made_by_provider && (
           <FormField label="Password length" htmlFor="rot-length" hint="Clamped to the target's maximum">
             <InputNumber id="rot-length" className="!w-full" min={12} max={128} disabled={!canManage} value={length} onChange={(v) => setLength(v ?? 24)} />
           </FormField>

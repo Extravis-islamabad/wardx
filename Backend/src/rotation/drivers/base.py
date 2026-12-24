@@ -25,6 +25,11 @@ class Capability(StrEnum):
     PERSIST = "persist"
     # The secret is an SSH key: ``change`` adds the new one, ``take_off`` removes the old one.
     SSH_KEY = "ssh_key"
+    # The provider makes the new secret itself (cloud keys): ``issue`` asks for one more,
+    # ``take_off`` removes the old one, ``wrong_secret`` makes one that must be refused.
+    ISSUED = "issued"
+    # A login can only be checked with the help of the reconcile account (Entra ID users).
+    HELPED = "helped"
     # The driver can tell, without side effects, whether the account's device password
     # is empty (MikroTik: an empty-password login over the API).
     EMPTY_PROBE = "empty_probe"
@@ -119,6 +124,14 @@ class Credential:
 
 
 @dataclass(frozen=True)
+class Issued:
+    """A secret the provider made, and the user name that goes with it when that is new too."""
+
+    secret: str = field(repr=False)
+    username: str | None = None
+
+
+@dataclass(frozen=True)
 class FoundAccount:
     """An account a driver's ``list_accounts`` saw on the device (discovery)."""
 
@@ -173,6 +186,11 @@ class DriverContext:
     updated_after: frozenset[str] = frozenset()
     # SSH keys, through a reconcile account: the key being replaced, if PAMX has it.
     old_key: str | None = field(default=None, repr=False)
+    # Whether the session is the reconcile account's. ``helper``: that account, for a check.
+    via_reconcile: bool = False
+    helper: Credential | None = field(default=None, repr=False)
+    # Names this job at the provider, so that what it made there can be told from the rest.
+    mark: str = "PAMX"
 
 
 @runtime_checkable

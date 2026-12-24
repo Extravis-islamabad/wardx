@@ -37,7 +37,8 @@ WRITE = (
     'umask 077; d="$HOME/.ssh"; f="$d/authorized_keys"; t="$d/.pamx.$$"; mkdir -p "$d" || exit 3; '
     'if test -e "$f"; then test "$(cksum < "$f")" = "$1" || exit 9; cp -p "$f" "$t" || exit 3; '
     'else test "$1" = none || exit 9; fi; '
-    'cat > "$t" && test "$(wc -c < "$t")" -eq "$2" && mv -f "$t" "$f" && exit 0; '
+    # Not left to cp: a file others may write to is refused by sshd.
+    'cat > "$t" && chmod 600 "$t" && test "$(wc -c < "$t")" -eq "$2" && mv -f "$t" "$f" && exit 0; '
     'rm -f "$t"; exit 4'
 )
 _SUM = re.compile(rb"^(none|\d+ \d+)$")

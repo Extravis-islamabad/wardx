@@ -15,6 +15,7 @@ from typing import Any
 from src.contracts.dto.rotation.rotation_dto import (
     CANDIDATE_STORED,
     CHANGED_UNVERIFIED,
+    DEVICE_CHANGED,
     FAILED,
     HIGH_RISK_EMPTY_PASSWORD,
     IN_SYNC,
@@ -234,9 +235,16 @@ class RotationStore(RotationOutcomesMixin):
         return holders
 
     async def store_candidate(
-        self, ctx: RotationContextDTO, secret: str, driver: str
+        self,
+        ctx: RotationContextDTO,
+        secret: str,
+        driver: str,
+        *,
+        issued: bool = False,
+        new_username: str | None = None,
     ) -> tuple[int, int]:
-        """Step 2: store C as version N+1 (status candidate) and commit candidate_stored."""
+        """Step 2: store C as version N+1 (status candidate) and commit candidate_stored.
+        ``issued``: the provider made it, so it is already in use there."""
         account = await self._accounts.get(ctx.account.id, lock=True)
         current = account.secret_version
         version = await self._vault.next_version(ACCOUNT_SECRET, account.id)
@@ -251,12 +259,13 @@ class RotationStore(RotationOutcomesMixin):
         await self._jobs.update(
             ctx.job.id,
             {
-                "status": CANDIDATE_STORED,
+                "status": DEVICE_CHANGED if issued else CANDIDATE_STORED,
+                "new_username": new_username,
                 "from_version": current,
                 "candidate_version": version,
                 "secret_versions_touched": sorted({current, version} - {0}),
                 "driver": driver,
-                "change_sent_at": None,
+                "change_sent_at": utcnow() if issued else None,
                 "lease_until": utcnow() + self._lease,
             },
         )
@@ -387,6 +396,7 @@ class RotationStore(RotationOutcomesMixin):
         verify_result: str,
         *,
         steps: list[tuple[str, StepResult, int | None]],
+        username: str | None = None,
     ) -> None:
         """Step 7: the candidate becomes current. Unverified unless the negative check held."""
         for s in steps:
@@ -408,6 +418,8 @@ class RotationStore(RotationOutcomesMixin):
             "risk_checked_version": candidate,
             "last_verify_attempt_at": now,
         }
+        if username:
+            changes["username"] = username
         if verified:
             changes |= {"last_verified_at": now, "last_verify_method": "login", **_CLEAR_RISK}
         await self._accounts.update(ctx.account.id, changes)
@@ -430,6 +442,7 @@ class RotationStore(RotationOutcomesMixin):
             from_version=ctx.job.from_version,
             new_version=candidate,
             verify_result=verify_result,
+            **({"username": username} if username else {}),
         )
         if verify_result == UNTRUSTWORTHY:
             await self._audit_job(ctx, "rotation.verify_untrustworthy", outcome="failure")

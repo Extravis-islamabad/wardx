@@ -85,6 +85,7 @@ async def account_rotation(
             non_rotatable_reason=v.non_rotatable_reason,
             identity_blocker=v.identity_blocker,
             secret_refusal=v.secret_refusal,
+            made_by_provider=v.made_by_provider,
             effective_policy=v.effective_policy,
             policy_error=v.policy_error,
             effective_interval_days=v.effective_interval_days,

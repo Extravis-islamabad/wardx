@@ -85,6 +85,7 @@ jobs:
             echo "environment=\"KEEP=1\" $(cat "$RUNNER_TEMP/first.pub")" \
               | sudo -u "$user" -H sh -c 'umask 077; cat > ~/.ssh/authorized_keys'
           done
+          sudo stat -c '%a %U %n' /home/pamxkey/.ssh/authorized_keys; cp --version | head -1
           echo 'pamxboss ALL=(pamxkey) NOPASSWD: /bin/sh, /usr/bin/sh' | sudo tee /etc/sudoers.d/pamx >/dev/null
           sudo mkdir -p /run/sshd
           # Since 9.8 a wrong login shuts its address out for a while; older ones lack the option.
