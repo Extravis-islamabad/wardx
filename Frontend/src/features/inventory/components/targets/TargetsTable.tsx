@@ -1,6 +1,6 @@
 import { Space, Tooltip, type TablePaginationConfig, type TableProps } from 'antd';
 import { Button, DataTable, StatusTag } from '@/components';
-import { Protocol, SCREEN_PROTOCOLS, blockedByCertificate, certificateName, platformLabel } from '@/constants/enums/inventory';
+import { Protocol, SCREEN_PROTOCOLS, blockedByCertificate, certificateName, changesOverSsh, hasHostKey, platformLabel } from '@/constants/enums/inventory';
 import { StatusVariant } from '@/constants/enums/status';
 import { tableStateProps } from '@/lib/tableStateProps';
 import type { Target } from '@/services/inventory-services';
@@ -65,6 +65,13 @@ const SshKeyCell = ({ target }: { target: Target }) => {
         <StatusTag label="pinned" variant={StatusVariant.SUCCESS} />
       </Tooltip>
     );
+  }
+  if (target && changesOverSsh(target)) {
+    return target.rotation_allowed ? (
+      <Tooltip title="Password changes need the key of the machine's SSH server pinned">
+        <StatusTag label="key not pinned" variant={StatusVariant.OUTLINE} />
+      </Tooltip>
+    ) : null;
   }
   if (target?.protocol === Protocol.SSH) {
     return (
@@ -134,11 +141,11 @@ export function TargetsTable({
           <Button variant="admin" size="small" onClick={() => onEdit(t)}>
             Edit
           </Button>
-          {onLearnHostKey && t && (t.protocol === Protocol.SSH || certificateName(t)) && (
+          {onLearnHostKey && t && (hasHostKey(t) || certificateName(t)) && (
             <Tooltip title="Read what the device presents (no credential sent), compare it, then accept">
               <Button variant="admin" size="small" onClick={() => onLearnHostKey(t)}>
                 {t.host_key_mismatch_at || t.tls_cert_mismatch_at ? 'Review ' : ''}
-                {t.protocol === Protocol.SSH ? 'Host key' : 'Certificate'}
+                {hasHostKey(t) ? 'Host key' : 'Certificate'}
               </Button>
             </Tooltip>
           )}

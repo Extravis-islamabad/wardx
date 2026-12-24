@@ -53,6 +53,13 @@ export enum Protocol {
   LDAPS = 'ldaps',
 }
 
+/** Passwords of a Windows remote desktop target change over the machine's own SSH server. */
+export const changesOverSsh = (t: { platform: string; protocol: string }) =>
+  t.platform === 'windows' && t.protocol === Protocol.RDP;
+/** Whether the target has an SSH host key to pin. */
+export const hasHostKey = (t: { platform: string; protocol: string }) =>
+  t.protocol === Protocol.SSH || changesOverSsh(t);
+
 /** Opened on a screen of its own in a new tab. */
 export const SCREEN_PROTOCOLS: readonly string[] = [Protocol.RDP, Protocol.HTTPS];
 /** What stops while a target shows another certificate than the pinned one. */

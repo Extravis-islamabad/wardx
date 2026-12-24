@@ -103,6 +103,36 @@ jobs:
       - if: failure() && matrix.name == 'integration'
         run: docker logs guacd 2>&1 | tail -60; docker logs browser 2>&1 | tail -30; tail -40 "$RUNNER_TEMP/shadow.log"
 
+  # The password changer for local Windows accounts, on a real Windows with its own OpenSSH.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      WARDX_TEST_WINDOWS: 127.0.0.1:22
+      WARDX_TEST_WINDOWS_ADMIN: Ci-Only-Admin-1x # gitleaks:allow
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv; .venv/Scripts/pip install -q -r requirements-dev.txt
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) {
+            Get-WindowsCapability -Online -Name 'OpenSSH.Server*' | Add-WindowsCapability -Online | Out-Null
+          }
+          Start-Service sshd
+          $password = ConvertTo-SecureString $env:WARDX_TEST_WINDOWS_ADMIN -AsPlainText -Force
+          New-LocalUser pamxadmin -Password $password | Out-Null
+          Add-LocalGroupMember Administrators pamxadmin
+      - run: .venv/Scripts/python -m pytest -q -p no:cacheprovider tests/integration/rotation/test_windows.py -k real
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -117,7 +147,7 @@ jobs:
       - run: npm run build
 
   ready:
-    needs: [backend, frontend]
+    needs: [backend, windows, frontend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/wardx_rashid'
     runs-on: ubuntu-latest
     timeout-minutes: 5

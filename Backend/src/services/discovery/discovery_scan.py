@@ -57,6 +57,7 @@ async def list_accounts(
         target.ssh_host_key,
         pinned_tls_pem=target.tls_cert_pem,
         pinned_tls_fingerprint=target.tls_cert_fingerprint,
+        api_port=target.api_port,
     )
     ctx = DriverContext(
         Transcript([secret]), connect_timeout=connect_timeout, command_timeout=command_timeout

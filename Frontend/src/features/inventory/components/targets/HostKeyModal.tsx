@@ -1,6 +1,6 @@
 import { Descriptions, Modal } from 'antd';
 import { Box, Button, ModalFooter, ModalTitle } from '@/components';
-import { Protocol, SCREEN_PROTOCOLS, certificateName, usesTlsApi } from '@/constants/enums/inventory';
+import { Protocol, SCREEN_PROTOCOLS, certificateName, changesOverSsh, hasHostKey, usesTlsApi } from '@/constants/enums/inventory';
 import {
   useAcceptTargetHostKey,
   useAcceptTargetTlsCert,
@@ -28,8 +28,9 @@ export function HostKeyModal({ target, onClose }: HostKeyModalProps) {
   const { mutateAsync: probeCert } = useProbeTargetTlsCert();
   const { mutateAsync: acceptCert, isPending: acceptingCert } = useAcceptTargetTlsCert();
   const certificate = target && certificateName(target);
-  const withKey = target?.protocol === Protocol.SSH;
-  const heading = withKey ? 'Host key' : 'Certificate';
+  const withKey = !!target && hasHostKey(target);
+  const overSsh = !!target && changesOverSsh(target);
+  const heading = overSsh ? 'Host key and certificate' : withKey ? 'Host key' : 'Certificate';
 
   return (
     <Modal
@@ -52,11 +53,19 @@ export function HostKeyModal({ target, onClose }: HostKeyModalProps) {
               mismatchTitle="The device presented a host key other than the pinned one."
               details={(p) => <Descriptions.Item label="Key type">{p.key_type}</Descriptions.Item>}
               compareHint={
+                overSsh ? (
+                  <>
+                    Only password changes need it. On the Windows host (OpenSSH Server installed and running), run{' '}
+                    <code>ssh-keygen -lf C:\ProgramData\ssh\ssh_host_ed25519_key.pub</code> and check it is exactly
+                    the one presented above.
+                  </>
+                ) : (
                 <>
                   Compare it with the fingerprint read on the device itself or over a trusted path (not this network
                   path), e.g. <code>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</code> on Linux, and check it is
                   exactly the one presented above.
                 </>
+                )
               }
             />
           )}

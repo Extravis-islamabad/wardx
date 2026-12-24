@@ -37,7 +37,7 @@ from src.models import utcnow
 from src.repositories.rotation.rotation_account_repository import RotationAccountRepository
 from src.repositories.rotation.rotation_job_repository import RotationJobRepository
 from src.rotation import policy as policies
-from src.rotation.drivers.registry import default_registry, uses_api_ssl
+from src.rotation.drivers.registry import default_registry, ssh_port, uses_api_ssl
 from src.services.audit.audit_service import AuditService
 from src.services.inventory.account_service import AccountService
 from src.services.rotation.rotation_engine import SNMP_NOT_ROTATABLE, identity_refusal
@@ -163,7 +163,7 @@ class RotationService:
         why = identity_refusal(target, default_registry().get(target.platform), mismatches=False)
         if why:
             return why
-        if target.protocol == Protocol.SSH and not target.ssh_host_key:
+        if ssh_port(target) and not target.ssh_host_key:
             return f"{target.name} has no pinned SSH host key; learn or pin it first"
         if account.secret_type.startswith("snmp"):
             return SNMP_NOT_ROTATABLE

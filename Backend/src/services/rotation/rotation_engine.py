@@ -54,6 +54,7 @@ from src.rotation.drivers.registry import (
     DriverRegistry,
     certificate_name,
     identities_of,
+    ssh_port,
     uses_api_ssl,
 )
 from src.services.rotation.rotation_run import JobRun
@@ -93,13 +94,15 @@ def identity_refusal(
             "verify are blocked until an administrator compares fingerprints and accepts a "
             "key (Targets → Host key). Nothing was sent."
         )
-    if mismatches and target.tls_cert_mismatch_at is not None:
+    # A remote desktop's certificate says nothing about the SSH server its passwords use.
+    uses_certificate = Identity.TLS in identities_of(driver)
+    if mismatches and uses_certificate and target.tls_cert_mismatch_at is not None:
         return (
             f"{target.name} presented a {certificate_name(driver)} other than the pinned one. "
             "Rotation and verify are blocked until an administrator compares fingerprints "
             "and accepts a certificate (Targets → Host key). Nothing was sent."
         )
-    if Identity.TLS not in identities_of(driver):
+    if not uses_certificate:
         return None
     if uses_api_ssl(driver) and not target.api_tls:
         return f"{target.name} is {CLEARTEXT_API_REFUSAL}"
@@ -141,7 +144,7 @@ def refusal(ctx: RotationContextDTO, driver: PlatformDriver | None, *, enabled: 
     why = identity_refusal(target, driver)
     if why is not None:
         return why
-    if target.protocol == Protocol.SSH and not target.ssh_host_key:
+    if ssh_port(target) and not target.ssh_host_key:
         return (
             f"{target.name} has no pinned SSH host key; pin it (Targets → Learn host key) "
             "before rotating. Nothing was sent."

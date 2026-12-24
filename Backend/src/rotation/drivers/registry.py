@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from src.core.enums import DEFAULT_PORTS, Platform, Protocol
 from src.rotation.drivers.base import Identity, PlatformDriver
 
 
@@ -55,9 +56,11 @@ def default_registry() -> DriverRegistry:
         from src.rotation.drivers.mysql import MysqlDriver
         from src.rotation.drivers.paloalto_panos import PaloaltoPanosDriver
         from src.rotation.drivers.postgresql import PostgresqlDriver
+        from src.rotation.drivers.windows import WindowsDriver
 
         _default = DriverRegistry()
         _default.register(LinuxDriver())
+        _default.register(WindowsDriver())
         _default.register(MikroTikDriver())
         _default.register(CiscoIosDriver())
         _default.register(HuaweiVrpDriver())
@@ -93,3 +96,13 @@ def uses_api_ssl(driver: PlatformDriver | None) -> bool:
 def uses_tls_identity(platform: str) -> bool:
     """Whether targets of this platform carry a TLS certificate pin."""
     return Identity.TLS in identities_of(default_registry().get(platform))
+
+
+def ssh_port(target) -> int | None:
+    """Where the target's SSH server listens, or None when PAMX uses none. The passwords of a
+    Windows remote desktop target change over SSH, on ``api_port``."""
+    if target.protocol == Protocol.SSH:
+        return target.port
+    if target.protocol == Protocol.RDP and target.platform == Platform.WINDOWS:
+        return target.api_port or DEFAULT_PORTS[Protocol.SSH]
+    return None

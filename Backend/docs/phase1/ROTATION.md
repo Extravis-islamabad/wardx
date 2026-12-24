@@ -76,7 +76,7 @@ class PlatformDriver(Protocol):
 | Platform | Transport | Change (self) | Change via reconcile account | Persist | Verify |
 |---|---|---|---|---|---|
 | **Linux/Unix** | SSH (pinned key) | `passwd` with interactive prompts | `sudo chpasswd` with `user:pass` on stdin | not needed | new SSH login with the new password |
-| **Windows** (local accounts) | WinRM over HTTPS 5986, NTLM, cert validated | none (can't change self without admin rights) | PowerShell `Set-LocalUser -Password` with a SecureString built from stdin, never in the command line | not needed | WinRM logon as the account; SMB auth if it has no WinRM rights (question Q6) |
+| **Windows** (local accounts) | the machine's own OpenSSH Server (pinned host key) | PowerShell, `ChangePassword` with the old and new one | PowerShell, `SetPassword`, as an administrator | not needed | new SSH login |
 | **Cisco IOS / IOS-XE** | SSH CLI | `configure terminal` → `username X algorithm-type scrypt secret <pw>` → `end` | same, as an admin user | `copy running-config startup-config` (confirm prompt) | new SSH login, plus `enable` if the account uses it |
 | **Huawei VRP** | SSH CLI | `system-view` → `aaa` → `local-user X password irreversible-cipher <pw>` → `return` | same, as an admin user | `save` (answer `Y`) | new SSH login, handling the first-login "change password?" prompt by answering N |
 | **Cisco NX-OS** | SSH CLI | `change-password`, at its prompts | `username X password <pw>` | `copy running-config startup-config` | new SSH login |
@@ -109,6 +109,20 @@ Device notes the drivers must handle:
   (CONTROL SERVER for a sysadmin). Windows logins are refused. A server that only accepts
   "strict" encryption (TDS 8) is not supported. In an availability group each replica keeps its
   own logins, so each is a target of its own.
+- **Windows (built 2026-12-24, `drivers/windows.py` and `windows_script.ps1`):** over OpenSSH
+  instead of the WinRM first planned: it is part of Windows, its host key is pinned with the
+  existing screen, and an ordinary user's password can be checked by logging in.
+  - A remote desktop target keeps its port; the SSH port is its `api_port` (22 when blank). Its
+    remote desktop certificate and its SSH host key are two separate pins.
+  - The request goes to PowerShell's standard input, so no password is in a command line or in
+    Windows' script log.
+  - An account that runs a service, a scheduled task or an IIS application pool is refused and
+    the uses are listed. An ordinary user may not be allowed to look; the job then says so.
+  - Domain controllers are refused; their accounts belong to an Active Directory target.
+  - To prepare a machine, as an administrator: `Add-WindowsCapability -Online -Name
+    OpenSSH.Server~~~~0.0.1.0`, `Set-Service sshd -StartupType Automatic`, `Start-Service sshd`,
+    and let only PAMX reach port 22 in the firewall.
+  - GitHub's tests run the script on a real Windows Server.
 - **NX-OS, Junos, FortiOS, PAN-OS, Comware (built 2026-12-24, `drivers/network_driver.py` and one
   file each, lab-unverified):** written from the vendors' documentation and tested against
   simulated devices only. Each first makes sure that the user exists on the device, because the

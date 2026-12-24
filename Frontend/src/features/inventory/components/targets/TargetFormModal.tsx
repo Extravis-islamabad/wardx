@@ -3,7 +3,14 @@ import { Input, InputNumber, Modal, Select, Switch } from 'antd';
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
-import { API_SSL_DEFAULT_PORT, PLATFORMS, Protocol, onlyProtocol, usesTlsApi } from '@/constants/enums/inventory';
+import {
+  API_SSL_DEFAULT_PORT,
+  PLATFORMS,
+  Protocol,
+  changesOverSsh,
+  onlyProtocol,
+  usesTlsApi,
+} from '@/constants/enums/inventory';
 import { useSaveTarget } from '@/features/inventory/hooks';
 import { WebLoginFields } from '@/features/inventory/components/targets/WebLoginFields';
 import {
@@ -151,6 +158,22 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
               />
             </FormField>
           </div>
+        )}
+        {changesOverSsh({ platform, protocol }) && (
+          <FormField
+            label="SSH port for password changes"
+            htmlFor="target-ssh-port"
+            hint="Blank = 22. PAMX changes local Windows passwords through the machine's own OpenSSH Server."
+            error={errors.api_port?.message}
+          >
+            <Controller
+              control={control}
+              name="api_port"
+              render={({ field }) => (
+                <InputNumber {...field} id="target-ssh-port" className="!w-full" min={1} max={65535} />
+              )}
+            />
+          </FormField>
         )}
         <FormField label="Tags" htmlFor="target-tags">
           <Controller
