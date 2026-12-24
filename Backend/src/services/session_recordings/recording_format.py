@@ -18,6 +18,7 @@ Pure framing: AES-GCM runs only in src/vault/envelope.py.
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -163,45 +164,52 @@ class Decrypted:
     chunks: int
 
 
+class ChunkOpener:
+    """Opens the chunks of one recording, in any order. Holds its DEK in memory only."""
+
+    def __init__(self, data: bytes, files_key: bytes, expected_id: uuid.UUID | None = None) -> None:
+        """``data`` starts with the recording's header."""
+        self._header, self.offset = parse_header(data)
+        header = self._header
+        if expected_id is not None and header.recording_id != expected_id:
+            raise RecordingIntegrityError("recording belongs to another session")
+        try:
+            self._dek = unwrap_data_key(
+                files_key,
+                header.dek_nonce,
+                header.wrapped_dek,
+                _dek_aad(header.recording_id, header.files_key_version),
+            )
+        except VaultIntegrityError as exc:
+            raise RecordingIntegrityError("recording data key failed authentication") from exc
+
+    def open(self, index: int, sealed: bytes) -> tuple[bytes, bool]:
+        """(plaintext, whether it is the final chunk)."""
+        nonce = _nonce(self._header.nonce_prefix, index)
+        for final in (False, True):
+            aad = _chunk_aad(self._header.recording_id, index, final, self._header.digest)
+            with contextlib.suppress(VaultIntegrityError):
+                return aead_open(self._dek, nonce, sealed, aad), final
+        raise RecordingIntegrityError(f"recording chunk {index} failed authentication")
+
+    def framed(self, index: int, frame: bytes) -> bytes:
+        """The plaintext of one chunk stored by itself."""
+        (sealed,) = _frames(frame, 0)
+        return self.open(index, sealed)[0]
+
+
 def decrypt(data: bytes, files_key: bytes, expected_id: uuid.UUID | None = None) -> Decrypted:
     """Decrypt a whole object. Raises RecordingIntegrityError on any authentication
     failure; a recording without a final chunk decrypts as incomplete."""
-    header, offset = parse_header(data)
-    if expected_id is not None and header.recording_id != expected_id:
-        raise RecordingIntegrityError("recording belongs to another session")
-    try:
-        dek = unwrap_data_key(
-            files_key,
-            header.dek_nonce,
-            header.wrapped_dek,
-            _dek_aad(header.recording_id, header.files_key_version),
-        )
-    except VaultIntegrityError as exc:
-        raise RecordingIntegrityError("recording data key failed authentication") from exc
+    opener = ChunkOpener(data, files_key, expected_id)
     out: list[bytes] = []
     complete = False
-    index = 0
-    for frame in _frames(data, offset):
+    for index, sealed in enumerate(_frames(data, opener.offset)):
         if complete:
             raise RecordingIntegrityError("data after the final chunk")
-        nonce = _nonce(header.nonce_prefix, index)
-        try:
-            text = aead_open(
-                dek, nonce, frame, _chunk_aad(header.recording_id, index, False, header.digest)
-            )
-        except VaultIntegrityError:
-            try:
-                text = aead_open(
-                    dek, nonce, frame, _chunk_aad(header.recording_id, index, True, header.digest)
-                )
-            except VaultIntegrityError as exc:
-                raise RecordingIntegrityError(
-                    f"recording chunk {index} failed authentication"
-                ) from exc
-            complete = True
+        text, complete = opener.open(index, sealed)
         out.append(text)
-        index += 1
-    return Decrypted(b"".join(out), complete, index)
+    return Decrypted(b"".join(out), complete, len(out))
 
 
 def files_key_version_of(data: bytes) -> int:

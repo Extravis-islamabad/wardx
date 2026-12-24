@@ -132,7 +132,8 @@ deployed for a customer.
   database proxies (PostgreSQL, MySQL, MSSQL, Oracle).
 - **Recording:** full video for RDP and GUI sessions, keystroke and command logs for SSH, a
   searchable index of commands and window titles.
-- **Live control:** live monitoring (shadowing), suspend and resume, terminate.
+- **Live control:** watching live sessions, messages into them (✅ today,
+  `Backend/docs/phase1/LIVE_SESSIONS.md`) and terminate (✅ today); suspend and resume.
 - **Native clients:** SSH with your own client (✅ today), and RDP with your own client via an
   RDP proxy (✅ today).
 - **Command policy:** allow and deny lists (✅ deny today), per platform, safe and role.

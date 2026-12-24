@@ -29,7 +29,7 @@ from src.routers.v1.rotation import account_rotation, changers, dependencies, jo
 from src.routers.v1.safes import app_fetch, desktop, members, policy, safes
 from src.routers.v1.safes import audit as safe_audit
 from src.routers.v1.security import alerts
-from src.routers.v1.sessions import command_rules, gateway, sessions, tls_cert
+from src.routers.v1.sessions import command_rules, gateway, live, sessions, tls_cert
 
 api_router = APIRouter()
 
@@ -82,6 +82,7 @@ for _module in (
     gateway,
     tls_cert,
     sessions,
+    live,
     command_rules,
     directory,
 ):

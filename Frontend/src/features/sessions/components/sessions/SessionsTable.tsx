@@ -12,11 +12,13 @@ interface SessionsTableProps {
   query: ReturnType<typeof useSessions>;
   pagination: TablePaginationConfig;
   canTerminate: boolean;
+  canWatch: boolean;
   onOpen: (session: GatewaySession) => void;
+  onWatch: (session: GatewaySession) => void;
   onTerminate: (session: GatewaySession) => void;
 }
 
-export function SessionsTable({ query, pagination, canTerminate, onOpen, onTerminate }: SessionsTableProps) {
+export function SessionsTable({ query, pagination, canTerminate, canWatch, onOpen, onWatch, onTerminate }: SessionsTableProps) {
   const columns: TableProps<GatewaySession>['columns'] = [
     {
       title: 'Status',
@@ -73,6 +75,11 @@ export function SessionsTable({ query, pagination, canTerminate, onOpen, onTermi
           {s?.has_recording && (
             <Button variant="admin" size="small" onClick={() => onOpen(s)}>
               Replay
+            </Button>
+          )}
+          {canWatch && s?.status === SessionStatus.ACTIVE && (
+            <Button variant="admin" size="small" onClick={() => onWatch(s)}>
+              Watch
             </Button>
           )}
           {canTerminate && s?.status === SessionStatus.ACTIVE && (

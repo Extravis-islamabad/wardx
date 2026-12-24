@@ -26,6 +26,8 @@ const LABEL: Record<string, string> = {
   'session.end': 'Session ended',
   'session.terminate': 'Ended a live session',
   'session.command_blocked': 'Ran a blocked command',
+  'session.watch': 'Watched a running session',
+  'session.message': 'Sent a message into a session',
   'session.recording_view': 'Watched a recording',
   'safe.create': 'Created a folder',
   'safe.update': 'Changed a folder',

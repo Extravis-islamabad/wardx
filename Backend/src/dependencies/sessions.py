@@ -23,6 +23,7 @@ from src.repositories.sessions.command_rule_repository import CommandRuleReposit
 from src.repositories.sessions.desktop_ticket_repository import DesktopTicketRepository
 from src.repositories.sessions.gateway_node_repository import GatewayNodeRepository
 from src.repositories.sessions.gateway_session_repository import GatewaySessionRepository
+from src.repositories.sessions.live_session_repository import LiveSessionRepository
 from src.services.session_recordings.recording_migration_service import (
     RecordingMigrationService,
 )
@@ -31,6 +32,7 @@ from src.services.sessions.desktop_ticket_service import DesktopTicketService
 from src.services.sessions.gateway_node_service import GatewayNodeService
 from src.services.sessions.gateway_session_service import GatewaySessionService
 from src.services.sessions.host_key_service import HostKeyService
+from src.services.sessions.live_session_service import LiveSessionService
 from src.services.sessions.session_service import SessionService
 from src.services.sessions.tls_cert_service import TlsCertService
 from src.storage.object_store import ObjectStore, build_object_store
@@ -67,6 +69,16 @@ def build_command_rule_service(session: AsyncSession) -> CommandRuleService:
         CommandRuleRepository(session),
         AccountRepository(session),
         TargetRepository(session),
+        build_audit_service(session),
+    )
+
+
+def build_live_session_service(session: AsyncSession) -> LiveSessionService:
+    return LiveSessionService(
+        LiveSessionRepository(session),
+        GatewaySessionRepository(session),
+        recording_store(),
+        build_tenant_key_service(session),
         build_audit_service(session),
     )
 
@@ -132,6 +144,10 @@ async def get_desktop_ticket_service(session: SQLSessionDep) -> DesktopTicketSer
     return build_desktop_ticket_service(session)
 
 
+async def get_live_session_service(session: SQLSessionDep) -> LiveSessionService:
+    return build_live_session_service(session)
+
+
 async def get_session_service(session: SQLSessionDep) -> SessionService:
     return build_session_service(session)
 
@@ -149,6 +165,7 @@ async def get_tls_cert_service(session: SQLSessionDep) -> TlsCertService:
 
 
 DesktopTicketServiceDep = Annotated[DesktopTicketService, Depends(get_desktop_ticket_service)]
+LiveSessionServiceDep = Annotated[LiveSessionService, Depends(get_live_session_service)]
 SessionServiceDep = Annotated[SessionService, Depends(get_session_service)]
 CommandRuleServiceDep = Annotated[CommandRuleService, Depends(get_command_rule_service)]
 HostKeyServiceDep = Annotated[HostKeyService, Depends(get_host_key_service)]

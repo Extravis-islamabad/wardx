@@ -19,6 +19,7 @@ export default function Sessions() {
   const [scope, setScope] = useState<SessionScope>(canSeeAll ? SessionScope.ALL : SessionScope.MINE);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<GatewaySession | null>(null);
+  const [watch, setWatch] = useState(false);
   const [killing, setKilling] = useState<GatewaySession | null>(null);
   const { page, page_size, setPage, paginationFor } = usePagination();
   const sessions = useSessions({
@@ -78,10 +79,25 @@ export default function Sessions() {
         query={sessions}
         pagination={paginationFor(sessions.data?.total)}
         canTerminate={canTerminate}
-        onOpen={setOpen}
+        canWatch={canSeeAll}
+        onOpen={(s) => {
+          setWatch(false);
+          setOpen(s);
+        }}
+        onWatch={(s) => {
+          setWatch(true);
+          setOpen(s);
+        }}
         onTerminate={setKilling}
       />
-      <SessionDrawer session={open} onClose={() => setOpen(null)} />
+      <SessionDrawer
+        session={open}
+        watch={watch}
+        canWatch={canSeeAll}
+        canMessage={canTerminate}
+        onWatch={() => setWatch(true)}
+        onClose={() => setOpen(null)}
+      />
       <ConfirmModal
         open={killing !== null}
         danger

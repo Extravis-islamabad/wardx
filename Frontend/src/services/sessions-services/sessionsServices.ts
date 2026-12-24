@@ -2,6 +2,8 @@
 import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse, PageQuery, Paginated } from '@/types/api';
 import {
+  LIVE_NEXT_HEADER,
+  LIVE_STATE_HEADER,
   RECORDING_ENCRYPTED_HEADER,
   RECORDING_INCOMPLETE_HEADER,
   RECORDING_VERIFIED_HEADER,
@@ -97,6 +99,15 @@ export interface SessionRecording {
   encrypted: boolean;
 }
 
+/** More of the recording of a session that still runs. */
+export interface LivePart {
+  data: ArrayBuffer;
+  /** Where to go on from. */
+  next: number;
+  /** `more`: there is more already; `live`: ask again in a while. */
+  state: 'live' | 'more' | 'ended';
+}
+
 const BASE = 'sessions';
 
 export const gatewayService = {
@@ -147,6 +158,37 @@ export const sessionsService = {
       incomplete: r.headers[RECORDING_INCOMPLETE_HEADER] === 'true',
       encrypted: r.headers[RECORDING_ENCRYPTED_HEADER] === 'true',
     };
+  },
+
+  /** Goes on the audit trail; `live` answers only whoever did this. */
+  async watch(id: string): Promise<void> {
+    await apiClient.post(`${BASE}/${id}/watch`, undefined, { skipErrorNotify: true });
+  },
+
+  async live(id: string, start: number, signal: AbortSignal): Promise<LivePart> {
+    const r = await apiClient
+      .get<ArrayBuffer>(`${BASE}/${id}/live`, {
+        params: { start },
+        responseType: 'arraybuffer',
+        signal,
+        skipErrorNotify: true,
+      })
+      .catch((e) => {
+        // The server's words for a failure come as bytes too.
+        if (e?.response?.data instanceof ArrayBuffer) {
+          try {
+            e.response.data = JSON.parse(new TextDecoder().decode(e.response.data));
+          } catch {
+            // Not from PAMX itself: the plain error has to do.
+          }
+        }
+        throw e;
+      });
+    return { data: r.data, next: Number(r.headers[LIVE_NEXT_HEADER]), state: r.headers[LIVE_STATE_HEADER] };
+  },
+
+  async message(id: string, text: string): Promise<ApiResponse<null>> {
+    return (await apiClient.post<ApiResponse<null>>(`${BASE}/${id}/message`, { text })).data;
   },
 
   async terminate(id: string): Promise<ApiResponse<GatewaySession>> {

@@ -31,6 +31,8 @@ from src.storage.object_store import ObjectStore
 
 logger = structlog.get_logger(__name__)
 
+_WATCHED_FLUSH_SECONDS = 1.0
+
 
 @dataclass(frozen=True)
 class StoredRecording:
@@ -64,6 +66,7 @@ class RecordingWriter:
         self._queue: asyncio.Queue[tuple[str, bytes] | None] = asyncio.Queue()
         self._queue.put_nowait((header_key(session_id), self._enc.header))
         self._flush_seconds = flush_seconds
+        self.watched = False  # someone looks on: they should not wait long
         self._uploader = asyncio.create_task(self._upload_loop())
         self._flusher = asyncio.create_task(self._flush_loop())
 
@@ -83,8 +86,14 @@ class RecordingWriter:
         self._queue.put_nowait((chunk_key(self.session_id, index), frame))
 
     async def _flush_loop(self) -> None:
+        step = min(self._flush_seconds, _WATCHED_FLUSH_SECONDS)
+        waited = 0.0
         while True:
-            await asyncio.sleep(self._flush_seconds)
+            await asyncio.sleep(step)
+            waited += step
+            if not self.watched and waited < self._flush_seconds:
+                continue
+            waited = 0.0
             if self._buffer:
                 self._emit(bytes(self._buffer), final=False)
                 self._buffer.clear()

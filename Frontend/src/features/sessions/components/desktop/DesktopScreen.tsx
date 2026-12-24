@@ -1,5 +1,5 @@
 import { SwapOutlined } from '@ant-design/icons';
-import { Result, Spin } from 'antd';
+import { Alert, Result, Spin } from 'antd';
 import { useState } from 'react';
 import { Button } from '@/components';
 import { Transfer } from '@/constants/enums/sessions';
@@ -15,7 +15,7 @@ interface DesktopScreenProps {
 }
 
 export function DesktopScreen({ accountId, title, web }: DesktopScreenProps) {
-  const { box, state, reason, transfers, sendCtrlAltDelete, disconnect, reconnect } = useDesktop(accountId);
+  const { box, state, reason, transfers, messages, dismiss, sendCtrlAltDelete, disconnect, reconnect } = useDesktop(accountId);
   const [panel, setPanel] = useState(false);
   const open = state === DesktopState.OPEN;
 
@@ -49,6 +49,15 @@ export function DesktopScreen({ accountId, title, web }: DesktopScreenProps) {
           Disconnect
         </Button>
       </header>
+      {messages.map((message, i) => (
+        <Alert
+          key={`${i}-${message}`}
+          banner
+          type="warning"
+          title={`Message from ${message}`}
+          closable={{ onClose: () => dismiss(i) }}
+        />
+      ))}
       <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
         <div
           ref={box}

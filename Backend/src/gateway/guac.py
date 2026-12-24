@@ -14,6 +14,7 @@ from dataclasses import dataclass
 MAX_INSTRUCTION = 65536
 _READ = 65536
 _VERSION = "VERSION_1_1_0"
+MESSAGE = 0x504D  # a "msg" instruction with this code is from an administrator of PAMX
 
 
 class GuacError(Exception):

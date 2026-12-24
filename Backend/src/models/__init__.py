@@ -41,6 +41,7 @@ from src.models.safes.safe_member import SafeMember
 from src.models.security.alert import Alert
 from src.models.sessions.command_rule import CommandRule
 from src.models.sessions.gateway_session import GatewaySession
+from src.models.sessions.live_session import SessionMessage, SessionWatch
 from src.models.sessions.session_command import SessionCommand
 from src.models.sessions.session_transfer import SessionTransfer
 from src.models.vault.secret import Secret
@@ -96,6 +97,8 @@ __all__ = [
     "Secret",
     "SecretTemplate",
     "SessionCommand",
+    "SessionMessage",
+    "SessionWatch",
     "SessionTransfer",
     "TZ",
     "Site",

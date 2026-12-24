@@ -1,6 +1,6 @@
 import { Descriptions, Drawer, Table, Tabs, Typography, type TableProps } from 'antd';
 import { useState } from 'react';
-import { StatusTag } from '@/components';
+import { Button, StatusTag } from '@/components';
 import { SCREEN_MODES, SessionMode, SessionStatus } from '@/constants/enums/sessions';
 import { StatusVariant } from '@/constants/enums/status';
 import { SessionDrawerTab, sessionDuration } from '@/features/sessions/constants';
@@ -8,6 +8,7 @@ import { useSessionCommands } from '@/features/sessions/hooks';
 import type { GatewaySession, SessionCommand } from '@/services/sessions-services';
 import { fmtTime } from '@/utils/format';
 import { DesktopPlayer } from '../desktop/DesktopPlayer';
+import { LiveSession } from '../live/LiveSession';
 import { RecordingPlayer } from './RecordingPlayer';
 import { TransfersTable } from './TransfersTable';
 
@@ -19,7 +20,17 @@ const commandColumns: TableProps<SessionCommand>['columns'] = [
   { title: 'Verdict', dataIndex: 'verdict', key: 'verdict', width: 100, render: (v: string) => <StatusTag label={v} /> },
 ];
 
-export function SessionDrawer({ session, onClose }: { session: GatewaySession | null; onClose: () => void }) {
+interface SessionDrawerProps {
+  session: GatewaySession | null;
+  /** Opened to watch it: starts at once. */
+  watch: boolean;
+  canWatch: boolean;
+  canMessage: boolean;
+  onWatch: () => void;
+  onClose: () => void;
+}
+
+export function SessionDrawer({ session, watch, canWatch, canMessage, onWatch, onClose }: SessionDrawerProps) {
   const [verified, setVerified] = useState<boolean | null>(null);
   const desktop = !!session && SCREEN_MODES.includes(session.mode);
   const Player = desktop ? DesktopPlayer : RecordingPlayer;
@@ -79,6 +90,18 @@ export function SessionDrawer({ session, onClose }: { session: GatewaySession | 
           </Descriptions>
           <Tabs
             items={[
+              canWatch &&
+                session.status === SessionStatus.ACTIVE && {
+                  key: SessionDrawerTab.LIVE,
+                  label: 'Live',
+                  children: watch ? (
+                    <LiveSession session={session} canMessage={canMessage} />
+                  ) : (
+                    <Button variant="primary" size="small" onClick={onWatch}>
+                      Watch
+                    </Button>
+                  ),
+                },
               {
                 key: SessionDrawerTab.REPLAY,
                 label: 'Replay',

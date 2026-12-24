@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Guacamole, type GuacClient } from '@/lib/guacamole';
+import { Guacamole, onMessage, type GuacClient } from '@/lib/guacamole';
 import { sessionsService, type DesktopTicket } from '@/services/sessions-services';
 import { errorMessage } from '@/utils/notifyApiError';
 import { useDesktopTransfers } from './useDesktopTransfers';
@@ -40,6 +40,8 @@ export function useDesktop(accountId: string) {
   const client = useRef<GuacClient | null>(null);
   const [state, setState] = useState(DesktopState.CONNECTING);
   const [reason, setReason] = useState('');
+  /** From administrators, until the person puts them away. */
+  const [messages, setMessages] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
   const transfers = useDesktopTransfers();
   const { attach } = transfers;
@@ -82,6 +84,8 @@ export function useDesktop(accountId: string) {
         if (next === Guacamole.Client.State.CONNECTED) setState(DesktopState.OPEN);
         if (next === Guacamole.Client.State.DISCONNECTED) end('The session has ended.');
       };
+
+      onMessage(guac, (text) => setMessages((all) => [...all, text]));
 
       const detach = attach(guac, screen, ticket);
 
@@ -152,6 +156,8 @@ export function useDesktop(accountId: string) {
     state,
     reason,
     transfers,
+    messages,
+    dismiss: (index: number) => setMessages((all) => all.filter((_, i) => i !== index)),
     sendCtrlAltDelete,
     disconnect: () => client.current?.disconnect(),
     reconnect: () => setAttempt((n) => n + 1),

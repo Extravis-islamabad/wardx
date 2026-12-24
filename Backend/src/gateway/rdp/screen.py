@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from src.core.enums import Transfer
-from src.gateway.guac import GuacError, Instruction, InstructionParser, encode
+from src.gateway.guac import MESSAGE, GuacError, Instruction, InstructionParser, encode
 from src.gateway.rdp import share, wire
 from src.gateway.rdp.bitmap import Painter
 from src.gateway.rdp.canvas import Canvas, PointerImage
@@ -29,6 +29,7 @@ _KEEP_ALIVE_SECONDS = 5  # guacd gives up on a user silent for 15
 _WAITING_EVENTS = 1000
 _MESSAGE_SECONDS = 15
 _SMALL, _LARGE = 32, 96
+_STRIP_SECONDS = 15
 _BY_ADMINISTRATOR, _BY_USER = 0x01, 0x0C  # to the client; the reason itself is on the screen
 _NORMAL_END = "Session ended"
 
@@ -88,6 +89,8 @@ class RdpScreen:
         self._hidden = False
         self._drawing = asyncio.Lock()
         self._notice_shown = False
+        self._strip: Image.Image | None = None
+        self._over: asyncio.Task | None = None
         self._clipboard: Clipboard | None = None
         if clipboard_channel is not None:
             self._clipboard = Clipboard(clipboard_channel, stream.write)
@@ -101,6 +104,8 @@ class RdpScreen:
             if instruction.opcode == "error" and instruction.args:
                 await self._say(instruction.args[0])
                 return
+            if instruction.opcode == "msg" and instruction.args[:1] == (str(MESSAGE),):
+                self._over = asyncio.create_task(self._show_over(instruction.args[1]))
             if self._clipboard is not None:
                 self._clipboard.from_target(instruction)
         syncs = [i.args[0] for i in found if i.opcode == "sync" and i.args]
@@ -136,6 +141,8 @@ class RdpScreen:
         if self._notice_shown and not self._reader.done():
             await asyncio.wait({self._reader}, timeout=_MESSAGE_SECONDS)
         self.client_state = WebSocketState.DISCONNECTED
+        if self._over is not None:
+            self._over.cancel()
         if not self._reader.done():
             self._reader.cancel()
             code = _BY_ADMINISTRATOR if self._notice_shown else _BY_USER
@@ -150,6 +157,19 @@ class RdpScreen:
         tiles = Painter().changes(_notice(self.size, reason))
         await self._stream.send(share.bitmaps(tiles))
 
+    async def _show_over(self, text: str) -> None:
+        """A strip over the picture for a while; the next one replaces it."""
+        text = f"Message from {text}"
+        lines = len(text) // max(self.size[0] // 16, 20) + 1
+        strip = _notice((self.size[0], min(40 + lines * 34, self.size[1])), text)
+        with contextlib.suppress(OSError):
+            self._strip = strip
+            await self._paint([], show=True, anew=True)
+            await asyncio.sleep(_STRIP_SECONDS)
+            if self._strip is strip:
+                self._strip = None
+                await self._paint([], show=True, anew=True)
+
     # ── Drawing ──
 
     async def _paint(self, found: list[Instruction], *, show: bool, anew: bool = False) -> None:
@@ -163,7 +183,11 @@ class RdpScreen:
         if anew:
             self._painter.forget()
         if anew or (show and canvas.changed and not self._hidden):
-            out = share.bitmaps(self._painter.changes(canvas.compose()))
+            picture = canvas.compose()
+            if self._strip is not None:
+                picture = picture.copy()
+                picture.paste(self._strip, (0, 0))
+            out = share.bitmaps(self._painter.changes(picture))
         if canvas.pointer is not None:
             out += _pointer(canvas.pointer, self._pointer_limit)
             canvas.pointer = None

@@ -29,6 +29,17 @@ function allowEmptyLayers(lib: { Layer: LayerConstructor }) {
 allowEmptyLayers(library as unknown as { Layer: LayerConstructor });
 
 export const Guacamole = library as unknown as typeof GuacamoleTypes;
+/** A `msg` instruction with this code is from an administrator (src/gateway/guac.py). */
+const MESSAGE_CODE = 0x504d;
 export type GuacClient = GuacamoleTypes.Client;
+
+/** Calls `show` with what administrators write into a session. */
+export function onMessage(client: GuacClient, show: (text: string) => void) {
+  // In the library since 1.5, not in its published types.
+  (client as unknown as { onmsg: (code: number, args: string[]) => boolean }).onmsg = (code, args) => {
+    if (code === MESSAGE_CODE) show(args[0] ?? '');
+    return false;
+  };
+}
 export type GuacDisplay = GuacamoleTypes.Display;
 export type GuacRecording = GuacamoleTypes.SessionRecording;

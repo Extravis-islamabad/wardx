@@ -3,6 +3,7 @@ export { SessionDrawer } from './sessions/SessionDrawer';
 export { RecordingPlayer } from './sessions/RecordingPlayer';
 export { DesktopPlayer } from './desktop/DesktopPlayer';
 export { DesktopScreen } from './desktop/DesktopScreen';
+export { LiveSession } from './live/LiveSession';
 export { ConnectModal } from './sessions/ConnectModal';
 export { CommandRulesTable } from './command-rules/CommandRulesTable';
 export { RuleFormModal } from './command-rules/RuleFormModal';

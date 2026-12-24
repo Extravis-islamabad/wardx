@@ -26,6 +26,7 @@ from src.contracts.dto.identity.second_step_dto import MoreDTO
 from src.contracts.dto.inventory.account_dto import AccountDTO
 from src.contracts.dto.inventory.target_dto import TargetDTO
 from src.contracts.dto.sessions.command_rule_dto import RuleScopeDTO
+from src.contracts.dto.sessions.live_session_dto import AttendedDTO
 from src.core.config import Settings
 from src.core.context import Actor
 from src.core.enums import CheckoutStatus, KeyPurpose, Protocol, SafePermission
@@ -43,6 +44,7 @@ from src.dependencies.sessions import (
     build_gateway_node_service,
     build_gateway_session_service,
     build_host_key_service,
+    build_live_session_service,
     build_tls_cert_service,
 )
 from src.dependencies.sso import build_gateway_password_service
@@ -406,6 +408,11 @@ class Broker:
             elif co_expires <= now:
                 orders[sid] = CloseOrder("closed", "The check-out expired")
         return orders
+
+    async def attend(self, session_ids: list[uuid.UUID]) -> AttendedDTO:
+        """Which sessions someone watches, and the messages to show in them."""
+        async with self._session() as session:
+            return await build_live_session_service(session).attend(session_ids)
 
     # ── Closing ──
 

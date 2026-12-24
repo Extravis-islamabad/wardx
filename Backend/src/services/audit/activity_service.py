@@ -42,6 +42,8 @@ _BACKGROUND_READS = frozenset(
         "/roles/catalog",
         "/dashboard/activity",
         "/dashboard/attention",
+        "/mail-preferences",
+        "/sessions/{session_id}/live",
     }
 )
 _OBJECT_TYPES = {"job": "rotation_job", "rule": "command_rule", "member": "safe_member"}

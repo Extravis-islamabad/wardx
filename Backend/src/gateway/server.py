@@ -401,6 +401,12 @@ class Gateway:
         orders = await broker.close_orders([b.grant for b in live.values()])
         for sid, order in orders.items():
             live[sid].order_close(order)
+        if live:
+            attended = await broker.attend(list(live))
+            for sid, session in live.items():
+                session.set_watched(sid in attended.watched)
+            for sid, text in attended.messages:
+                live[sid].tell(text)
 
 
 async def run_gateway(settings: Settings) -> None:

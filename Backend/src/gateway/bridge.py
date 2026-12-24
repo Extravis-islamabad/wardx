@@ -60,6 +60,16 @@ class Bridge:
             self._order = order
             self._done.set()
 
+    # ── Someone looks on, or says something ──
+
+    def set_watched(self, watched: bool) -> None:
+        if self.writer is not None:
+            self.writer.watched = watched
+
+    def tell(self, text: str) -> None:
+        if self.user.command is None:  # a program may be reading the output of a command
+            self._say(b"\a" + alert(f"Message from {text}"))
+
     # ── Lifecycle ──
 
     async def run(self) -> None:

@@ -22,7 +22,7 @@ from src.core.config import Settings
 from src.core.enums import Transfer
 from src.gateway.broker import Broker, CloseOrder, Grant
 from src.gateway.file_transfers import FILES, FileTransfers
-from src.gateway.guac import GuacdConnection, GuacError, InstructionParser, encode
+from src.gateway.guac import MESSAGE, GuacdConnection, GuacError, InstructionParser, encode
 from src.gateway.recording_writer import RecordingWriter
 from src.gateway.shared_folder import FolderFull, SharedFolder
 from src.gateway.transfers import ClipboardTransfers, Crossed
@@ -68,6 +68,9 @@ class _Recording:
         self._hash = hashlib.sha256()
         self.size = 0
         self._last_sync: tuple[int, float] | None = None
+
+    def set_watched(self, watched: bool) -> None:
+        self._writer.watched = watched
 
     def synced(self, timestamp: str) -> None:
         """guacd's clock, which a replay goes by."""
@@ -132,12 +135,30 @@ class DesktopSession:
         self._started = time.monotonic()
         self._from_target = 0
         self._from_user = 0
+        self._telling: set[asyncio.Task] = set()
 
     def order_close(self, order: CloseOrder) -> None:
         """Kill switch: called by the gateway's watcher."""
         if self._order is None:
             self._order = order
             self._ordered.set()
+
+    def set_watched(self, watched: bool) -> None:
+        if self._recording is not None:
+            self._recording.set_watched(watched)
+
+    def tell(self, text: str) -> None:
+        """Shown over the picture, and kept in the recording."""
+        message = encode("msg", MESSAGE, text)
+        if self._recording is not None:
+            self._recording.add(message)
+        task = asyncio.create_task(self._tell(message))
+        self._telling.add(task)
+        task.add_done_callback(self._telling.discard)
+
+    async def _tell(self, message: str) -> None:
+        with contextlib.suppress(Exception):  # they may just be leaving
+            await self._send(message)
 
     async def run(self) -> None:
         status, reason, code = "closed", "Session ended", SESSION_CLOSED
