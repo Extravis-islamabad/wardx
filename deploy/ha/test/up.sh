@@ -59,7 +59,9 @@ sed -e 's/10\.0\.0\.11:2222/10.99.0.11:12222/; s/10\.0\.0\.12:2222/10.99.0.12:22
   -e 's/10\.0\.0\.11:3741 check port 2222/10.99.0.11:3741 check port 12222/' \
   -e 's/10\.0\.0\.12:3741 check port 2222/10.99.0.12:3742 check port 22222/' \
   -e 's/10\.0\.0\.11/10.99.0.11/; s/10\.0\.0\.12:3741/10.99.0.12:3742/' \
-  deploy/ha/haproxy.cfg > lb.cfg
+  -e 's/bind :/bind 10.99.0.1:/' deploy/ha/haproxy.cfg > lb.cfg
+# GitHub's machine sometimes has something of its own on 443; only its own address is ours.
+sudo ss -ltnp '( sport = :443 or sport = :80 )'
 docker run -d --name balancer --network host --user root \
   -v "$PWD/lb.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" -v "$PWD/lb.pem:/etc/haproxy/pamx.pem:ro" \
   haproxy:3.2-alpine > /dev/null

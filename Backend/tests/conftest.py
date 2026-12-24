@@ -6,9 +6,14 @@ embedded PostgreSQL with pgserver. Skipped when neither is available.
 
 from __future__ import annotations
 
+import atexit
 import base64
 import os
 import secrets
+import shutil
+import sys
+import tempfile
+from pathlib import Path
 
 import pytest
 from httpx import ASGITransport, AsyncClient
@@ -24,7 +29,14 @@ def database_url(tmp_path_factory) -> str:
     if url:
         return url
     pgserver = pytest.importorskip("pgserver")
-    server = pgserver.get_server(tmp_path_factory.mktemp("pg"), cleanup_mode="stop")
+    if sys.platform == "win32":
+        # PostgreSQL gives up administrator rights, and with them pytest's private directories.
+        directory = Path(tempfile.gettempdir()) / f"pamx-pg-{secrets.token_hex(4)}"
+        directory.mkdir()
+        atexit.register(shutil.rmtree, directory, ignore_errors=True)
+    else:
+        directory = tmp_path_factory.mktemp("pg")
+    server = pgserver.get_server(directory, cleanup_mode="stop")
     server.psql("CREATE DATABASE wardx_test;")
     return server.get_uri("wardx_test").replace("postgresql://", "postgresql+asyncpg://", 1)
 
