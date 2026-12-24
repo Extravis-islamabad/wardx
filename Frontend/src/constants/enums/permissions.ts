@@ -35,4 +35,6 @@ export enum PERMISSIONS {
   CLUSTER_VIEW = 'cluster.view',
   /** The installation's companies: administrators of the company that runs PAMX. */
   TENANTS_MANAGE = 'tenants.manage',
+  /** The company's encryption keys (admin). */
+  KEYS_MANAGE = 'keys.manage',
 }

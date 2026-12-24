@@ -8,3 +8,5 @@ export * from './directoryServices';
 export { default as directoryService } from './directoryServices';
 export * from './companiesServices';
 export { default as companiesService } from './companiesServices';
+export * from './keysServices';
+export { default as keysService } from './keysServices';

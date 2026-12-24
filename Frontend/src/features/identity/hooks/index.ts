@@ -8,3 +8,4 @@ export {
   useTestDirectoryUser,
   useRunDirectorySync,
 } from './useDirectory';
+export { useEncryptionKeys, useRotateKey } from './useKeys';

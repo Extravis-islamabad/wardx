@@ -53,7 +53,8 @@ cross-tenant isolation, met on 2026-12-24 (below).
 | Permission codenames instead of role checks | ✅ |
 | Tenant key management design (`Backend/TENANCY_KEYS.md`, revision 3, decisions in §10) | ✅ approved |
 | Companies (tenants): a database each, keys in the main one, company sign-in, gateway, scheduler and CLI, console page (`Backend/TENANCY.md`) | ✅ |
-| Tenancy core, what is left: SoftHSM2 provider, re-wrap job (moves the main company onto its own vault key) | ⬜ |
+| Encryption key versions: Setup → Encryption keys; secrets move to the new vault key by themselves, and to a new master key (`042_key_rotation.sql`, `Backend/TENANCY.md`) | ✅ |
+| Tenancy core, what is left: master key in an HSM (PKCS#11, tested on SoftHSM2) | ⬜ |
 | Tenancy hardening (Part B): audit sink and checkpoints, backup/restore, ceremony tooling, TPM provider, cloud KMS, compromise tooling | ⏸ |
 | Tenancy seams so Phase 1 needs no rewrite: key-provider interface (file provider only), keyed HMAC audit chain, single default-tenant context | ✅ |
 | MonetX envelope and pagination shape; MonetX integration contract (SSO, device sync, credential provider for NCM) | ⬜ |

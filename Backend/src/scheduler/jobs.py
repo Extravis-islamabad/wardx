@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import functools
 from collections.abc import Awaitable, Callable
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
 import structlog
@@ -23,6 +24,7 @@ from src.dependencies.directory import build_directory_sync_service
 from src.dependencies.discovery import run_due_discovery
 from src.dependencies.event_rules import run_event_rules
 from src.dependencies.health import build_cluster_service
+from src.dependencies.key_rotation import rewrap_keys
 from src.dependencies.reports import run_due_reports
 from src.dependencies.rotation import (
     build_dependency_worker,
@@ -31,6 +33,7 @@ from src.dependencies.rotation import (
 )
 from src.dependencies.sites import watch_sites
 from src.errors.exceptions import ConflictError
+from src.models import utcnow
 from src.services.platform.tenant_registry import registry
 
 if TYPE_CHECKING:
@@ -39,6 +42,7 @@ if TYPE_CHECKING:
 logger = structlog.get_logger(__name__)
 
 _TENANTS_AT_ONCE = 8
+_REWRAP_AFTER = timedelta(minutes=10)
 
 
 async def cluster_check() -> dict[str, Any] | None:
@@ -293,6 +297,17 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         "interval",
         seconds=30,
         id="sites",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        leader_only(elector, every_tenant(rewrap_keys)),
+        "interval",
+        seconds=60,
+        # An update restarts one process after another: until all run this version, one could
+        # meet a secret under a key it does not know yet.
+        next_run_time=utcnow() + _REWRAP_AFTER,
+        id="rewrap_keys",
         max_instances=1,
         coalesce=True,
     )

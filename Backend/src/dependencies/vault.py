@@ -16,14 +16,17 @@ from src.services.keys.tenant_vault_keys import TenantVaultKeys
 from src.services.vault.vault_service import VaultService
 
 
-def build_vault_service(session: AsyncSession) -> VaultService:
+def build_vault_keys(session: AsyncSession) -> TenantVaultKeys:
     tenant = current_tenant()
-    keys = (
-        key_provider()
-        if tenant.is_default
-        else TenantVaultKeys(build_tenant_key_service(session, tenant), tenant.tenant_id)
+    return TenantVaultKeys(
+        build_tenant_key_service(session, tenant),
+        tenant.tenant_id,
+        before=key_provider() if tenant.is_default else None,
     )
-    return VaultService(SecretRepository(session), keys)
+
+
+def build_vault_service(session: AsyncSession) -> VaultService:
+    return VaultService(SecretRepository(session), build_vault_keys(session))
 
 
 async def get_vault_service(session: SQLSessionDep) -> VaultService:

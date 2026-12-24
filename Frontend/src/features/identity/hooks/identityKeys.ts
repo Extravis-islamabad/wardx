@@ -8,5 +8,6 @@ export const identityKeys = {
   roles: () => ['identity', 'roles'] as const,
   permissionCatalog: () => ['identity', 'permission-catalog'] as const,
   networks: () => ['identity', 'networks'] as const,
+  encryptionKeys: () => ['identity', 'encryption-keys'] as const,
   directory: () => ['identity', 'directory'] as const,
 };

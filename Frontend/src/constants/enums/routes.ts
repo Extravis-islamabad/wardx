@@ -45,6 +45,7 @@ export enum ROUTES {
 
   // Platform
   COMPANIES = '/companies',
+  KEYS = '/keys',
 
   // Own account
   SECURITY = '/security',

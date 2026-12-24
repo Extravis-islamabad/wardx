@@ -13,7 +13,7 @@ inside the provider, which is how an HSM or KMS slots in later.
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -63,6 +63,22 @@ async def open_sealed(provider: KeyProvider, sealed: SealedSecret, aad: bytes) -
         return AESGCM(dek).decrypt(sealed.nonce, sealed.ciphertext, aad)
     except InvalidTag as exc:
         raise VaultIntegrityError("secret failed authentication") from exc
+
+
+async def rewrap(provider: KeyProvider, sealed: SealedSecret, aad: bytes) -> SealedSecret:
+    """The same secret with its data key under the provider's current key. The ciphertext
+    does not change. The new wrap is opened once before anyone relies on it."""
+    bound = _DEK_AAD_PREFIX + aad
+    try:
+        dek = await provider.unwrap(
+            WrappedKey(sealed.kek_id, sealed.dek_nonce, sealed.wrapped_dek), bound
+        )
+        wrapped = await provider.wrap(dek, bound)
+        if await provider.unwrap(wrapped, bound) != dek:
+            raise VaultIntegrityError("the new wrap does not open")
+    except KeyIntegrityError as exc:
+        raise VaultIntegrityError("data key failed authentication") from exc
+    return replace(sealed, wrapped_dek=wrapped.blob, dek_nonce=wrapped.nonce, kek_id=wrapped.key_id)
 
 
 # ── Streaming data encryption (session recordings, HA_DR.md §5.1) ──
