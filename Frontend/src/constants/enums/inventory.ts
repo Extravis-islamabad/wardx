@@ -18,6 +18,8 @@ export const PLATFORMS: { value: string; label: string }[] = [
 
 export const DEFAULT_PLATFORM = 'cisco_ios';
 export const WINDOWS = 'windows';
+/** Systems without a built-in password changer; over SSH they can use a written one. */
+export const OTHER = 'generic';
 
 
 /** Platforms rotated over a TLS API (MikroTik API-SSL): they also pin a TLS certificate. */

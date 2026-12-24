@@ -48,6 +48,7 @@ def _to_dto(row: Target) -> TargetDTO:
         web_login=dict(row.web_login or {}),
         owner_id=row.owner_id,
         site_id=row.site_id,
+        changer_id=row.changer_id,
     )
 
 

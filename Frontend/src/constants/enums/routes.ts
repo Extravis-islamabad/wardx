@@ -16,6 +16,8 @@ export enum ROUTES {
   /** Systems and accounts PAMX does not manage yet. */
   DISCOVERY = '/discovery',
   ROTATION = '/rotation',
+  /** Scripts for systems PAMX has no built-in password changer for. */
+  CHANGERS = '/password-changers',
 
   // Access
   REQUESTS = '/requests',

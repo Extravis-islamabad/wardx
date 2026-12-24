@@ -7,9 +7,10 @@ import uuid
 from src.contracts.dto.dashboard.stats_dto import TargetStatsDTO
 from src.contracts.dto.inventory.target_dto import TargetDTO, TargetFilterDTO
 from src.core.context import Actor
-from src.core.enums import SafePermission, default_port
+from src.core.enums import Platform, Protocol, SafePermission, default_port
 from src.errors.exceptions import AppError, ForbiddenError, NotFoundError
 from src.repositories.inventory.account_repository import AccountRepository
+from src.repositories.inventory.changer_repository import ChangerRepository
 from src.repositories.inventory.site_repository import SiteRepository
 from src.repositories.inventory.target_repository import TargetRepository
 from src.rotation.policy import PolicyError, apply_overrides, platform_default
@@ -44,6 +45,7 @@ class TargetService:
         audit: AuditService,
         access: SafeAccessService,
         sites: SiteRepository,
+        changers: ChangerRepository,
     ) -> None:
         self._targets = targets
         self._accounts = accounts
@@ -51,6 +53,7 @@ class TargetService:
         self._audit = audit
         self._access = access
         self._sites = sites
+        self._changers = changers
 
     async def list(
         self, filters: TargetFilterDTO, *, page: int, page_size: int
@@ -72,6 +75,9 @@ class TargetService:
 
     async def create(self, actor: Actor, values: dict) -> TargetDTO:
         await self.require_site(values.get("site_id"))
+        await self._require_changer(
+            values.get("changer_id"), values["platform"], values["protocol"]
+        )
         port = values.pop("port", None)
         values["port"] = port or default_port(values["protocol"], values["platform"])
         values["policy_overrides"] = check_overrides(
@@ -92,9 +98,27 @@ class TargetService:
         if site_id is not None and not await self._sites.exists(site_id):
             raise NotFoundError("Site not found")
 
+    async def _require_changer(
+        self, changer_id: uuid.UUID | None, platform: str, protocol: str
+    ) -> None:
+        if changer_id is None:
+            return
+        if platform != Platform.GENERIC or protocol != Protocol.SSH:
+            raise InvalidTargetPolicy(
+                "A written password changer is only for targets of the platform Other, over SSH"
+            )
+        if not await self._changers.exists(changer_id):
+            raise NotFoundError("Password changer not found")
+
     async def update(self, actor: Actor, target_id: uuid.UUID, changes: dict) -> TargetDTO:
-        await self.get(target_id)
+        before = await self.get(target_id)
         await self.require_site(changes.get("site_id"))
+        if {"changer_id", "platform", "protocol"} & set(changes):
+            await self._require_changer(
+                changes.get("changer_id", before.changer_id),
+                changes.get("platform") or before.platform,
+                changes.get("protocol") or before.protocol,
+            )
         if "api_tls" in changes and changes["api_tls"] is None:
             changes.pop("api_tls")  # NOT NULL: an explicit null means "unchanged"
         if "web_login" in changes and changes["web_login"] is None:

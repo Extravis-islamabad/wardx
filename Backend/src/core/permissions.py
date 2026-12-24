@@ -55,6 +55,8 @@ CLUSTER_VIEW = "cluster.view"
 
 # See the company's encryption keys and start a new version of one.
 KEYS_MANAGE = "keys.manage"
+# Write password changers: what PAMX types on devices as a privileged login.
+CHANGERS_MANAGE = "changers.manage"
 # Add, rename and suspend the companies of this installation. Default company's admins only.
 TENANTS_MANAGE = "tenants.manage"
 
@@ -86,6 +88,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
             ROLES_MANAGE,
             TENANTS_MANAGE,
             KEYS_MANAGE,
+            CHANGERS_MANAGE,
         }
     ),
     Role.APPROVER: _EVERYONE | {ACCESS_APPROVE},
@@ -98,7 +101,9 @@ ROLE_PERMISSIONS: dict[Role, frozenset[str]] = {
 DIRECT_GRANT_ONLY = frozenset({ACCESS_EMERGENCY})
 # Never in a custom role: a role editor, or whoever maps directory groups to roles, can
 # reach every other permission.
-ADMIN_ONLY = frozenset({ROLES_MANAGE, DIRECTORY_MANAGE, TENANTS_MANAGE, KEYS_MANAGE})
+ADMIN_ONLY = frozenset(
+    {ROLES_MANAGE, DIRECTORY_MANAGE, TENANTS_MANAGE, KEYS_MANAGE, CHANGERS_MANAGE}
+)
 # About the installation, not a company: held only in the default company, whatever the role
 # says (Actor.permissions).
 PLATFORM_ONLY = frozenset({TENANTS_MANAGE, CLUSTER_VIEW})

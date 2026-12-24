@@ -20,12 +20,14 @@ from src.dependencies.identity import build_alert_service
 from src.dependencies.inventory import build_account_service
 from src.dependencies.sessions import build_host_key_service, build_tls_cert_service
 from src.dependencies.vault import build_vault_service
+from src.repositories.inventory.changer_repository import ChangerRepository
 from src.repositories.rotation.dependency_repository import DependencyRepository
 from src.repositories.rotation.dr_window_repository import DrWindowRepository
 from src.repositories.rotation.rotation_account_repository import RotationAccountRepository
 from src.repositories.rotation.rotation_job_repository import RotationJobRepository
 from src.repositories.security.alert_repository import AlertRepository
 from src.rotation.drivers.registry import DriverRegistry, default_registry
+from src.services.rotation.changer_service import ChangerService
 from src.services.rotation.dependency_hosts import DependencyHosts
 from src.services.rotation.dependency_service import DependencyService
 from src.services.rotation.dependency_worker import DependencyUpdater, DependencyWorker
@@ -208,3 +210,10 @@ def build_dr_failover_service(session: AsyncSession) -> DrFailoverService:
         RotationAccountRepository(session),
         build_audit_service(session),
     )
+
+
+async def get_changer_service(session: SQLSessionDep) -> ChangerService:
+    return ChangerService(ChangerRepository(session), build_audit_service(session))
+
+
+ChangerServiceDep = Annotated[ChangerService, Depends(get_changer_service)]

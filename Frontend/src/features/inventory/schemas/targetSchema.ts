@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_PLATFORM, Protocol } from '@/constants/enums/inventory';
+import { DEFAULT_PLATFORM, OTHER, Protocol } from '@/constants/enums/inventory';
 import type { Target } from '@/services/inventory-services';
 
 const HOST = /^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
@@ -35,7 +35,12 @@ export const targetFormSchema = z.object({
   api_tls: z.boolean(),
   web_login: webLoginSchema,
   site_id: z.string().nullable(),
+  changer_id: z.string().nullable(),
 });
+
+/** Only targets of the platform Other, over SSH, use a written password changer. */
+export const usesWrittenChanger = (t: { platform: string; protocol: string }) =>
+  t.platform === OTHER && t.protocol === Protocol.SSH;
 
 export type TargetFormValues = z.infer<typeof targetFormSchema>;
 
@@ -54,6 +59,7 @@ export const targetFormDefaults: TargetFormValues = {
   api_tls: true,
   web_login: NO_WEB_LOGIN,
   site_id: null,
+  changer_id: null,
 };
 
 export const targetFormValuesFrom = (target: Target | null | undefined): TargetFormValues =>
@@ -72,6 +78,7 @@ export const targetFormValuesFrom = (target: Target | null | undefined): TargetF
         api_port: target.api_port ?? null,
         api_tls: target.api_tls !== false,
         site_id: target.site_id ?? null,
+        changer_id: target.changer_id ?? null,
         web_login: {
           path: target.web_login?.path ?? '',
           username_field: target.web_login?.username_field ?? '',
@@ -93,6 +100,7 @@ export const targetPayloadFrom = (values: TargetFormValues, target?: Target | nu
   return {
     ...rest,
     port: values.port ?? undefined,
+    changer_id: usesWrittenChanger(values) ? values.changer_id : null,
     policy_overrides: overrides,
     web_login: {
       path: web_login.path || null,

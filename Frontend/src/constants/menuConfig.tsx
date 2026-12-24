@@ -98,6 +98,7 @@ const sections: NavSection[] = [
       { key: ROUTES.SITES, label: 'Sites', icon: <DeploymentUnitOutlined /> },
       { key: ROUTES.DISCOVERY, label: 'Discovery', icon: <RadarChartOutlined /> },
       { key: ROUTES.TEMPLATES, label: 'Templates', icon: <FormOutlined /> },
+      { key: ROUTES.CHANGERS, label: 'Password changers', icon: <SyncOutlined /> },
       { key: ROUTES.COMMAND_POLICY, label: 'Command policy', icon: <CodeOutlined /> },
       { key: ROUTES.EVENT_RULES, label: 'Event rules', icon: <ThunderboltOutlined /> },
       { key: ROUTES.KEYS, label: 'Encryption keys', icon: <LockOutlined /> },

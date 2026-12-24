@@ -38,5 +38,6 @@ class TargetResponse(BaseModel):
     policy_overrides: dict[str, Any] = {}
     web_login: dict[str, Any] = {}
     site_id: uuid.UUID | None = None
+    changer_id: uuid.UUID | None = None
     # Set when the target can never be rotated, e.g. "non-rotatable (Telnet)".
     non_rotatable_reason: str | None = None

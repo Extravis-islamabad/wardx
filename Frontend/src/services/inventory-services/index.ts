@@ -4,6 +4,8 @@ export * from './accountsServices';
 export { default as accountsService } from './accountsServices';
 export * from './templatesServices';
 export { default as templatesService } from './templatesServices';
+export * from './changersServices';
+export { default as changersService } from './changersServices';
 export * from './personalServices';
 export { default as personalService } from './personalServices';
 export * from './sitesServices';

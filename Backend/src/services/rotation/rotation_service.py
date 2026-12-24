@@ -31,7 +31,7 @@ from src.contracts.dto.rotation.rotation_dto import (
 )
 from src.core.config import Settings
 from src.core.context import Actor
-from src.core.enums import Protocol, SafePermission
+from src.core.enums import Platform, Protocol, SafePermission
 from src.errors.exceptions import AppError, ConflictError, NotFoundError
 from src.models import utcnow
 from src.repositories.rotation.rotation_account_repository import RotationAccountRepository
@@ -52,10 +52,14 @@ class RotationRefused(AppError):
     code = "rotation_refused"
 
 
-def non_rotatable_reason(protocol: str, platform: str, *, api_tls: bool = True) -> str | None:
+def non_rotatable_reason(
+    protocol: str, platform: str, *, api_tls: bool = True, scripted: bool = False
+) -> str | None:
     """Why a target can never be rotated, whatever its switches (shown in the UI)."""
     if protocol == Protocol.TELNET:
         return TELNET
+    if scripted and platform == Platform.GENERIC:
+        return None if protocol == Protocol.SSH else "written password changers work over SSH only"
     driver = default_registry().get(platform)
     if driver is None:
         return f"no rotation driver for {platform} yet"
@@ -64,6 +68,15 @@ def non_rotatable_reason(protocol: str, platform: str, *, api_tls: bool = True) 
     if not api_tls and uses_api_ssl(driver):
         return CLEARTEXT_API
     return None
+
+
+def _fixed_reason(target: RotationTargetDTO) -> str | None:
+    return non_rotatable_reason(
+        target.protocol,
+        target.platform,
+        api_tls=target.api_tls,
+        scripted=target.changer is not None,
+    )
 
 
 @dataclass(frozen=True)
@@ -151,7 +164,7 @@ class RotationService:
     def _refusal(
         self, account: RotationAccountDTO, target: RotationTargetDTO, reason: str
     ) -> str | None:
-        fixed = non_rotatable_reason(target.protocol, target.platform, api_tls=target.api_tls)
+        fixed = _fixed_reason(target)
         if fixed:
             return f"{target.name} is {fixed}"
         if not self._settings.rotation_enabled:
@@ -160,7 +173,7 @@ class RotationService:
             return f"Rotation is not allowed on target {target.name} (rotation_allowed is off)"
         if not target.is_active:
             return f"Target {target.name} is inactive"
-        why = identity_refusal(target, default_registry().get(target.platform), mismatches=False)
+        why = identity_refusal(target, default_registry().for_target(target), mismatches=False)
         if why:
             return why
         if ssh_port(target) and not target.ssh_host_key:
@@ -204,12 +217,10 @@ class RotationService:
             policy_error=error,
             effective_interval_days=min(intervals) if intervals else None,
             effective_rotate_after_use=account.rotate_after_use or safe_policy.rotate_after_use,
-            non_rotatable_reason=non_rotatable_reason(
-                target.protocol, target.platform, api_tls=target.api_tls
-            ),
+            non_rotatable_reason=_fixed_reason(target),
             open_job=await self._jobs.open_for_account(account.id),
             jobs=jobs,
-            identity_blocker=identity_refusal(target, default_registry().get(target.platform)),
+            identity_blocker=identity_refusal(target, default_registry().for_target(target)),
         )
 
     async def list_jobs(

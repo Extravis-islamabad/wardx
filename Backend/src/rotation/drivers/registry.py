@@ -7,6 +7,7 @@ from contextlib import contextmanager
 
 from src.core.enums import DEFAULT_PORTS, Platform, Protocol
 from src.rotation.drivers.base import Identity, PlatformDriver
+from src.rotation.drivers.scripted import ScriptedDriver
 from src.rotation.drivers.sited import SitedDriver
 
 
@@ -20,6 +21,13 @@ class DriverRegistry:
     def get(self, platform: str) -> PlatformDriver | None:
         driver = self._drivers.get(str(platform))
         return SitedDriver(driver) if driver else None
+
+    def for_target(self, target) -> PlatformDriver | None:
+        """The target's own driver: its platform's, or the changer written for it."""
+        script = getattr(target, "changer", None)
+        if script is not None and target.platform == Platform.GENERIC:
+            return SitedDriver(ScriptedDriver(script))
+        return self.get(target.platform)
 
     def platforms(self) -> frozenset[str]:
         return frozenset(self._drivers)

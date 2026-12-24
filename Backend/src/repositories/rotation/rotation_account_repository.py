@@ -8,7 +8,9 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import joinedload
 
+from src.contracts.dto.rotation.changer_dto import ChangerScript
 from src.contracts.dto.rotation.rotation_dto import (
     CONFIRMED_UNTRUSTWORTHY,
     HIGH_RISK_EMPTY_PASSWORD,
@@ -88,6 +90,7 @@ def target_dto(row: Target) -> RotationTargetDTO:
         tls_cert_fingerprint=row.tls_cert_fingerprint,
         tls_cert_mismatch_at=row.tls_cert_mismatch_at,
         site_id=row.site_id,
+        changer=ChangerScript.load(row.changer.script) if row.changer_id else None,
     )
 
 
@@ -125,6 +128,7 @@ class RotationAccountRepository(BaseRepository):
     async def target_of(self, account_id: uuid.UUID) -> RotationTargetDTO | None:
         row = await self._session.scalar(
             select(Target)
+            .options(joinedload(Target.changer))
             .join(Account, Account.target_id == Target.id)
             .where(Account.id == account_id)
             .execution_options(populate_existing=True)
@@ -132,7 +136,9 @@ class RotationAccountRepository(BaseRepository):
         return target_dto(row) if row else None
 
     async def target(self, target_id: uuid.UUID) -> RotationTargetDTO | None:
-        row = await self._session.get(Target, target_id, populate_existing=True)
+        row = await self._session.get(
+            Target, target_id, populate_existing=True, options=[joinedload(Target.changer)]
+        )
         return target_dto(row) if row else None
 
     async def own_dependencies(self, account_id: uuid.UUID) -> frozenset[str]:

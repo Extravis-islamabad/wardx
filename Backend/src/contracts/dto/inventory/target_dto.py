@@ -45,6 +45,8 @@ class TargetDTO:
     owner_id: uuid.UUID | None = None
     # The network it is reached on, through an engine there (site_service.py).
     site_id: uuid.UUID | None = None
+    # Platform "generic": the password changer it uses (changer_service.py).
+    changer_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)

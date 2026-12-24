@@ -2,6 +2,6 @@
 # Test literal for the password-strength check, in the first commit; reviewed 2026-10-28, not a credential.
 258b8a867473f8e80fbdb5484ed036a2bd761f8a:Backend/tests/unit/test_security.py:generic-api-key:53
 # Made-up passwords in the custom-role tests; reviewed 2026-12-24, not credentials.
-d2c38eace90ac6f1b1ab6a010125bfa1ad5759df:Backend/tests/integration/test_custom_roles.py:generic-api-key:127
-d2c38eace90ac6f1b1ab6a010125bfa1ad5759df:Backend/tests/integration/test_custom_roles.py:generic-api-key:134
-d2c38eace90ac6f1b1ab6a010125bfa1ad5759df:Backend/tests/integration/test_custom_roles.py:generic-api-key:148
+ef7bc646bbcd9cf6c88e51dff6240d66bd0faade:Backend/tests/integration/test_custom_roles.py:generic-api-key:127
+ef7bc646bbcd9cf6c88e51dff6240d66bd0faade:Backend/tests/integration/test_custom_roles.py:generic-api-key:134
+ef7bc646bbcd9cf6c88e51dff6240d66bd0faade:Backend/tests/integration/test_custom_roles.py:generic-api-key:148

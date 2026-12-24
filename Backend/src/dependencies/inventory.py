@@ -17,6 +17,7 @@ from src.dependencies.safes import build_policy_inheritance, build_safe_access_s
 from src.dependencies.vault import build_vault_service
 from src.repositories.inventory.account_repository import AccountRepository
 from src.repositories.inventory.account_shelf_repository import AccountShelfRepository
+from src.repositories.inventory.changer_repository import ChangerRepository
 from src.repositories.inventory.site_repository import SiteRepository
 from src.repositories.inventory.target_repository import TargetRepository
 from src.repositories.inventory.template_repository import TemplateRepository
@@ -39,6 +40,7 @@ def build_target_service(session: AsyncSession) -> TargetService:
         build_audit_service(session),
         build_safe_access_service(session),
         SiteRepository(session),
+        ChangerRepository(session),
     )
 
 

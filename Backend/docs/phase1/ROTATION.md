@@ -739,3 +739,24 @@ have them on their own computer, domain accounts on any Windows target.
   service accounts, which need no changer.
 - Tests: a simulated computer everywhere; a real service and a real task on Windows Server in
   GitHub's tests.
+
+## 19. Password changers an administrator writes (2026-12-24)
+
+For systems without a built-in driver: Setup → Password changers, then a target with the platform
+Other, over SSH, that names one (`043_password_changers.sql`, `src/rotation/drivers/scripted.py`).
+
+- **A script** has the characters the prompt ends with, commands for after the sign-in, the lines
+  for a change by the account itself, for a reset by the reconcile account, and for saving. A line
+  is typed at the prompt or once a text shows; its answer may have to contain a text. Texts are
+  plain, never patterns. `{username}`, `{current}` and `{new}` are filled in.
+- **What does not depend on the script:** the pinned host key, one sign-in attempt, redaction of
+  the passwords, and the proof: a new password counts only after a fresh login with it works. A
+  script that claims success and changes nothing leaves the old password in use.
+- **Look before you reset:** many systems create a user that does not exist. Let the first line
+  show the user, with "Answer must contain".
+- **Who:** `changers.manage`, administrators only and never in a custom role, because the lines run
+  on devices as a privileged login. Every change is audited with the script before and after.
+- A password typed as part of a command can stay in the device's history or log; a line that
+  answers a question does not have that problem.
+- **The starting set** (Arista EOS, Check Point Gaia, F5 BIG-IP, VMware ESXi, NetApp ONTAP, VyOS,
+  AIX, FreeBSD) comes from documentation and was not tried on real devices.

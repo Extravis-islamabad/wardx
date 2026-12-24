@@ -68,6 +68,8 @@ export interface Target {
   web_login?: WebLogin;
   /** The network it is on, reached through an engine there; null: directly. */
   site_id?: string | null;
+  /** Platform Other: the written password changer it uses. */
+  changer_id?: string | null;
   /** Set when the target can never be rotated, e.g. "non-rotatable (Telnet)". */
   non_rotatable_reason: string | null;
 }

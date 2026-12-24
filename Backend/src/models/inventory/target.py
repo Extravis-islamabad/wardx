@@ -5,11 +5,12 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ARRAY, Boolean, Integer, String, Text
+from sqlalchemy import ARRAY, Boolean, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.base import TZ, Base, utcnow
+from src.models.inventory.password_changer import PasswordChanger
 
 
 class Target(Base):
@@ -29,6 +30,11 @@ class Target(Base):
     owner_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     # The network it is on (migrations/041_sites.sql); None: PAMX reaches it directly.
     site_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # Platform "generic": the password changer an administrator wrote for it.
+    changer_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("inventory.password_changers.id")
+    )
+    changer: Mapped[PasswordChanger | None] = relationship(lazy="raise")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     ssh_host_key: Mapped[str | None] = mapped_column(Text)
     ssh_host_key_fingerprint: Mapped[str | None] = mapped_column(String(128))

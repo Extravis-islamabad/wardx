@@ -68,7 +68,10 @@ def target_response(dto: TargetDTO) -> TargetResponse:
         policy_overrides=dto.policy_overrides or {},
         web_login=dto.web_login,
         site_id=dto.site_id,
-        non_rotatable_reason=non_rotatable_reason(dto.protocol, dto.platform, api_tls=dto.api_tls),
+        changer_id=dto.changer_id,
+        non_rotatable_reason=non_rotatable_reason(
+            dto.protocol, dto.platform, api_tls=dto.api_tls, scripted=dto.changer_id is not None
+        ),
     )
 
 

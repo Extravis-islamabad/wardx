@@ -37,4 +37,6 @@ export enum PERMISSIONS {
   TENANTS_MANAGE = 'tenants.manage',
   /** The company's encryption keys (admin). */
   KEYS_MANAGE = 'keys.manage',
+  /** Write what PAMX types on devices to change a password (admin). */
+  CHANGERS_MANAGE = 'changers.manage',
 }

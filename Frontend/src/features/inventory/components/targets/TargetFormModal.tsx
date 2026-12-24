@@ -12,12 +12,14 @@ import {
   usesTlsApi,
 } from '@/constants/enums/inventory';
 import { useSaveTarget } from '@/features/inventory/hooks';
+import { ChangerSelect } from '@/features/changers/components/ChangerSelect';
 import { SiteSelect } from '@/features/inventory/components/sites/SiteSelect';
 import { WebLoginFields } from '@/features/inventory/components/targets/WebLoginFields';
 import {
   targetFormSchema,
   targetFormValuesFrom,
   targetPayloadFrom,
+  usesWrittenChanger,
   type TargetFormValues,
 } from '@/features/inventory/schemas/targetSchema';
 import type { Target } from '@/services/inventory-services';
@@ -180,6 +182,19 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
               render={({ field }) => (
                 <InputNumber {...field} id="target-ssh-port" className="!w-full" min={1} max={65535} />
               )}
+            />
+          </FormField>
+        )}
+        {usesWrittenChanger({ platform, protocol }) && (
+          <FormField
+            label="Password changer"
+            htmlFor="target-changer"
+            hint="Written under Setup, Password changers, for systems PAMX does not know"
+          >
+            <Controller
+              control={control}
+              name="changer_id"
+              render={({ field }) => <ChangerSelect id="target-changer" value={field.value} onChange={field.onChange} />}
             />
           </FormField>
         )}

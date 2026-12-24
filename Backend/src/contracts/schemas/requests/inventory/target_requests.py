@@ -64,6 +64,8 @@ class TargetCreate(BaseModel):
     web_login: WebLogin = Field(default_factory=WebLogin)
     # The network it is on, reached through an engine there; None: PAMX reaches it directly.
     site_id: uuid.UUID | None = None
+    # Platform "generic" over SSH: the password changer to use.
+    changer_id: uuid.UUID | None = None
 
 
 class TargetUpdate(BaseModel):
@@ -82,3 +84,4 @@ class TargetUpdate(BaseModel):
     api_tls: bool | None = None
     web_login: WebLogin | None = None
     site_id: uuid.UUID | None = None
+    changer_id: uuid.UUID | None = None

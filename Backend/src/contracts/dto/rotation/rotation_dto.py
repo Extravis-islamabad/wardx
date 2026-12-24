@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from src.contracts.dto.rotation.changer_dto import ChangerScript
+
 # Job states (ROTATION.md section 5).
 PENDING = "pending"
 WAITING_RELEASE = "waiting_release"
@@ -170,6 +172,8 @@ class RotationTargetDTO:
     tls_cert_mismatch_at: datetime | None = None
     # The network it is on; None: reached directly.
     site_id: uuid.UUID | None = None
+    # Platform "generic": the changer an administrator wrote for it.
+    changer: ChangerScript | None = None
 
 
 @dataclass(frozen=True)
