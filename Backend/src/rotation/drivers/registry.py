@@ -20,6 +20,9 @@ class DriverRegistry:
 
     def get(self, platform: str) -> PlatformDriver | None:
         driver = self._drivers.get(str(platform))
+        if driver is not None and Protocol.API in getattr(driver, "protocols", ()):
+            # Clouds are on the internet; a site there is where the computers it finds are.
+            return driver
         return SitedDriver(driver) if driver else None
 
     def for_target(self, target) -> PlatformDriver | None:
@@ -54,9 +57,11 @@ def default_registry() -> DriverRegistry:
     global _default
     if _default is None:
         from src.rotation.drivers.active_directory import ActiveDirectoryDriver
+        from src.rotation.drivers.aws import AwsDriver
         from src.rotation.drivers.cisco_ios import CiscoIosDriver
         from src.rotation.drivers.cisco_nxos import CiscoNxosDriver
         from src.rotation.drivers.fortinet_fortios import FortinetFortiosDriver
+        from src.rotation.drivers.gcp import GcpDriver
         from src.rotation.drivers.h3c_comware import H3cComwareDriver
         from src.rotation.drivers.huawei_vrp import HuaweiVrpDriver
         from src.rotation.drivers.juniper_junos import JuniperJunosDriver
@@ -83,6 +88,8 @@ def default_registry() -> DriverRegistry:
         _default.register(MssqlDriver())
         _default.register(MysqlDriver())
         _default.register(ActiveDirectoryDriver())
+        _default.register(AwsDriver())
+        _default.register(GcpDriver())
     return _default
 
 

@@ -29,7 +29,7 @@ from src.contracts.dto.discovery.discovery_dto import (
 )
 from src.contracts.dto.rotation.rotation_dto import RotationTargetDTO
 from src.core.context import SYSTEM_ACTOR, Actor
-from src.core.enums import Platform, SafePermission
+from src.core.enums import Platform, Protocol, SafePermission
 from src.core.permissions import INVENTORY_MANAGE
 from src.errors.exceptions import AppError, ConflictError, NotFoundError
 from src.models.base import utcnow
@@ -193,9 +193,10 @@ class DiscoveryService:
             await self._access.require(actor, account.safe.id, SafePermission.MANAGE_ACCOUNTS)
         except AppError as exc:
             return f"{exc.message} (the login account)"
-        if account.secret_type != "password" or not account.secret_version:
-            return f"{account.username} has no stored password"
         target = await self._rotation_accounts.target_of(account_id)
+        usable = {"password", "api_key"} if target.protocol == Protocol.API else {"password"}
+        if account.secret_type not in usable or not account.secret_version:
+            return f"{account.username} has no stored password"
         return discovery_scan.scan_refusal(target, self._registry)
 
     # ── Scanning (the scheduler) ──

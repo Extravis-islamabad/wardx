@@ -130,6 +130,8 @@ class FoundSystem:
 
     address: str
     detail: str | None = None
+    # None: guessed from the detail.
+    windows: bool | None = None
 
 
 class Transcript:

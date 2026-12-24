@@ -65,6 +65,8 @@ def non_rotatable_reason(
         return f"no rotation driver for {platform} yet"
     if protocol not in getattr(driver, "protocols", {Protocol.SSH}):
         return f"the {platform} driver does not rotate over {protocol}"
+    if protocol == Protocol.API:
+        return "read only: PAMX uses its keys but does not change them yet"
     if not api_tls and uses_api_ssl(driver):
         return CLEARTEXT_API
     return None

@@ -5,6 +5,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Box, Button, FormField, ModalFooter, ModalTitle } from '@/components';
 import {
   API_SSL_DEFAULT_PORT,
+  CLOUDS,
   PLATFORMS,
   Protocol,
   changesOverSsh,
@@ -91,14 +92,24 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
             )}
           />
         </FormField>
-        <FormField label="Site" htmlFor="target-site" hint="The address is looked up there">
+        <FormField
+          label="Site"
+          htmlFor="target-site"
+          hint={CLOUDS[platform] ? 'Where the computers found in this cloud are' : 'The address is looked up there'}
+        >
           <Controller
             control={control}
             name="site_id"
             render={({ field }) => <SiteSelect id="target-site" value={field.value} onChange={field.onChange} />}
           />
         </FormField>
-        <FormField label="Platform" htmlFor="target-platform" required error={errors.platform?.message}>
+        <FormField
+          label="Platform"
+          htmlFor="target-platform"
+          required
+          error={errors.platform?.message}
+          hint={CLOUDS[platform] && `For Discovery. Its account is ${CLOUDS[platform].login}.`}
+        >
           <Controller
             control={control}
             name="platform"
@@ -113,6 +124,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
                 onChange={(next: string) => {
                   const only = onlyProtocol(next) ?? (onlyProtocol(platform) && Protocol.SSH);
                   if (only) setValue('protocol', only);
+                  if (CLOUDS[next]) setValue('address', CLOUDS[next].address);
                   field.onChange(next);
                 }}
               />

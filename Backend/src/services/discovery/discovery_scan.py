@@ -40,7 +40,9 @@ def scan_refusal(target: RotationTargetDTO, registry: DriverRegistry) -> str | N
 
 
 def _system(found: FoundSystem) -> FoundDTO:
-    windows = "windows" in (found.detail or "windows").lower()
+    windows = found.windows
+    if windows is None:
+        windows = "windows" in (found.detail or "windows").lower()
     platform = Platform.WINDOWS if windows else Platform.LINUX
     protocol, port = (Protocol.RDP, 3389) if windows else (Protocol.SSH, 22)
     return FoundDTO(found.address, port, platform, protocol, detail=found.detail)

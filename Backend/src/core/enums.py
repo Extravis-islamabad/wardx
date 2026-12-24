@@ -21,6 +21,8 @@ class Protocol(StrEnum):
     HTTPS = "https"
     DB = "db"
     LDAPS = "ldaps"
+    # A cloud provider's own API: nothing to open a session on.
+    API = "api"
 
 
 DEFAULT_PORTS: dict[Protocol, int] = {
@@ -31,6 +33,7 @@ DEFAULT_PORTS: dict[Protocol, int] = {
     Protocol.HTTPS: 443,
     Protocol.DB: 5432,
     Protocol.LDAPS: 636,
+    Protocol.API: 443,
 }
 DATABASE_PORTS = {"postgresql": 5432, "mysql": 3306, "mssql": 1433}
 
@@ -54,6 +57,8 @@ class Platform(StrEnum):
     POSTGRESQL = "postgresql"
     MYSQL = "mysql"
     MSSQL = "mssql"
+    AWS = "aws"
+    GCP = "gcp"
     GENERIC = "generic"
 
 

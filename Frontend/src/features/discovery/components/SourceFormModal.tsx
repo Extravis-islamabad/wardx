@@ -46,7 +46,7 @@ export function SourceFormModal({ open, source, onClose }: SourceFormModalProps)
   }, [open, source, reset]);
 
   const options = (accounts.data?.data ?? [])
-    .filter((a) => a.secret_type === 'password')
+    .filter((a) => a.secret_type === 'password' || a.secret_type === 'api_key')
     .map((a) => ({ value: a.id, label: `${a.username} on ${a.target.name}` }));
   if (source?.account_id && !search && !options.some((o) => o.value === source.account_id))
     options.unshift({ value: source.account_id, label: source.account_label ?? '' });
@@ -156,7 +156,7 @@ export function SourceFormModal({ open, source, onClose }: SourceFormModalProps)
             htmlFor="source-account"
             required
             error={errors.account_id?.message}
-            hint="PAMX lists the accounts of this account's system. On a domain controller, also the domain's computers. Works with Linux, Windows, Active Directory, databases, network devices, and password changers that list accounts."
+            hint="PAMX lists the accounts of this account's system. On a domain controller, also the domain's computers. Works with Linux, Windows, Active Directory, databases, network devices, AWS, Google Cloud, and password changers that list accounts."
           >
             <Controller
               control={control}
