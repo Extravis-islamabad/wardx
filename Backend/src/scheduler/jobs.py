@@ -24,7 +24,11 @@ from src.dependencies.discovery import run_due_discovery
 from src.dependencies.event_rules import run_event_rules
 from src.dependencies.health import build_cluster_service
 from src.dependencies.reports import run_due_reports
-from src.dependencies.rotation import build_rotation_scheduler_service, build_rotation_worker
+from src.dependencies.rotation import (
+    build_dependency_worker,
+    build_rotation_scheduler_service,
+    build_rotation_worker,
+)
 from src.errors.exceptions import ConflictError
 from src.services.platform.tenant_registry import registry
 
@@ -144,6 +148,7 @@ async def rotation_tick(settings: Settings | None = None) -> dict[str, int]:
             result[name] = out
     hold = DR_PAUSED_REASONS if paused else frozenset()
     result["ran"] = await build_rotation_worker(settings).run_once(hold)
+    result["dependencies"] = await build_dependency_worker(settings).run_due()
     result["dr_paused"] = int(paused)
     if any(result.values()):
         logger.info("rotation_tick", **result)

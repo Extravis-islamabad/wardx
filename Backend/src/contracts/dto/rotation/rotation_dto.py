@@ -208,6 +208,8 @@ class RotationContextDTO:
     policy: SafeRotationPolicyDTO
     # The reconcile account (its own row: version, username), when one is linked.
     reconcile: RotationAccountDTO | None
+    # "kind:name" of its dependencies on its own target that PAMX can update.
+    dependencies: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)

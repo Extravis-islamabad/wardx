@@ -6,7 +6,7 @@ PowerShell script does the work; the request with the passwords goes to its stan
 
 An account changes itself with its old and new password; a reconcile account has to be an
 administrator. An account that runs a service, a scheduled task or an IIS application pool is
-left alone, because those would stop working with the old password.
+left alone, unless those are registered as its dependencies and get the new password next.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from typing import Any
 
 import asyncssh
 
+from src.contracts.dto.rotation.dependency_dto import FoundUsesDTO
 from src.core.enums import Platform, Protocol
 from src.rotation.drivers.base import (
     AccountRef,
@@ -54,11 +55,15 @@ _USERNAME = re.compile(
     r'^[^\s"/\\\[\]:;|=,+*?<>@\x00-\x1f]([^"/\\\[\]:;|=,+*?<>@\x00-\x1f]{0,19})$'
 )
 _SECONDS = 60.0  # PowerShell alone can take ten to start on a busy machine
+_RESTART_SECONDS = 150.0  # a service may take long to stop and start
 _ANSWER = "PAMX:"
 _USES = {"service": "the service", "task": "the scheduled task", "app_pool": "the IIS pool"}
 _WHY = {
     "no_user": "there is no local account with this name",
     "800708ad": "there is no local account with this name",
+    "no_ssh": "it may not sign in through SSH here, so its new password could not be checked; "
+    "add it to the group OpenSSH Users first. Nothing was changed",
+    "not_used": "it does not run as this account (any more)",
     "domain_controller": "this is a domain controller; use an Active Directory target",
     "800708c5": "Windows refused the password: its rules on length, complexity, history or "
     "minimum age were not met",
@@ -115,7 +120,15 @@ class WindowsDriver:
         ctx.transcript.write(f"[connected to {target.name} as {login.username}]\n")
         return LinuxSession(login, conn)
 
-    async def _ask(self, session: LinuxSession, ctx: DriverContext, op: str, **fields: Any) -> dict:
+    async def _ask(
+        self,
+        session: LinuxSession,
+        ctx: DriverContext,
+        op: str,
+        *,
+        seconds: float = _SECONDS,
+        **fields: Any,
+    ) -> dict:
         """Run the script with one request; its answer, or _NoAnswer."""
         try:
             process = await session.conn.create_process(COMMAND, encoding=None)
@@ -124,7 +137,7 @@ class WindowsDriver:
         try:
             process.stdin.write(request(op, **fields))
             process.stdin.write_eof()
-            done = await asyncio.wait_for(process.wait(), max(ctx.command_timeout, _SECONDS))
+            done = await asyncio.wait_for(process.wait(), max(ctx.command_timeout, seconds))
         except (TimeoutError, OSError, asyncssh.Error) as exc:
             raise _NoAnswer(f"PowerShell did not answer: {exc or 'timeout'}", sent=True) from exc
         found = answer_of((done.stdout or b"").decode("utf-8", "replace"))
@@ -171,7 +184,13 @@ class WindowsDriver:
         ctx.transcript.write(f">>> set the password of {account.username} {how} (PowerShell)\n")
         try:
             said = await self._ask(
-                session, ctx, "set", name=account.username, old=current, new=new, allow=[]
+                session,
+                ctx,
+                "set",
+                name=account.username,
+                old=current,
+                new=new,
+                allow=sorted(ctx.updated_after),
             )
         except _NoAnswer as exc:
             return result(Outcome.AMBIGUOUS if exc.sent else Outcome.UNREACHABLE, str(exc))
@@ -184,10 +203,67 @@ class WindowsDriver:
             uses = ", ".join(
                 f"{_USES.get(u.get('kind'), 'the')} {u.get('name')}" for u in said.get("uses", [])
             )
-            detail = f"{account.username} runs {uses[:600]}. Nothing was changed."
+            detail = (
+                f"{account.username} runs {uses[:600]}. Nothing was changed. Add what should get "
+                "the new password under the account's dependencies."
+            )
             return result(Outcome.BLOCKED_BY_DEPENDENTS, detail)
-        why = _WHY.get(code) or f"{said.get('text') or 'unknown error'} ({code})"
-        return result(Outcome.REJECTED_BY_DEVICE, why[:600])
+        return result(Outcome.REJECTED_BY_DEVICE, self._why(said)[:600])
+
+    async def uses(
+        self, session: LinuxSession, username: str, domain: str | None, ctx: DriverContext
+    ) -> FoundUsesDTO:
+        """What runs as the account on this host. ``domain``: the DNS name of a domain
+        account's domain; None for an account of the host itself."""
+        try:
+            said = await self._ask(session, ctx, "uses", name=username, domain=domain)
+        except _NoAnswer as exc:
+            raise DriverError(StepResult(Outcome.UNREACHABLE, str(exc))) from exc
+        if "found" not in said:
+            why = self._why(said)
+            raise DriverError(StepResult(Outcome.REJECTED_BY_DEVICE, f"{username}: {why}"))
+        return FoundUsesDTO(
+            tuple((str(u["kind"]), str(u["name"])) for u in said["found"]),
+            tuple(map(str, said.get("unread") or [])),
+        )
+
+    async def update_use(
+        self,
+        session: LinuxSession,
+        username: str,
+        domain: str | None,
+        use: tuple[str, str],
+        new: str,
+        ctx: DriverContext,
+        *,
+        restart: bool,
+        start: bool,
+    ) -> tuple[StepResult, bool]:
+        """Give what runs as the account its new password. The second value: a service that
+        has it but may be down now (pass it back as ``start`` when trying again)."""
+        ctx.transcript.add_secret(new)
+        kind, name = use
+        try:
+            said = await self._ask(
+                session, ctx, "update", seconds=_RESTART_SECONDS, name=username, domain=domain,
+                kind=kind, use=name, new=new, restart=restart, start=start,
+            )  # fmt: skip
+        except _NoAnswer as exc:
+            outcome = Outcome.AMBIGUOUS if exc.sent else Outcome.UNREACHABLE
+            down = start or (exc.sent and restart and kind == "service")
+            return StepResult(outcome, ctx.transcript.redact(str(exc))), down
+        if said.get("ok"):
+            return StepResult(Outcome.OK, "has the new password"), False
+        failed_restart = said.get("error") == "restart"
+        why = self._why(said)
+        detail = f"has the new password but did not start: {why}" if failed_restart else why
+        result = StepResult(Outcome.REJECTED_BY_DEVICE, ctx.transcript.redact(detail)[:600])
+        return result, start or failed_restart
+
+    @staticmethod
+    def _why(said: dict) -> str:
+        code = str(said.get("error"))
+        return _WHY.get(code) or f"{said.get('text') or 'unknown error'} ({code})"
 
     async def persist(self, session: LinuxSession, ctx: DriverContext) -> StepResult:
         return StepResult(Outcome.OK, "not needed on Windows")

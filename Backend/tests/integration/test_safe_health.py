@@ -54,7 +54,8 @@ async def test_coverage_warns_at_zero_and_one_and_clears_at_two(client, admin, m
     attention = await _attention(client, admin)
     flagged = {s["safe_id"]: s for s in attention["safes_needing_attention"]}
     assert flagged[safe_id]["severity"] == "critical"
-    assert all(s["health"] for s in listed if s["is_active"])
+    # Personal folders are for one person: they have no health.
+    assert all(bool(s["health"]) != s["personal"] for s in listed if s["is_active"])
 
     state["h1"] = await make_holder(client, admin, make_user)
     cov = await _coverage(client, admin)

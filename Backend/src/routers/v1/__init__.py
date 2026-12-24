@@ -14,7 +14,7 @@ from src.routers.v1.notify import event_rules, notifications
 from src.routers.v1.platform import tenants
 from src.routers.v1.provider import apps, credentials, token
 from src.routers.v1.reports import reports
-from src.routers.v1.rotation import account_rotation, jobs, safe_policy
+from src.routers.v1.rotation import account_rotation, dependencies, jobs, safe_policy
 from src.routers.v1.safes import app_fetch, members, policy, safes
 from src.routers.v1.safes import audit as safe_audit
 from src.routers.v1.security import alerts
@@ -36,6 +36,7 @@ for _module in (
     personal,
     discovery,
     account_rotation,
+    dependencies,
     jobs,
     safe_policy,
     safes,

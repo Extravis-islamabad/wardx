@@ -94,6 +94,20 @@ class ActiveDirectoryDriver(PinnedTlsDriver):
     protocols = frozenset({Protocol.LDAPS})
     kept = "not needed: Active Directory stores the change at once"
 
+    async def domain_of(self, target: TargetRef, ctx: DriverContext) -> str:
+        """The DNS name of the domain the controller serves (no login)."""
+        self.require_pin(target)
+        tls = _PinnedTls(target.pinned_tls_pem)
+        try:
+            domain = await asyncio.to_thread(self._open, target, ctx, tls)
+        except LDAPException as exc:
+            if tls.refused:
+                raise await self.certificate_refused(target, ctx, tls.refused) from exc
+            detail = f"{target.name} did not answer: {exc}"
+            raise DriverError(self.result(ctx, Outcome.UNREACHABLE, detail)) from exc
+        await domain.close()
+        return domain.name
+
     def _open(self, target: TargetRef, ctx: DriverContext, tls: _PinnedTls) -> _Domain:
         """Connect, and ask the controller which domain it serves (no login needed)."""
         server = ldap3.Server(

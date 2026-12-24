@@ -42,6 +42,10 @@ class FakeWindows(FakeCli):
     admins: tuple[str, ...] = ("pamxadmin",)
     uses: list[dict] = field(default_factory=list)
     refuses: str | None = None
+    # What each use was given, and how often it may fail to come back up.
+    given: dict[str, str] = field(default_factory=dict)
+    down: int = 0
+    asked: list[dict] = field(default_factory=list, repr=False)
     unread: list[str] = field(default_factory=list)
 
     async def _session(self, process: asyncssh.SSHServerProcess) -> None:
@@ -61,11 +65,14 @@ class FakeWindows(FakeCli):
     def _answer(self, me: str, ask: dict) -> dict:
         if ask["op"] == "list":
             return {"users": [{"name": u, "admin": u in self.admins} for u in self.users]}
+        self.asked.append(ask)
+        if ask["op"] in ("uses", "update"):
+            return self._use(ask)
         name = ask["name"]
         if name not in self.users:
             return {"error": "no_user"}
-        if self.uses:
-            return {"error": "in_use", "uses": self.uses}
+        if new := [u for u in self.uses if f"{u['kind']}:{u['name']}" not in ask["allow"]]:
+            return {"error": "in_use", "uses": new}
         if self.refuses:
             return {"error": self.refuses, "text": "something else"}
         if ask["old"] is None and me not in self.admins:
@@ -74,6 +81,17 @@ class FakeWindows(FakeCli):
             return {"error": "80070056", "text": "wrong"}
         self.users[name] = self.saved[name] = ask["new"]
         return {"ok": True, "unread": self.unread}
+
+    def _use(self, ask: dict) -> dict:
+        if ask["op"] == "uses":
+            return {"found": self.uses, "unread": self.unread}
+        if {"kind": ask["kind"], "name": ask["use"]} not in self.uses:
+            return {"error": "not_used"}
+        self.given[ask["use"]] = ask["new"]
+        if self.down and ask["restart"]:
+            self.down -= 1
+            return {"error": "restart", "text": f"cannot start with {ask['new']}"}
+        return {"ok": True}
 
 
 async def test_an_account_changes_its_own_password(netlab):
@@ -188,6 +206,16 @@ def _ps(script: str) -> str:
 
 
 def _user() -> str:
+    """A local user that may sign in through SSH (Windows Server 2025 asks for the group)."""
+    name = _plain_user()
+    _ps(
+        "if (Get-LocalGroup 'OpenSSH Users' -ErrorAction SilentlyContinue) "
+        f"{{ Add-LocalGroupMember 'OpenSSH Users' '{name}' }}"
+    )
+    return name
+
+
+def _plain_user() -> str:
     name = f"svc-{tag()}"[:20]
     _ps(
         f"$p = ConvertTo-SecureString '{FIRST}' -AsPlainText -Force;"
@@ -244,6 +272,71 @@ async def test_real_an_administrator_resets_and_lists():
     found = {f.username: f.privileged for f in await driver.list_accounts(session, _ctx())}
     await session.close()
     assert found["pamxadmin"] is True and found[name] is False
+
+
+@real
+async def test_real_an_account_without_ssh_is_left_alone():
+    config = _ps('Get-Content "$env:ProgramData/ssh/sshd_config"')
+    if "\nallowgroups" not in config.lower():
+        pytest.skip("this Windows lets everyone in through SSH")
+    name = _plain_user()
+    refused = await _set(name, Credential("pamxadmin", REAL_ADMIN), None)
+    assert "OpenSSH Users" in refused.detail, refused
+
+
+async def _use(name: str, op: str, *args, **kwargs):
+    ctx = _ctx()
+    session = await driver.connect(await _target(), Credential("pamxadmin", REAL_ADMIN), ctx)
+    try:
+        return await getattr(driver, op)(session, name, None, *args, ctx, **kwargs)
+    finally:
+        await session.close()
+
+
+@real
+async def test_real_dependencies_get_the_new_password():
+    name = _user()
+    service, task = ("service", f"pamx-{name}"), ("task", f"\\PAMX\\job {name}")
+    _ps(
+        f"sc.exe create pamx-{name} binPath= 'C:\\Windows\\System32\\svchost.exe' "
+        f"obj= '.\\{name}' password= '{FIRST}'"
+    )
+    _ps(
+        "$a = New-ScheduledTaskAction -Execute cmd.exe -Argument '/c exit 0'; "
+        f"Register-ScheduledTask -TaskPath '\\PAMX\\' -TaskName 'job {name}' -Action $a "
+        f"-User '{name}' -Password '{FIRST}' | Out-Null"
+    )
+    uses = [service, task]
+    if "True" in _ps('Test-Path "$env:windir/System32/inetsrv/appcmd.exe"'):
+        uses.append(("app_pool", f"pool-{name}"))
+        _ps(
+            f"Import-Module WebAdministration; New-WebAppPool 'pool-{name}' | Out-Null; "
+            f"Set-ItemProperty 'IIS:\\AppPools\\pool-{name}' -Name processModel -Value "
+            f"@{{identityType='SpecificUser'; userName='{name}'; password='{FIRST}'}}"
+        )
+    found = await _use(name, "uses")
+    assert (set(found.found), found.unread) == (set(uses), ()), found
+
+    ctx = _ctx()
+    ctx.updated_after = frozenset(f"{kind}:{use}" for kind, use in uses)
+    session = await driver.connect(await _target(), Credential("pamxadmin", REAL_ADMIN), ctx)
+    changed = await driver.reconcile(session, AccountRef("a", name), NEW, ctx)
+    await session.close()
+    assert changed.ok, changed
+    for use in uses:
+        result, down = await _use(name, "update_use", use, NEW, restart=True, start=False)
+        assert result.ok and not down, (use, result)
+    # svchost is no service of its own: Windows signs in with the new password, then gives up.
+    # With a wrong password it would say 1069, "the service did not start due to a logon failure".
+    result, down = await _use(name, "update_use", service, NEW, restart=True, start=True)
+    assert down and "did not start" in result.detail and NEW not in result.detail, result
+    code = _ps(f"(Get-CimInstance Win32_Service -Filter \"Name='pamx-{name}'\").ExitCode").strip()
+    assert code != "1069", code
+    # Windows itself refuses to store a wrong password on a task.
+    wrong, _ = await _use(name, "update_use", task, FIRST, restart=False, start=False)
+    assert not wrong.ok
+    gone, _ = await _use(name, "update_use", ("service", "Spooler"), NEW, restart=1, start=0)
+    assert "does not run as this account" in gone.detail, gone
 
 
 @real

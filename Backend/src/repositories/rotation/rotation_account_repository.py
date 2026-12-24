@@ -20,7 +20,15 @@ from src.contracts.dto.rotation.rotation_dto import (
     SafeRotationPolicyDTO,
 )
 from src.core.enums import CheckoutStatus, Protocol
-from src.models import Account, Checkout, GatewaySession, RotationJob, Safe, Target
+from src.models import (
+    Account,
+    AccountDependency,
+    Checkout,
+    GatewaySession,
+    RotationJob,
+    Safe,
+    Target,
+)
 from src.repositories.base import BaseRepository
 from src.repositories.identity.user_names import display_names
 
@@ -121,6 +129,23 @@ class RotationAccountRepository(BaseRepository):
             .execution_options(populate_existing=True)
         )
         return target_dto(row) if row else None
+
+    async def target(self, target_id: uuid.UUID) -> RotationTargetDTO | None:
+        row = await self._session.get(Target, target_id, populate_existing=True)
+        return target_dto(row) if row else None
+
+    async def own_dependencies(self, account_id: uuid.UUID) -> frozenset[str]:
+        """What runs as the account on its own target and is updated after a change."""
+        rows = await self._session.execute(
+            select(AccountDependency.kind, AccountDependency.name)
+            .join(Account, Account.id == AccountDependency.account_id)
+            .where(
+                AccountDependency.account_id == account_id,
+                AccountDependency.target_id == Account.target_id,
+                AccountDependency.via_account_id.is_not(None),
+            )
+        )
+        return frozenset(f"{kind}:{name}" for kind, name in rows)
 
     async def target_id_of(self, account_id: uuid.UUID) -> uuid.UUID | None:
         return await self._session.scalar(select(Account.target_id).where(Account.id == account_id))

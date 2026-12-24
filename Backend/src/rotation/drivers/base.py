@@ -161,6 +161,9 @@ class DriverContext:
     transcript: Transcript
     connect_timeout: float = 15.0
     command_timeout: float = 20.0
+    # Windows: "kind:name" of what may keep running as the account while its password changes,
+    # because PAMX gives it the new one next (services/rotation/dependency_worker.py).
+    updated_after: frozenset[str] = frozenset()
 
 
 @runtime_checkable

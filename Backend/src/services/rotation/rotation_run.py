@@ -90,7 +90,9 @@ class JobRun(VerifyMixin):
             return await st.read_enable_secret(account)
 
     def dctx(self):
-        return self.e.driver_context(list(self._secrets.values()))
+        ctx = self.e.driver_context(list(self._secrets.values()))
+        ctx.updated_after = self.ctx.dependencies
+        return ctx
 
     async def checkpoint(self, name: str) -> None:
         await self.e.checkpoint(name)

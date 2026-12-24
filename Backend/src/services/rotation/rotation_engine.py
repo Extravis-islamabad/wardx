@@ -37,6 +37,7 @@ from src.contracts.dto.rotation.rotation_dto import (
     RUNNING,
     VERIFY,
     RotationContextDTO,
+    RotationTargetDTO,
 )
 from src.core.enums import Protocol
 from src.repositories.rotation.rotation_job_repository import RotationJobRepository
@@ -164,6 +165,22 @@ def refusal(ctx: RotationContextDTO, driver: PlatformDriver | None, *, enabled: 
     return None
 
 
+def target_ref(t: RotationTargetDTO) -> TargetRef:
+    return TargetRef(
+        t.id,
+        t.name,
+        t.address,
+        t.port,
+        t.platform,
+        t.protocol,
+        t.ssh_host_key,
+        pinned_tls_pem=t.tls_cert_pem,
+        pinned_tls_fingerprint=t.tls_cert_fingerprint,
+        api_port=t.api_port,
+        api_tls=t.api_tls,
+    )
+
+
 class RotationEngine:
     def __init__(
         self,
@@ -257,20 +274,7 @@ class RotationEngine:
 
     @staticmethod
     def target_ref(ctx: RotationContextDTO) -> TargetRef:
-        t = ctx.target
-        return TargetRef(
-            t.id,
-            t.name,
-            t.address,
-            t.port,
-            t.platform,
-            t.protocol,
-            t.ssh_host_key,
-            pinned_tls_pem=t.tls_cert_pem,
-            pinned_tls_fingerprint=t.tls_cert_fingerprint,
-            api_port=t.api_port,
-            api_tls=t.api_tls,
-        )
+        return target_ref(ctx.target)
 
     @staticmethod
     def account_ref(ctx: RotationContextDTO) -> AccountRef:
@@ -288,4 +292,5 @@ __all__ = [
     "RotationEngine",
     "SimulatedCrash",
     "refusal",
+    "target_ref",
 ]

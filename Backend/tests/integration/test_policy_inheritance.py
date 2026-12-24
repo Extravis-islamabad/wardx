@@ -47,6 +47,7 @@ def test_every_policy_column_is_copied():
         "inherit_permissions",
         "permission_source_id",
         "inherit_policy",
+        "owner_id",
         "created_by",
         "created_at",
         "updated_at",

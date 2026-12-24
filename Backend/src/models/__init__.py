@@ -1,6 +1,7 @@
 """ORM models, one file per table, grouped by domain. Tables come from migrations/."""
 
 from src.models.access.access_request import AccessRequest
+from src.models.access.account_dependency import AccountDependency
 from src.models.access.checkout import Checkout
 from src.models.access.request_decision import RequestDecision
 from src.models.access.rotation_job import RotationJob
@@ -63,6 +64,7 @@ __all__ = [
     "Notification",
     "RateCounter",
     "RequestDecision",
+    "AccountDependency",
     "RotationJob",
     "RotationJobStep",
     "Safe",

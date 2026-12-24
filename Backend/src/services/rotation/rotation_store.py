@@ -104,8 +104,9 @@ class RotationStore(RotationOutcomesMixin):
         reconcile = None
         if account.reconcile_account_id is not None:
             reconcile = await self._accounts.get(account.reconcile_account_id)
+        dependencies = await self._accounts.own_dependencies(account.id)
         await self._jobs.rollback()
-        return RotationContextDTO(job, account, target, policy, reconcile)
+        return RotationContextDTO(job, account, target, policy, reconcile, dependencies)
 
     async def account_of_job(self, job_id: uuid.UUID) -> uuid.UUID | None:
         try:
