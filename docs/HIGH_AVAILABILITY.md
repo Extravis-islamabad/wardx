@@ -87,8 +87,8 @@ The old database stays in the `pg-data` volume until you remove it.
 - The console's overview shows every gateway, the scheduler that leads and the database's standby
   (`/api/v1/health/cluster`).
 - The audit trail has to show people's own addresses. If it shows the load balancer's, it is
-  missing in `--balancers`; if SSH and RDP do not connect at all through it, it does not send the
-  PROXY header (HAProxy: `send-proxy-v2`).
+  missing in `--balancers`. If SSH and RDP do not connect at all through it, it is missing there
+  too, or it does not send the PROXY header (HAProxy: `send-proxy-v2`).
 - Stop one server (`docker compose stop`) and use PAMX. Do that before you depend on it.
 
 ## 6. New versions

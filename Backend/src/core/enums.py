@@ -166,6 +166,11 @@ class TicketMode(StrEnum):
     REQUIRED = "required"
 
 
+class SsoKind(StrEnum):
+    OIDC = "oidc"
+    SAML = "saml"
+
+
 class TicketSystemKind(StrEnum):
     SERVICENOW = "servicenow"
     REMEDY = "remedy"

@@ -10,3 +10,5 @@ export * from './companiesServices';
 export { default as companiesService } from './companiesServices';
 export * from './keysServices';
 export { default as keysService } from './keysServices';
+export * from './ssoServices';
+export { default as ssoService } from './ssoServices';

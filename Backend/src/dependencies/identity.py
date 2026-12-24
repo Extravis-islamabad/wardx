@@ -6,12 +6,15 @@ gateway, startup); the ``get_*`` providers use the same wiring.
 
 from __future__ import annotations
 
+import uuid
+from dataclasses import replace
 from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import get_settings
+from src.core.context import Actor, SignIn
 from src.dependencies.audit import build_audit_service
 from src.dependencies.database import SQLSessionDep
 from src.dependencies.directory import build_directory_service
@@ -77,6 +80,20 @@ def build_sign_in_network_service(session: AsyncSession) -> SignInNetworkService
         RoleRepository(session),
         build_audit_service(session),
     )
+
+
+async def signed_in_actor(
+    session: AsyncSession, user_id: uuid.UUID, source_ip: str | None
+) -> Actor | None:
+    """Someone who comes with what the console gave them, if they may still sign in here. The
+    console asked for a second factor, where one is needed, before it gave anything out."""
+    user = await UserRepository(session).get(user_id)
+    if user is None or not user.is_active:
+        return None
+    if not await build_sign_in_network_service(session).allows(user, source_ip):
+        return None
+    grants = await build_user_grant_service(session).codenames(user_id)
+    return replace(Actor.of(user, source_ip, grants), sign_in=SignIn(mfa_proven=True))
 
 
 def build_auth_service(session: AsyncSession) -> AuthService:

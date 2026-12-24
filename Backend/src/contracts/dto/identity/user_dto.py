@@ -6,6 +6,8 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
+from src.core.context import SignIn
+
 
 @dataclass(frozen=True)
 class UserDTO:
@@ -31,6 +33,8 @@ class UserDTO:
     custom_role_id: uuid.UUID | None = None
     custom_role_name: str | None = None
     role_requires_mfa: bool = False
+    # Of the token the request came with.
+    sign_in: SignIn = SignIn()
 
 
 @dataclass(frozen=True)

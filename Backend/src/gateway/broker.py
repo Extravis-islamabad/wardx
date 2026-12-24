@@ -44,6 +44,7 @@ from src.dependencies.sessions import (
     build_host_key_service,
     build_tls_cert_service,
 )
+from src.dependencies.sso import build_gateway_password_service
 from src.dependencies.vault import build_vault_service
 from src.errors.exceptions import AppError
 from src.gateway.policy import CommandPolicy
@@ -118,6 +119,11 @@ class Broker:
 
     async def authenticate(self, username: str, password: str, source_ip: str | None) -> Actor:
         async with self._session() as session:
+            given = await build_gateway_password_service(session).take(
+                username, password, source_ip
+            )
+            if given:
+                return given
             user = await build_auth_service(session).authenticate(
                 username=username,
                 password=password,
@@ -127,6 +133,8 @@ class Broker:
             return Actor.of(user, source_ip)
 
     async def mfa_enabled(self, actor: Actor) -> bool:
+        if actor.sign_in.mfa_proven:
+            return False
         async with self._session() as session:
             return await build_mfa_service(session).is_enabled(actor.id)
 

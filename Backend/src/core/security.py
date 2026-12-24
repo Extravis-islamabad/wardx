@@ -14,6 +14,7 @@ from anyio import to_thread
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
+from src.core.context import SignIn
 from src.errors.exceptions import UnauthorizedError
 
 # "mfa": proves the password step only; exchanged for real tokens with a valid code.
@@ -65,6 +66,7 @@ def create_token(
     token_type: TokenType,
     ttl: timedelta,
     tenant_id: uuid.UUID | None = None,
+    sign_in: SignIn = SignIn(),
 ) -> str:
     now = datetime.now(UTC)
     payload = {
@@ -73,12 +75,24 @@ def create_token(
         "tv": token_version,
         "typ": token_type,
         "iat": now,
-        "exp": now + ttl,
+        "exp": min(now + ttl, sign_in.ends) if sign_in.ends else now + ttl,
         "jti": uuid.uuid4().hex,
     }
     if tenant_id is not None:
         payload["tid"] = str(tenant_id)
+    if sign_in.mfa_proven:
+        payload["mfa"] = True
+    if sign_in.ends:
+        payload["end"] = int(sign_in.ends.timestamp())
     return jwt.encode(payload, secret, algorithm=_ALGORITHM)
+
+
+def sign_in_of(claims: dict) -> SignIn:
+    ends = claims.get("end")
+    return SignIn(
+        mfa_proven=claims.get("mfa") is True,
+        ends=datetime.fromtimestamp(ends, UTC) if ends else None,
+    )
 
 
 def decode_token(token: str, *, secret: str, expected_type: TokenType) -> dict:

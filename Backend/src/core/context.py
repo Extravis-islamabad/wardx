@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING
 
 from src.core.enums import Role
@@ -11,6 +12,16 @@ from src.core.tenant import current_tenant
 
 if TYPE_CHECKING:
     from src.contracts.dto.identity.user_dto import UserDTO
+
+
+@dataclass(frozen=True)
+class SignIn:
+    """What an identity provider settled about a sign-in; empty for PAMX's own."""
+
+    # The provider asked for a second factor, so PAMX does not.
+    mfa_proven: bool = False
+    # Then the provider has to be asked again, however busy the person is.
+    ends: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -24,6 +35,7 @@ class Actor:
     # A custom role's permissions, in place of the built-in role's bundle.
     custom: frozenset[str] | None = None
     role_requires_mfa: bool = False
+    sign_in: SignIn = SignIn()
     # Belongs to the default company, which runs the installation.
     platform: bool = field(default_factory=lambda: current_tenant().is_default)
 
@@ -39,6 +51,7 @@ class Actor:
             grants=grants,
             custom=user.role_permissions if user.custom_role_id else None,
             role_requires_mfa=user.role_requires_mfa,
+            sign_in=user.sign_in,
         )
 
     @property

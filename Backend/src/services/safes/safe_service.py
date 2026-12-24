@@ -207,8 +207,7 @@ class SafeService:
                 raise NotFoundError("Application identity not found")
             return str(app_id)
         if principal_type == PrincipalType.GROUP:
-            if "=" not in key:
-                raise InvalidPrincipal("A group member is named by its distinguished name (DN)")
+            # A directory's group by its DN, an identity provider's by what it calls it.
             return normalise_dn(key)
         try:
             return Role(key.lower()).value

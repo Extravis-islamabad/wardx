@@ -18,7 +18,7 @@ from datetime import timedelta
 from src.contracts.dto.identity.token_dto import LoginResultDTO, TokenPairDTO
 from src.contracts.dto.identity.user_dto import UserDTO
 from src.core.config import Settings, resolve_jwt_secret
-from src.core.context import Actor
+from src.core.context import Actor, SignIn
 from src.core.enums import Role
 from src.core.security import (
     burn_password_check,
@@ -26,6 +26,7 @@ from src.core.security import (
     decode_token,
     hash_password,
     needs_rehash,
+    sign_in_of,
     verify_password,
 )
 from src.core.tenant import current_tenant
@@ -77,6 +78,7 @@ class AuthService:
                 token_type="access",
                 tenant_id=current_tenant().tenant_id,
                 ttl=access_ttl,
+                sign_in=user.sign_in,
             ),
             refresh_token=create_token(
                 secret=secret,
@@ -85,16 +87,17 @@ class AuthService:
                 token_type="refresh",
                 tenant_id=current_tenant().tenant_id,
                 ttl=timedelta(days=self._settings.jwt_refresh_days),
+                sign_in=user.sign_in,
             ),
             expires_in=int(access_ttl.total_seconds()),
         )
 
-    async def tokens_for(self, user_id: uuid.UUID) -> TokenPairDTO:
+    async def tokens_for(self, actor: Actor) -> TokenPairDTO:
         """Fresh tokens for a signed-in user (after their token_version changed)."""
-        user = await self._users.get(user_id)
+        user = await self._users.get(actor.id)
         if user is None:
             raise UnauthorizedError("Session is no longer valid")
-        return self.issue_tokens(user)
+        return self.issue_tokens(replace(user, sign_in=actor.sign_in))
 
     async def authenticate(
         self, *, username: str, password: str, source_ip: str | None, channel: str = "web"
@@ -160,10 +163,11 @@ class AuthService:
                 await self._group_cache.store(user.id, (normalise_dn(g) for g in found.groups), now)
                 actor = Actor.of(user, source_ip)
                 password_ok = True
-        elif user.auth_source == "ldap":
-            # Directory switched off: directory users cannot sign in with anything.
+        elif user.auth_source != "local":
+            # Directory switched off, or someone an identity provider signs in: no password works.
             await burn_password_check(password)
-            password_ok, reason = False, "directory_disabled"
+            password_ok = False
+            reason = "directory_disabled" if user.auth_source == "ldap" else "signs_in_with_sso"
         else:
             password_ok = await verify_password(user.password_hash, password)
 
@@ -218,7 +222,58 @@ class AuthService:
 
     async def login(self, *, username: str, password: str, source_ip: str | None) -> LoginResultDTO:
         user = await self.authenticate(username=username, password=password, source_ip=source_ip)
-        if await self._mfa.is_enabled(user.id):
+        return await self._second_step(user)
+
+    async def signed_in_elsewhere(
+        self,
+        user_id: uuid.UUID,
+        *,
+        source_ip: str | None,
+        provider: str,
+        lasts: timedelta,
+        mfa_done: bool,
+    ) -> LoginResultDTO:
+        """The same as after a password, for someone an identity provider vouched for."""
+        user = await self._users.get(user_id, lock=True)
+        now = utcnow()
+        if user is None or not user.is_active:
+            raise UnauthorizedError("Session is no longer valid")
+        actor = Actor.of(user, source_ip)
+        locked = user.locked_until is not None and user.locked_until > now
+        if locked or not await self._networks.allows(user, source_ip):
+            await self._audit.record(
+                actor,
+                "auth.login",
+                object_type="user",
+                object_id=user.id,
+                outcome="failure",
+                details={
+                    "reason": "locked" if locked else "address_not_allowed",
+                    "provider": provider,
+                    "channel": "web",
+                },
+            )
+            await self._users.commit()
+            if locked:
+                raise AccountLockedError(
+                    "Account is temporarily locked after repeated failed logins",
+                    {"locked_until": user.locked_until.isoformat()},
+                )
+            raise UnauthorizedError("Your account cannot be used from this address")
+        user = await self._users.update(user.id, {"failed_logins": 0, "last_login_at": now})
+        await self._audit.record(
+            actor,
+            "auth.login",
+            object_type="user",
+            object_id=user.id,
+            details={"channel": "web", "source": "sso", "provider": provider},
+        )
+        await self._users.commit()
+        signed_in = SignIn(mfa_proven=mfa_done, ends=now + lasts)
+        return await self._second_step(replace(user, sign_in=signed_in))
+
+    async def _second_step(self, user: UserDTO) -> LoginResultDTO:
+        if not user.sign_in.mfa_proven and await self._mfa.is_enabled(user.id):
             token = create_token(
                 secret=resolve_jwt_secret(self._settings),
                 user_id=user.id,
@@ -226,6 +281,7 @@ class AuthService:
                 token_type="mfa",
                 tenant_id=current_tenant().tenant_id,
                 ttl=timedelta(minutes=self._settings.mfa_token_minutes),
+                sign_in=user.sign_in,
             )
             return LoginResultDTO(mfa_required=True, mfa_token=token)
         return LoginResultDTO(
@@ -250,7 +306,7 @@ class AuthService:
         user = await self._mfa.verify_login_code(
             user_id=user_id, code=code, source_ip=source_ip, channel="web"
         )
-        return LoginResultDTO(tokens=self.issue_tokens(user))
+        return LoginResultDTO(tokens=self.issue_tokens(replace(user, sign_in=sign_in_of(claims))))
 
     async def refresh(self, refresh_token: str, source_ip: str | None) -> TokenPairDTO:
         claims = decode_token(
@@ -263,7 +319,7 @@ class AuthService:
         if user is None or not user.is_active or user.token_version != claims["tv"]:
             raise UnauthorizedError("Session is no longer valid")
         await self._check_address(user, source_ip)
-        return self.issue_tokens(user)
+        return self.issue_tokens(replace(user, sign_in=sign_in_of(claims)))
 
     async def _check_address(self, user: UserDTO, source_ip: str | None) -> None:
         if not await self._networks.allows(user, source_ip):
@@ -282,7 +338,7 @@ class AuthService:
         if user is None or not user.is_active or user.token_version != claims["tv"]:
             raise UnauthorizedError("Session is no longer valid")
         await self._check_address(user, source_ip)
-        return user
+        return replace(user, sign_in=sign_in_of(claims))
 
     async def logout_everywhere(self, actor: Actor) -> None:
         """Invalidate every token issued to the user so far."""
@@ -294,7 +350,7 @@ class AuthService:
     async def change_password(self, actor: Actor, *, current: str, new: str) -> TokenPairDTO:
         user = await self._users.get(actor.id, lock=True)
         if user.auth_source != "local":
-            raise ConflictError("Your password is managed by the company directory")
+            raise ConflictError("Your password is managed by your company, not by PAMX")
         if not await verify_password(user.password_hash, current):
             await self._audit.record(
                 actor,
@@ -314,4 +370,4 @@ class AuthService:
             actor, "auth.password_change", object_type="user", object_id=user.id
         )
         await self._users.commit()
-        return self.issue_tokens(user)
+        return self.issue_tokens(replace(user, sign_in=actor.sign_in))

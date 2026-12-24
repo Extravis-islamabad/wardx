@@ -21,6 +21,8 @@ interface AuthState {
   /** Password accepted; waiting for the authenticator code. */
   awaitingCode: boolean;
   login: (username: string, password: string, company?: string) => Promise<void>;
+  /** Back from an identity provider. */
+  finishSso: (code: string, secret: string) => Promise<void>;
   verifyCode: (code: string) => Promise<void>;
   cancelCode: () => void;
   adoptTokens: (access: string, refresh: string) => void;
@@ -68,16 +70,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const login = useCallback(
-    async (username: string, password: string, company?: string) => {
-      const { data } = await authService.login(username, password, company);
-      if (data.mfa_required && data.mfa_token) {
-        setMfaToken(data.mfa_token);
-        return;
-      }
-      finish(data);
+  const passwordAccepted = useCallback(
+    (result: LoginResult) => {
+      if (result.mfa_required && result.mfa_token) setMfaToken(result.mfa_token);
+      else finish(result);
     },
     [finish],
+  );
+
+  const login = useCallback(
+    async (username: string, password: string, company?: string) =>
+      passwordAccepted((await authService.login(username, password, company)).data),
+    [passwordAccepted],
+  );
+
+  const finishSso = useCallback(
+    async (code: string, secret: string) => passwordAccepted((await authService.ssoFinish(code, secret)).data),
+    [passwordAccepted],
   );
 
   const verifyCode = useCallback(
@@ -125,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       needsMfaEnrolment: !!mfa.data && mfa.data.required && !mfa.data.enabled,
       awaitingCode: !!mfaToken,
       login,
+      finishSso,
       verifyCode,
       cancelCode: () => setMfaToken(null),
       adoptTokens,
@@ -132,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hasRole: (...roles) => !!user && roles.includes(user.role),
       canAccess,
     }),
-    [user, signedIn, me.isLoading, mfa.isLoading, mfa.data, mfaToken, login, verifyCode, adoptTokens, logout, canAccess],
+    [user, signedIn, me.isLoading, mfa.isLoading, mfa.data, mfaToken, login, finishSso, verifyCode, adoptTokens, logout, canAccess],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

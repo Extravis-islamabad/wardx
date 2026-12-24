@@ -9,6 +9,8 @@ export enum Role {
 export enum AuthSource {
   LOCAL = 'local',
   LDAP = 'ldap',
+  /** An identity provider: OpenID Connect or SAML. */
+  SSO = 'sso',
 }
 
 /** Window events the API client raises for the auth context to act on. */

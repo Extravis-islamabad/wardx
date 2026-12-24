@@ -49,9 +49,12 @@ class GroupMembershipService:
     async def groups_for(self, user_id: uuid.UUID) -> tuple[frozenset[str], bool]:
         """(normalised group DNs, verified). Unverified means the groups count as none."""
         user = await self._users.get(user_id)
-        if user is None or user.auth_source != "ldap":
+        if user is None or user.auth_source == "local":
             return frozenset(), True
         cached = await self._cache.get(user_id)
+        if user.auth_source == "sso":
+            # Nobody but the identity provider knows them, and it tells at each sign-in.
+            return cached[0] if cached else frozenset(), True
         ttl = timedelta(minutes=self._settings.group_cache_minutes)
         if cached is not None and utcnow() - cached[1] < ttl:
             return cached[0], True

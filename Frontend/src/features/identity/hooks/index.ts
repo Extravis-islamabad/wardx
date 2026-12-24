@@ -8,4 +8,11 @@ export {
   useTestDirectoryUser,
   useRunDirectorySync,
 } from './useDirectory';
+export {
+  useSsoProviders,
+  useSaveSsoProvider,
+  useDeleteSsoProvider,
+  useTestSsoProvider,
+  useReadSsoMetadata,
+} from './useSso';
 export { useEncryptionKeys, useRotateKey } from './useKeys';

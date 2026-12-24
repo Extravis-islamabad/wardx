@@ -8,7 +8,7 @@ from src.routers.v1.dashboard import dashboard
 from src.routers.v1.directory import directory
 from src.routers.v1.discovery import discovery
 from src.routers.v1.health import health
-from src.routers.v1.identity import auth, mfa, roles, sign_in_networks, users
+from src.routers.v1.identity import auth, mfa, roles, sign_in_networks, sso, sso_providers, users
 from src.routers.v1.inventory import accounts, personal, sites, targets, templates
 from src.routers.v1.keys import keys
 from src.routers.v1.notify import event_rules, notifications
@@ -30,6 +30,8 @@ for _module in (
     users,
     roles,
     sign_in_networks,
+    sso,
+    sso_providers,
     tenants,
     keys,
     targets,

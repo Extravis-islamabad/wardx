@@ -46,6 +46,16 @@ export interface LoginResult {
   mfa_enrollment_required: boolean;
 }
 
+export interface SsoOption {
+  id: string;
+  name: string;
+}
+
+export interface GatewayPassword {
+  password: string;
+  expires_at: string;
+}
+
 export interface MfaStatus {
   enabled: boolean;
   pending: boolean;
@@ -86,6 +96,39 @@ export const authService = {
       { skipErrorNotify: true },
     );
     return data;
+  },
+
+  /** The identity providers of a company, for the sign-in page. */
+  async ssoOptions(company: string): Promise<ApiResponse<SsoOption[]>> {
+    const { data } = await apiClient.get<ApiResponse<SsoOption[]>>(`${BASE}/sso`, {
+      params: { company: company || undefined },
+      skipErrorNotify: true,
+    });
+    return data;
+  },
+
+  /** Where to send the browser; `challenge` is the hash of a secret that stays here. */
+  async ssoStart(id: string, challenge: string, company: string): Promise<ApiResponse<{ url: string }>> {
+    const { data } = await apiClient.post<ApiResponse<{ url: string }>>(
+      `${BASE}/sso/${id}/start`,
+      { challenge, company: company || undefined },
+      { skipErrorNotify: true },
+    );
+    return data;
+  },
+
+  async ssoFinish(code: string, verifier: string): Promise<ApiResponse<LoginResult>> {
+    const { data } = await apiClient.post<ApiResponse<LoginResult>>(
+      `${BASE}/sso/finish`,
+      { code, verifier },
+      { skipErrorNotify: true },
+    );
+    return data;
+  },
+
+  /** Stands for your password at the SSH gateway: once, for minutes, from here. */
+  async gatewayPassword(): Promise<ApiResponse<GatewayPassword>> {
+    return (await apiClient.post<ApiResponse<GatewayPassword>>(`${BASE}/gateway-password`)).data;
   },
 
   async mfaVerify(mfa_token: string, code: string): Promise<ApiResponse<LoginResult>> {

@@ -6,7 +6,6 @@ gateway, scheduler jobs); the ``get_*`` providers use the same wiring.
 
 from __future__ import annotations
 
-import uuid
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -15,11 +14,9 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import get_settings
-from src.core.context import Actor
 from src.dependencies.audit import build_audit_service
 from src.dependencies.database import SQLSessionDep
 from src.dependencies.keys import build_tenant_key_service
-from src.repositories.identity.user_repository import UserRepository
 from src.repositories.inventory.account_repository import AccountRepository
 from src.repositories.inventory.target_repository import TargetRepository
 from src.repositories.sessions.command_rule_repository import CommandRuleRepository
@@ -116,24 +113,15 @@ def build_tls_cert_service(session: AsyncSession) -> TlsCertService:
 
 
 def build_desktop_ticket_service(session: AsyncSession) -> DesktopTicketService:
-    from src.dependencies.identity import build_sign_in_network_service, build_user_grant_service
+    from src.dependencies.identity import signed_in_actor
     from src.dependencies.inventory import build_account_service, build_target_service
     from src.dependencies.safes import build_safe_desktop_service
-
-    async def actor_for(user_id: uuid.UUID, source_ip: str | None) -> Actor | None:
-        user = await UserRepository(session).get(user_id)
-        if user is None or not user.is_active:
-            return None
-        if not await build_sign_in_network_service(session).allows(user, source_ip):
-            return None
-        grants = await build_user_grant_service(session).codenames(user_id)
-        return Actor.of(user, source_ip, grants)
 
     return DesktopTicketService(
         DesktopTicketRepository(session),
         build_account_service(session),
         build_target_service(session),
-        actor_for,
+        lambda user_id, source_ip: signed_in_actor(session, user_id, source_ip),
         available=get_settings().screen_protocols,
         transfers_of=build_safe_desktop_service(session).allowed,
         trusted_proxies=get_settings().trusted_proxies,

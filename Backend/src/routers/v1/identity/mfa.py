@@ -95,7 +95,7 @@ async def mfa_enable(
     request: MfaCode, service: MfaServiceDep, auth: AuthServiceDep, actor: ActorDep
 ) -> APIResponse[MfaRecoveryCodesResponse]:
     codes = await service.confirm_enrolment(actor, request.code)
-    tokens = await auth.tokens_for(actor.id)
+    tokens = await auth.tokens_for(actor)
     return ok(
         MfaRecoveryCodesResponse(recovery_codes=codes, tokens=token_response(tokens)),
         "MFA is on. Store the recovery codes somewhere safe; they are shown once.",

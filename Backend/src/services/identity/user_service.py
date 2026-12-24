@@ -117,7 +117,7 @@ class UserService:
         role_changes = "role" in changes or "custom_role_id" in changes
         if role_changes:
             if changes.get("custom_role_id") and user.auth_source != "local":
-                raise ConflictError("This person's role comes from the directory")
+                raise ConflictError("This person's role comes from where they sign in")
             changes = {
                 **changes,
                 **await self._role_values(
@@ -157,7 +157,7 @@ class UserService:
         user = await self.get(user_id, lock=True)
         ensure_may_manage(actor, user, await self._grants.codenames(user_id))
         if user.auth_source != "local":
-            raise ConflictError("This user signs in through the directory; reset it there")
+            raise ConflictError("This user has no password in PAMX; reset it where they sign in")
         await self._users.update(
             user.id,
             {

@@ -84,7 +84,7 @@ export function AddMemberModal({ safe, onClose }: { safe: Safe | null; onClose: 
                 }}
                 options={[
                   { value: PrincipalType.USER, label: 'PAMX user' },
-                  { value: PrincipalType.GROUP, label: 'Directory group' },
+                  { value: PrincipalType.GROUP, label: 'Group' },
                   { value: PrincipalType.APP, label: 'Application (MonetX)' },
                 ]}
               />
@@ -158,11 +158,11 @@ export function AddMemberModal({ safe, onClose }: { safe: Safe | null; onClose: 
           </FormField>
         ) : (
           <FormField
-            label="Group distinguished name"
+            label="Group"
             htmlFor="member-group"
             required
             error={errors.principal_key?.message}
-            hint="Members of nested groups count too on Active Directory (when nested groups are on)."
+            hint="From the directory: its distinguished name. With single sign-on: the name or ID the provider sends."
           >
             <Controller
               control={control}

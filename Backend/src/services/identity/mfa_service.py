@@ -59,6 +59,8 @@ class MfaService:
         self._grants = grants
 
     def is_required(self, who: UserDTO | Actor) -> bool:
+        if who.sign_in.mfa_proven:
+            return False  # the identity provider asked for it
         return who.role_requires_mfa or who.role in self._settings.mfa_required_roles
 
     async def is_enabled(self, user_id: uuid.UUID) -> bool:

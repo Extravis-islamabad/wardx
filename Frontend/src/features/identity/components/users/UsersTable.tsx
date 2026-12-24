@@ -27,7 +27,8 @@ interface UsersTableProps {
 /** Why a user can't be granted break-glass, or null when they can. */
 const emergencyBlocker = (u: User, selfId?: string): string | null => {
   if (u.id === selfId) return 'Nobody grants break-glass to themselves';
-  if (u.auth_source === AuthSource.LDAP) return 'Directory users cannot hold break-glass (it must work without the directory)';
+  if (u.auth_source !== AuthSource.LOCAL)
+    return 'Only users with a PAMX password can hold break-glass (it must work without other systems)';
   if (!u.is_active) return 'The user is disabled';
   if (!u.mfa_enabled) return 'The user must enrol in MFA first';
   return null;
@@ -53,6 +54,7 @@ export function UsersTable({
         <Space size={4}>
           {u?.username}
           {u?.auth_source === AuthSource.LDAP && <StatusTag label="directory" variant={StatusVariant.PRIMARY} />}
+          {u?.auth_source === AuthSource.SSO && <StatusTag label="single sign-on" variant={StatusVariant.PRIMARY} />}
         </Space>
       ),
     },

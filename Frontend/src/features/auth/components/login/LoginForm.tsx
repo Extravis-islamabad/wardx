@@ -2,14 +2,18 @@ import { BankOutlined, LockOutlined, UserOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Input } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Button, FormField } from '@/components';
 import { useAuth } from '@/context/AuthContext';
 import { loginFormDefaults, loginFormSchema, type LoginFormValues } from '@/features/auth/schemas/loginSchema';
+import { takeSsoReturn } from '@/features/auth/ssoSecret';
 import { authKeys } from '@/features/auth/hooks/authKeys';
 import { authService } from '@/services/auth-services';
 import { errorMessage } from '@/utils/notifyApiError';
+import { SsoButtons } from './SsoButtons';
+
+const TYPING_MS = 400;
 
 const LAST_COMPANY = 'pamx.company';
 
@@ -32,7 +36,8 @@ const rememberCompany = (code: string) => {
 
 /** Username + password step. Sign-in calls skip the toast, so the failure is worded above the form. */
 export function LoginForm() {
-  const { login } = useAuth();
+  const { login, finishSso } = useAuth();
+  const [returning, setReturning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const options = useQuery({
     queryKey: authKeys.options(),
@@ -42,11 +47,33 @@ export function LoginForm() {
   const {
     control,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: { ...loginFormDefaults, company: lastCompany() },
   });
+
+  const typed = watch('company').trim();
+  // The buttons are the company's own; not asked for at every key.
+  const [company, setCompany] = useState(typed);
+  useEffect(() => {
+    const timer = setTimeout(() => setCompany(typed), TYPING_MS);
+    return () => clearTimeout(timer);
+  }, [typed]);
+
+  useEffect(() => {
+    const back = takeSsoReturn();
+    if (!back) return;
+    if (!back.secret) {
+      setError('This sign-in did not begin in this tab. Start again here.');
+      return;
+    }
+    setReturning(true);
+    finishSso(back.code, back.secret)
+      .catch((e) => setError(errorMessage(e)))
+      .finally(() => setReturning(false));
+  }, [finishSso]);
 
   const onSubmit = async (values: LoginFormValues) => {
     setError(null);
@@ -116,10 +143,21 @@ export function LoginForm() {
             )}
           />
         </FormField>
-        <Button variant="primary" type="submit" block loading={isSubmitting}>
+        <Button variant="primary" type="submit" block loading={isSubmitting || returning}>
           Sign in
         </Button>
       </form>
+      {options.isFetched && (
+        <SsoButtons
+          company={askCompany ? company : ''}
+          disabled={isSubmitting || returning}
+          onLeave={() => {
+            setError(null);
+            if (askCompany) rememberCompany(company);
+          }}
+          onError={setError}
+        />
+      )}
     </>
   );
 }

@@ -13,6 +13,7 @@ from src.models.discovery.discovery import DiscoveryFinding, DiscoveryRule, Disc
 from src.models.identity.custom_role import CustomRole
 from src.models.identity.directory_config import DirectoryConfig
 from src.models.identity.sign_in_network import SignInNetwork
+from src.models.identity.sso import GatewayPassword, SsoLink, SsoProvider, SsoSignIn
 from src.models.identity.user import User
 from src.models.identity.user_group_cache import UserGroupCache
 from src.models.identity.user_mfa import MfaRecoveryCode, UserMfa
@@ -56,7 +57,11 @@ __all__ = [
     "Checkout",
     "CommandRule",
     "CustomRole",
+    "GatewayPassword",
     "SignInNetwork",
+    "SsoLink",
+    "SsoProvider",
+    "SsoSignIn",
     "DirectoryConfig",
     "DiscoveryFinding",
     "DiscoveryRule",
