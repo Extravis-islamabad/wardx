@@ -16,7 +16,7 @@ export default function SignInNetworks() {
 
   return (
     <PageShell
-      title="Sign-in networks"
+      title="Allowed networks"
       description="Roles and people listed here can use PAMX only from these addresses. Everyone else can sign in from anywhere."
       actions={
         <Button variant="primary" icon={<PlusOutlined />} onClick={() => setEditing({ network: null })}>

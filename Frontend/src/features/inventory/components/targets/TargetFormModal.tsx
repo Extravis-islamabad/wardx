@@ -59,7 +59,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
   const onSubmit = async (values: TargetFormValues) => {
     try {
       await saveTarget({ id: target?.id, payload: targetPayloadFrom(values, target) });
-      notify.success(target ? 'Target updated' : 'Target added');
+      notify.success(target ? 'Asset updated' : 'Asset added');
       onClose();
     } catch {
       // apiClient's interceptor already toasted the failure.
@@ -69,7 +69,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
   return (
     <Modal
       open={open}
-      title={<ModalTitle>{target ? `Edit ${target.name}` : 'Add target'}</ModalTitle>}
+      title={<ModalTitle>{target ? `Edit ${target.name}` : 'Add asset'}</ModalTitle>}
       onCancel={onClose}
       footer={null}
       destroyOnHidden
@@ -94,7 +94,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
           />
         </FormField>
         <FormField
-          label="Site"
+          label="Remote network"
           htmlFor="target-site"
           hint={CLOUDS[platform] ? 'Where the computers found in this cloud are' : 'The address is looked up there'}
         >
@@ -109,7 +109,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
           htmlFor="target-platform"
           required
           error={errors.platform?.message}
-          hint={CLOUDS[platform] && `Its account is ${CLOUDS[platform].login}.${platform === 'azure' ? ' The address is the tenant, like contoso.onmicrosoft.com.' : ''}`}
+          hint={CLOUDS[platform] && `Its credential is ${CLOUDS[platform].login}.${platform === 'azure' ? ' The address is the tenant, like contoso.onmicrosoft.com.' : ''}`}
         >
           <Controller
             control={control}
@@ -235,7 +235,7 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
           htmlFor="target-rotation"
           hint={
             target?.non_rotatable_reason
-              ? `This target is ${target.non_rotatable_reason}.`
+              ? `This asset is ${target.non_rotatable_reason}.`
               : 'Off by default. PAMX also needs rotation switched on (WARDX_ROTATION_ENABLED).'
           }
         >

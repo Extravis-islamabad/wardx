@@ -53,14 +53,14 @@ export function ImportFindingsModal({ open, findings, onClose, onDone }: ImportF
     >
       <Box className="border-0 px-2">
         {systems > 0 && (
-          <p className="mb-3">Systems become targets. Check the platform of each and accept its key before use.</p>
+          <p className="mb-3">Systems become assets. Check the platform of each and accept its key before use.</p>
         )}
         {accounts > 0 && (
           <>
             <p className="mb-3">
-              Accounts come in without a password. Store it, or use Reconcile on the account to have PAMX set a new one.
+              Credentials come in without a password. Store it, or use Reconcile on the credential to have PAMX set a new one.
             </p>
-            <FormField label="Folder for the accounts" htmlFor="import-folder" required>
+            <FormField label="Folder for the credentials" htmlFor="import-folder" required>
               <FolderSelect id="import-folder" value={folder} onChange={setFolder} allowed={canImportInto} />
             </FormField>
           </>

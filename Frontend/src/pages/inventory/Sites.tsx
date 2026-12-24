@@ -39,18 +39,18 @@ export default function Sites() {
 
   return (
     <PageShell
-      title="Sites"
+      title="Remote networks"
       description="Branch offices, clouds and other networks PAMX cannot reach by itself. An engine in each leads the way."
       actions={
         <Button variant="primary" icon={<PlusOutlined />} onClick={() => setForm({ site: null })}>
-          New site
+          New remote network
         </Button>
       }
     >
       {query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {query.isLoading && <Skeleton active />}
       {query.data?.length === 0 && (
-        <Empty description="No sites. PAMX reaches every target directly." image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        <Empty description="None yet. PAMX reaches every asset directly." image={Empty.PRESENTED_IMAGE_SIMPLE} />
       )}
       <div className="grid gap-4 xl:grid-cols-2">
         {query.data?.map((site) => (
@@ -124,7 +124,7 @@ export default function Sites() {
         title={
           removing?.engine
             ? `Remove the engine ${removing.engine.name}? Its connection ends within seconds.`
-            : `Delete the site ${removing?.site.name ?? ''}?`
+            : `Delete the remote network ${removing?.site.name ?? ''}?`
         }
         confirmLabel={removing?.engine ? 'Remove' : 'Delete'}
         onCancel={() => setRemoving(null)}

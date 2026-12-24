@@ -165,7 +165,7 @@ export function TargetsTable({
   return (
     <DataTable<Target>
       rowKey="id"
-      {...tableStateProps(query, "Couldn't load targets")}
+      {...tableStateProps(query, "Couldn't load assets")}
       dataSource={query?.data?.data}
       pagination={pagination}
       columns={canManage ? columns : columns?.filter((c) => c?.key !== 'actions')}

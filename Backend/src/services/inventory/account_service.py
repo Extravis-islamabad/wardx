@@ -37,7 +37,7 @@ from src.services.vault.vault_service import VaultService
 
 # vault.secrets owner_type for account credentials.
 ACCOUNT_SECRET = "account"
-PERSONAL_ONLY = "Accounts cannot move into or out of a personal folder"
+PERSONAL_ONLY = "Credentials cannot move into or out of a personal folder"
 HIGH_RISK_EMPTY_PASSWORD = "high_risk_empty_password"
 
 
@@ -59,7 +59,7 @@ async def ensure_no_active_checkouts(
     accounts: AccountRepository, account_ids: Sequence[uuid.UUID]
 ) -> None:
     if any((await accounts.active_checkout_counts(account_ids)).values()):
-        raise ConflictError("Check in or revoke the active check-outs first")
+        raise ConflictError("Somebody is using it; give back or end the access first")
 
 
 def secret_text(secret_type: str, value: str | None, snmp: dict | None) -> str | None:
@@ -165,7 +165,7 @@ class AccountService:
     async def get(self, account_id: uuid.UUID, *, lock: bool = False) -> AccountDTO:
         account = await self._accounts.get(account_id, lock=lock)
         if account is None:
-            raise NotFoundError("Account not found")
+            raise NotFoundError("Credential not found")
         return account
 
     async def list_for_target(self, target_id: uuid.UUID) -> list[AccountDTO]:
@@ -192,7 +192,7 @@ class AccountService:
         )
         target = await self._targets.get(values["target_id"])
         if target is None or (target.owner_id is not None and not personal):
-            raise NotFoundError("Target not found")
+            raise NotFoundError("Asset not found")
         if not personal and await self._access.is_personal(values["safe_id"]):
             raise ConflictError(PERSONAL_ONLY)
         account_id = await self._accounts.create(values)
@@ -326,12 +326,12 @@ class AccountService:
 
     async def _check_reconcile(self, account: AccountDTO, reconcile_id: uuid.UUID) -> None:
         if reconcile_id == account.id:
-            raise ConflictError("An account cannot be its own reconcile account")
+            raise ConflictError("A credential cannot be its own reconcile account")
         other = await self._accounts.get(reconcile_id)
         if other is None or other.target_id != account.target_id:
-            raise ConflictError("The reconcile account must be an account on the same target")
+            raise ConflictError("The reconcile account must be a credential on the same asset")
         if other.reconcile_account_id == account.id:
-            raise ConflictError("Those two accounts would reconcile each other")
+            raise ConflictError("Those two credentials would reconcile each other")
         key = other.secret_type == SecretType.SSH_KEY and other.target.platform == Platform.LINUX
         if other.secret_type != SecretType.PASSWORD and not key:
             raise ConflictError(
@@ -341,7 +341,7 @@ class AccountService:
     async def _store_secret(self, actor: Actor, account: AccountDTO, value: str) -> int:
         """Store the next secret version. The caller holds the account row lock."""
         if account.secret_type == "password" and not value.strip():
-            raise EmptySecretRefused("A password account cannot store an empty password")
+            raise EmptySecretRefused("A password credential cannot store an empty password")
         # Rotation keeps abandoned candidates as versions too: never reuse a number.
         version = await self._vault.next_version(ACCOUNT_SECRET, account.id)
         await self._vault.store(

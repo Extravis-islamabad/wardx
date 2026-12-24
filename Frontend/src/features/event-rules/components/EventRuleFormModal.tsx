@@ -66,7 +66,7 @@ export function EventRuleFormModal({ open, rule, onClose }: EventRuleFormModalPr
     <Modal
       open={open}
       width={640}
-      title={<ModalTitle>{rule ? `Edit ${rule.name}` : 'New event rule'}</ModalTitle>}
+      title={<ModalTitle>{rule ? `Edit ${rule.name}` : 'New automation rule'}</ModalTitle>}
       onCancel={onClose}
       footer={null}
       destroyOnHidden
@@ -80,7 +80,7 @@ export function EventRuleFormModal({ open, rule, onClose }: EventRuleFormModalPr
               <Input
                 {...field}
                 id="event-name"
-                placeholder="Break glass used"
+                placeholder="Emergency access"
                 status={errors.name ? 'error' : undefined}
               />
             )}
@@ -91,7 +91,7 @@ export function EventRuleFormModal({ open, rule, onClose }: EventRuleFormModalPr
           htmlFor="event-actions"
           required
           error={errors.actions?.message ?? errors.actions?.find?.((e) => e)?.message}
-          hint="Or type an action code from the audit trail. session.* means everything about sessions."
+          hint="Or type an action code from the activity log. session.* means everything about sessions."
         >
           <Controller
             control={control}
@@ -139,7 +139,7 @@ export function EventRuleFormModal({ open, rule, onClose }: EventRuleFormModalPr
           label="Tell these people"
           htmlFor="event-recipients"
           error={errors.recipients?.message}
-          hint="In PAMX. Only people who may see the audit trail."
+          hint="In PAMX. Only people who may see the activity log."
         >
           <Controller
             control={control}
@@ -188,8 +188,8 @@ export function EventRuleFormModal({ open, rule, onClose }: EventRuleFormModalPr
         )}
         {toggle(
           'change_password',
-          "Change the account's password",
-          'Needs password rotation to be allowed on the target, and your "manage accounts" right on its folder.',
+          "Change the credential's password",
+          'Needs password rotation to be allowed on the asset, and your "manage credentials" right on its folder.',
         )}
         {toggle('enabled', 'Active')}
         <ModalFooter>

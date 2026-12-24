@@ -23,7 +23,7 @@ export default function CommandPolicy() {
 
   return (
     <PageShell kpis={<RuleKpis />}
-      title="Command policy"
+      title="Blocked commands"
       description="Commands matching a rule are erased on the device before they run. Sessions with rules have arrow keys, history and tab completion turned off so commands cannot slip past."
       actions={
         canManage && (

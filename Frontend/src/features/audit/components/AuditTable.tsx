@@ -44,7 +44,7 @@ export function AuditTable({
     <DataTable<AuditEvent>
       rowKey="seq"
       size="small"
-      {...tableStateProps(query, "Couldn't load the audit trail")}
+      {...tableStateProps(query, "Couldn't load the activity log")}
       dataSource={query?.data?.data}
       pagination={pagination}
       expandable={{

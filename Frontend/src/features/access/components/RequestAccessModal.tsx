@@ -89,7 +89,7 @@ export function RequestAccessModal({ account, onClose, onCheckedOut }: RequestAc
           duration_minutes: values.duration_minutes,
         });
         onClose();
-        notify.success('Checked out');
+        notify.success('You have access');
         onCheckedOut(checkout);
       }
     } catch {
@@ -101,7 +101,7 @@ export function RequestAccessModal({ account, onClose, onCheckedOut }: RequestAc
     <Modal
       open={!!account}
       title={
-        <ModalTitle>{`${needsApproval ? 'Request access to' : 'Check out'} ${account?.username}@${account?.target?.name}`}</ModalTitle>
+        <ModalTitle>{`${needsApproval ? 'Request access to' : 'Get access'} ${account?.username}@${account?.target?.name}`}</ModalTitle>
       }
       onCancel={onClose}
       footer={null}
@@ -158,7 +158,7 @@ export function RequestAccessModal({ account, onClose, onCheckedOut }: RequestAc
             Cancel
           </Button>
           <Button variant="primary" size="small" loading={requesting || checkingOut} onClick={handleSubmit(onSubmit)}>
-            {needsApproval ? 'Send request' : 'Check out'}
+            {needsApproval ? 'Send request' : 'Get access'}
           </Button>
         </ModalFooter>
       </Box>

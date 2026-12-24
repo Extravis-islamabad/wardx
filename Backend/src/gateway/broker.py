@@ -165,7 +165,7 @@ class Broker:
             await self._may_use_accounts(session, actor)
             target = await build_target_service(session).find_by_name(target_name)
             if target is None or not target.is_active:
-                raise GatewayDenied(f"No active target named '{target_name}'")
+                raise GatewayDenied(f"No active asset named '{target_name}'")
             if target.protocol != Protocol.SSH:
                 raise GatewayDenied(
                     f"{target.name} uses {target.protocol.upper()}; only SSH is reached this way"
@@ -182,14 +182,14 @@ class Broker:
                 if len(accounts) != 1:
                     names = ", ".join(sorted(a.username for a in accounts)) or "none"
                     raise GatewayDenied(
-                        f"{target.name} has several accounts ({names}); "
+                        f"{target.name} has several credentials ({names}); "
                         f"connect as you%account%{target.name}"
                     )
                 account = accounts[0]
             else:
                 account = next((a for a in accounts if a.username == account_username), None)
                 if account is None:
-                    raise GatewayDenied(f"No account '{account_username}' on {target.name}")
+                    raise GatewayDenied(f"No credential '{account_username}' on {target.name}")
             return await self._grant(session, actor, target, account, mode, command)
 
     async def take_desktop_ticket(
@@ -219,7 +219,7 @@ class Broker:
                 "Your role requires MFA. Set it up in the PAMX console, then reconnect."
             )
         if not actor.can(ACCESS_USE):
-            raise GatewayDenied("Your role does not allow using accounts")
+            raise GatewayDenied("Your role does not allow using credentials")
 
     async def _grant(
         self,
@@ -409,9 +409,9 @@ class Broker:
                     "terminated", kill_reason or "Terminated by an administrator"
                 )
             elif co_status is None or co_status != CheckoutStatus.ACTIVE:
-                orders[sid] = CloseOrder("terminated", "The check-out was closed")
+                orders[sid] = CloseOrder("terminated", "The access was ended")
             elif co_expires <= now:
-                orders[sid] = CloseOrder("closed", "The check-out expired")
+                orders[sid] = CloseOrder("closed", "The access ran out")
         return orders
 
     async def attend(self, session_ids: list[uuid.UUID]) -> AttendedDTO:

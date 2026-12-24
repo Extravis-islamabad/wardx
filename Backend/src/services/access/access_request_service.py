@@ -156,18 +156,19 @@ class AccessRequestService:
     ) -> AccessRequestDTO:
         account = await self._accounts.get(account_id)
         if account is None:
-            raise NotFoundError("Account not found")
+            raise NotFoundError("Credential not found")
         await self._access.require(
             actor, account.safe_id, SafePermission.RETRIEVE, SafePermission.USE
         )
         policy = await self._policies.policy(account.safe_id)
         if not policy.approval_required:
-            raise ConflictError("This account does not need approval; check it out directly")
+            raise ConflictError("This credential does not need approval; get access directly")
         if not policy.levels:
             raise ConflictError("This safe requires approval but has no approval levels")
         if duration_minutes > account.max_checkout_minutes:
             raise ConflictError(
-                f"Duration exceeds this account's limit of {account.max_checkout_minutes} minutes"
+                f"Duration exceeds this credential's limit of "
+                f"{account.max_checkout_minutes} minutes"
             )
         ticket = await self._tickets.validate(actor, policy, ticket_ref)
         looked_up = policy.ticket_system_id if policy.ticket_mode != TicketMode.OFF else None

@@ -43,10 +43,10 @@ export function SafeRotationPolicyTab({ safeId, canEdit }: { safeId: string; can
         className="!mb-3"
         type="info"
         showIcon
-        title="Nothing rotates unless rotation is switched on for PAMX and allowed on the target. A rotation never runs while anyone holds the account."
+        title="Nothing rotates unless rotation is switched on for PAMX and allowed on the asset. A rotation never runs while anyone holds the credential."
       />
       <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
-        <FormField label="Rotate after use" htmlFor="srp-after-use" hint="After every check-in, expiry, revoke or session end, once every holder released it">
+        <FormField label="Rotate after use" htmlFor="srp-after-use" hint="After every use, once everybody who held it gave it back">
           <Switch id="srp-after-use" checked={form.rotate_after_use} disabled={ro} onChange={(v) => set({ rotate_after_use: v })} />
         </FormField>
         <FormField label="Auto-reconcile when out of sync" htmlFor="srp-auto" hint="Still alerts; needs a reconcile account">

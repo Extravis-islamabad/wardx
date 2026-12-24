@@ -149,14 +149,17 @@ class CredentialService:
             c.account_id
         ):
             await self._refuse(
-                app, c, base, RotationNeedsAttention("A rotation of this account needs attention")
+                app,
+                c,
+                base,
+                RotationNeedsAttention("A rotation of this credential needs attention"),
             )
         if c.sync_status == VERIFY_UNTRUSTWORTHY:
             await self._refuse(
                 app,
                 c,
                 base,
-                VerifyUntrustworthy("PAMX cannot vouch for this account's current password"),
+                VerifyUntrustworthy("PAMX cannot vouch for this credential's current password"),
             )
         if not c.secret_version or HIGH_RISK_EMPTY_PASSWORD in c.risk_flags:
             await self._refuse(app, c, base, NoSecret("No usable secret is stored"))

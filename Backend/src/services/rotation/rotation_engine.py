@@ -90,7 +90,7 @@ def identity_refusal(
         return (
             f"{target.name} presented a host key other than the pinned one. Rotation and "
             "verify are blocked until an administrator compares fingerprints and accepts a "
-            "key (Targets → Host key). Nothing was sent."
+            "key (Assets → Host key). Nothing was sent."
         )
     # A remote desktop's certificate says nothing about the SSH server its passwords use.
     uses_certificate = Identity.TLS in identities_of(driver)
@@ -98,7 +98,7 @@ def identity_refusal(
         return (
             f"{target.name} presented a {certificate_name(driver)} other than the pinned one. "
             "Rotation and verify are blocked until an administrator compares fingerprints "
-            "and accepts a certificate (Targets → Host key). Nothing was sent."
+            "and accepts a certificate (Assets → Host key). Nothing was sent."
         )
     if not uses_certificate:
         return None
@@ -115,7 +115,7 @@ def identity_refusal(
     if missing:
         return (
             f"{target.name}: {LEARN_IDENTITY} (pin the {' and the '.join(missing)} in "
-            "Targets → Host key). Nothing was sent."
+            "Assets → Host key). Nothing was sent."
         )
     return None
 
@@ -126,11 +126,11 @@ def refusal(ctx: RotationContextDTO, driver: PlatformDriver | None, *, enabled: 
     if not enabled:
         return "Rotation is switched off on this PAMX instance (WARDX_ROTATION_ENABLED)"
     if not target.rotation_allowed:
-        return f"Rotation is not allowed on target {target.name}"
+        return f"Rotation is not allowed on asset {target.name}"
     if target.protocol == Protocol.TELNET:
         return f"{target.name} is {TELNET_REFUSAL}"
     if not target.is_active:
-        return f"Target {target.name} is inactive"
+        return f"Asset {target.name} is inactive"
     why = secret_refusal(account.secret_type, target)
     if why is not None:
         return why
@@ -143,21 +143,21 @@ def refusal(ctx: RotationContextDTO, driver: PlatformDriver | None, *, enabled: 
         return why
     if ssh_port(target) and not target.ssh_host_key:
         return (
-            f"{target.name} has no pinned SSH host key; pin it (Targets → Learn host key) "
+            f"{target.name} has no pinned SSH host key; pin it (Assets → Learn host key) "
             "before rotating. Nothing was sent."
         )
     via_reconcile = job.reason == RECONCILE or Capability.CHANGE_SELF not in driver.capabilities
     if job.reason == VERIFY:
-        return None if account.secret_version else "No secret is stored for this account"
+        return None if account.secret_version else "No secret is stored for this credential"
     if via_reconcile and job.reason != VERIFY:
         if Capability.CHANGE_VIA_RECONCILE not in driver.capabilities:
             return f"The {target.platform} driver cannot change through a reconcile account"
         if ctx.reconcile is None:
-            return "This account has no reconcile account"
+            return "This credential has no reconcile account"
         if not ctx.reconcile.secret_version:
             return "The reconcile account has no stored secret"
     elif not account.secret_version:
-        return "No secret is stored for this account"
+        return "No secret is stored for this credential"
     return None
 
 

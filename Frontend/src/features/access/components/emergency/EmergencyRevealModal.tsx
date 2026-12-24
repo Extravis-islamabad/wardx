@@ -55,7 +55,7 @@ export function EmergencyRevealModal({ open, account: preselected, onClose }: Em
 
   const onSubmit = async ({ reason }: EmergencyRevealValues) => {
     if (!account) {
-      notify.error('Choose the account first');
+      notify.error('Choose the credential first');
       return;
     }
     try {
@@ -70,7 +70,7 @@ export function EmergencyRevealModal({ open, account: preselected, onClose }: Em
       open={open}
       title={
         <ModalTitle>
-          {account ? `Break glass: ${account.username}@${account.target?.name}` : 'Break glass'}
+          {account ? `Emergency access: ${account.username}@${account.target?.name}` : 'Emergency access'}
         </ModalTitle>
       }
       onCancel={onClose}
@@ -85,10 +85,10 @@ export function EmergencyRevealModal({ open, account: preselected, onClose }: Em
               type="error"
               showIcon
               title="Emergency access bypasses folder membership."
-              description="The reveal is recorded as an emergency check-out, audited with your reason, and raises a high-severity alert for the security team."
+              description="This is recorded as emergency access with your reason, and raises a high-severity alert for the security team."
             />
             {!preselected && (
-              <FormField label="Account (any folder)" htmlFor="emergency-account" required>
+              <FormField label="Credential (any folder)" htmlFor="emergency-account" required>
                 <Select
                   id="emergency-account"
                   className="w-full"
@@ -97,7 +97,7 @@ export function EmergencyRevealModal({ open, account: preselected, onClose }: Em
                   onSearch={setSearch}
                   loading={candidates.isLoading}
                   value={picked?.id}
-                  placeholder="Search by account, target or address"
+                  placeholder="Search by credential, asset or address"
                   onChange={(id) => setPicked(candidates.data?.data?.find((a) => a.id === id) ?? null)}
                   options={candidates.data?.data?.map((a) => ({
                     value: a.id,

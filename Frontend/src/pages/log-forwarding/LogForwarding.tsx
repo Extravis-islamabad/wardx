@@ -16,7 +16,7 @@ export default function LogForwarding() {
   return (
     <PageShell
       title="Log forwarding"
-      description="The audit trail goes to your SIEM or log server within seconds. What it misses while it is away is sent afterwards."
+      description="The activity log goes to your SIEM or log server within seconds. What it misses while it is away is sent afterwards."
       actions={
         <Button variant="primary" icon={<PlusOutlined />} onClick={() => setEditing({ item: null })}>
           New log server
@@ -33,7 +33,7 @@ export default function LogForwarding() {
         open={removing !== null}
         danger
         title={`Remove ${removing?.name ?? ''}?`}
-        description="Nothing more is sent there. The audit trail in PAMX stays as it is."
+        description="Nothing more is sent there. The activity log in PAMX stays as it is."
         confirmLabel="Remove log server"
         onCancel={() => setRemoving(null)}
         onConfirm={async () => {

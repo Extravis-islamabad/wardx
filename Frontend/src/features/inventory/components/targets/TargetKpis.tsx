@@ -7,7 +7,7 @@ export function TargetKpis() {
   return (
     <KpiBar
       items={[
-        { label: 'Targets', value: s?.total, loading },
+        { label: 'Assets', value: s?.total, loading },
         { label: 'Active', value: s?.active, loading },
         { label: 'Inactive', value: s?.inactive, loading },
         { label: 'Platforms', value: s?.platforms, loading },
@@ -16,7 +16,7 @@ export function TargetKpis() {
           value: s?.host_key_unpinned,
           loading,
           tone: toneIf(s?.host_key_unpinned, KpiTone.WARNING),
-          hint: 'SSH targets never connected to: the first connection pins the key',
+          hint: 'SSH assets never connected to: the first connection pins the key',
         },
         {
           label: 'Key or cert changed',

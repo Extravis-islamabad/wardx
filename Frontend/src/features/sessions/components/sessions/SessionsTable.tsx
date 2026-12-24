@@ -29,7 +29,7 @@ export function SessionsTable({ query, pagination, canTerminate, canWatch, onOpe
     },
     { title: 'User', dataIndex: 'username', key: 'username' },
     {
-      title: 'Account',
+      title: 'Credential',
       key: 'account',
       render: (_, s) => (
         <>

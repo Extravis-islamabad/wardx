@@ -34,7 +34,7 @@ export const sourceFormSchema = z
   })
   .superRefine((v, ctx) => {
     const need = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
-    if (v.kind === 'accounts' && !v.account_id) need('account_id', 'Choose the account PAMX logs in with');
+    if (v.kind === 'accounts' && !v.account_id) need('account_id', 'Choose the credential PAMX logs in with');
     if (v.kind === 'network' && !v.cidrs.length) need('cidrs', 'Add an address or a range');
     if (v.kind === 'network' && !v.ports.length) need('ports', 'Choose at least one port');
   });

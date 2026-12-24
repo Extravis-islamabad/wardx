@@ -47,7 +47,7 @@ export default function Security() {
               <b>{status.data?.recovery_codes_left ?? 0}</b> unused recovery codes.{' '}
               {app
                 ? 'The SSH gateway asks for the code too.'
-                : 'The SSH gateway cannot ask for a key: get a one-time password from an account’s Connect button.'}
+                : 'The SSH gateway cannot ask for a key: get a one-time password from a credential’s Connect button.'}
             </Typography.Paragraph>
             <Space wrap>
               <Button variant="admin" onClick={() => setPrompt(MfaPromptMode.REGENERATE)}>

@@ -44,7 +44,7 @@ export function AccountFilesModal({ account, canManage, onClose }: Props) {
           className="!mb-3"
           type="info"
           showIcon
-          title="Encrypted like the password. To open a file, check the account out: the files are listed with its secret."
+          title="Encrypted like the password. To open a file, get access to the credential: the files are listed with its password."
         />
         {files.isError ? (
           <ErrorState error={files.error} onRetry={() => void files.refetch()} />

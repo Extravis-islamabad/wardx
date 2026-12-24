@@ -7,7 +7,7 @@ export function CheckoutKpis() {
   return (
     <KpiBar
       items={[
-        { label: 'Check-outs', value: s?.total, loading },
+        { label: 'In use now', value: s?.total, loading },
         { label: 'Active now', value: s?.active, loading, tone: toneIf(s?.active, KpiTone.SUCCESS) },
         { label: 'Mine, active', value: s?.mine_active, loading },
         { label: 'Returned', value: s?.returned, loading },
@@ -15,7 +15,7 @@ export function CheckoutKpis() {
           label: 'Expired',
           value: s?.expired,
           loading,
-          hint: 'Not checked in before the time ran out; the sweeper closed them',
+          hint: 'Not given back before the time ran out; PAMX ended them',
         },
         { label: 'Revoked', value: s?.revoked, loading, tone: toneIf(s?.revoked, KpiTone.WARNING) },
       ]}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, PageShell } from '@/components';
 import { PERMISSIONS } from '@/constants/enums/permissions';
+import { SEARCH_PARAM } from '@/constants/enums/routes';
 import { Shelf, SHELF_LABEL, VaultParam } from '@/constants/enums/vault';
 import { useAuth } from '@/context/AuthContext';
 import { AccountsTable } from '@/features/inventory/components';
@@ -16,10 +17,10 @@ import { usePagination } from '@/hooks';
 import { useAccountDialogs } from './useAccountDialogs';
 
 const EMPTY: Record<Shelf, string> = {
-  [Shelf.STARRED]: 'Nothing starred yet. Use the star beside an account to keep it here.',
-  [Shelf.RECENT]: 'Accounts you open appear here.',
-  [Shelf.MOST_OPENED]: 'Accounts you open often appear here.',
-  [Shelf.HELD]: 'You have nothing checked out.',
+  [Shelf.STARRED]: 'Nothing starred yet. Use the star beside a credential to keep it here.',
+  [Shelf.RECENT]: 'Credentials you open appear here.',
+  [Shelf.MOST_OPENED]: 'Credentials you open often appear here.',
+  [Shelf.HELD]: 'You hold nothing right now.',
 };
 
 const shelfOf = (value: string | null): Shelf | undefined => Object.values(Shelf).find((s) => s === value);
@@ -33,7 +34,8 @@ export default function Accounts() {
   const folderId = params.get(VaultParam.FOLDER);
   const folders = useFolders();
   const folder = folders.data?.find((f) => f.id === folderId);
-  const [search, setSearch] = useState('');
+  const asked = params.get(SEARCH_PARAM) ?? '';
+  const [search, setSearch] = useState(asked);
   const [deep, setDeep] = useState(false);
   const [addingFolder, setAddingFolder] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -41,7 +43,9 @@ export default function Accounts() {
   const { page, page_size, setPage, paginationFor } = usePagination();
 
   // Another folder or shelf starts from its first page.
-  useEffect(() => setPage(1), [shelf, folderId, setPage]);
+  useEffect(() => setPage(1), [shelf, folderId, asked, setPage]);
+  // What was typed in the search box of the top bar.
+  useEffect(() => setSearch(asked), [asked]);
 
   const accounts = useAccounts({
     page,
@@ -63,18 +67,18 @@ export default function Accounts() {
   const own = !!folder && isOwnFolder(folder);
   const hasSubfolders = !!folderId && !!folders.data?.some((f) => f.parent_id === folderId);
   const emptyText = search
-    ? 'No account matches your search.'
+    ? 'No credential matches your search.'
     : shelf
       ? EMPTY[shelf]
       : hasSubfolders && !deep
-        ? 'No accounts directly in this folder. Tick "Include subfolders" to see the ones below it.'
+        ? 'No credentials directly in this folder. Tick "Include subfolders" to see the ones below it.'
         : own
           ? 'Nothing here yet. Passwords you add are only for you.'
-          : 'No accounts here yet.';
+          : 'No credentials here yet.';
 
   return (
     <PageShell
-      title={(folder && folderLabel(folder)) ?? (shelf ? SHELF_LABEL[shelf] : 'Everything')}
+      title={(folder && folderLabel(folder)) ?? (shelf ? SHELF_LABEL[shelf] : 'All credentials')}
       kpis={!shelf && !folderId ? <AccountKpis /> : undefined}
       actions={
         <>
@@ -90,8 +94,10 @@ export default function Accounts() {
             </Checkbox>
           )}
           <Input.Search
+            key={asked}
+            defaultValue={asked}
             allowClear
-            placeholder="User, target or address"
+            placeholder="User, asset or address"
             onSearch={(v) => {
               setSearch(v);
               setPage(1);
@@ -99,7 +105,7 @@ export default function Accounts() {
           />
           {canBreakGlass && (
             <Button variant="danger" onClick={breakGlassAny}>
-              Break glass
+              Emergency access
             </Button>
           )}
           {folder && !own && (
@@ -119,7 +125,7 @@ export default function Accounts() {
           )}
           {canManage && !folder?.personal && (
             <Button variant="primary" icon={<PlusOutlined />} onClick={addAccount}>
-              Add account
+              Add credential
             </Button>
           )}
         </>

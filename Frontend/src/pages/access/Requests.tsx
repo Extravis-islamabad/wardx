@@ -39,7 +39,7 @@ export default function Requests() {
     setCheckingOutId(r.id);
     try {
       await createCheckout({ account_id: r.account.id, request_id: r.id });
-      notify.success('Checked out — reveal it from Check-outs');
+      notify.success('You have access. Show the password under "In use now"');
       navigate(ROUTES.CHECKOUTS);
     } catch {
       // apiClient's interceptor already toasted the failure.
@@ -69,6 +69,7 @@ export default function Requests() {
   return (
     <PageShell kpis={<RequestKpis />}
       title="Access requests"
+      description="Some credentials need a yes first. Ask from the credential itself; the answers and what waits for you are here."
       actions={
         <Segmented
           options={scopes}

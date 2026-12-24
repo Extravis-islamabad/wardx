@@ -45,7 +45,7 @@ export function TemplatesTable({ query, onEdit, onDelete }: TemplatesTableProps)
         </Space>
       ),
     },
-    { title: 'Accounts', dataIndex: 'account_count', key: 'account_count', width: 100 },
+    { title: 'Credentials', dataIndex: 'account_count', key: 'account_count', width: 100 },
     {
       title: '',
       key: 'actions',

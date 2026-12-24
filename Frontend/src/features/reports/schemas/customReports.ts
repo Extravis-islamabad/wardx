@@ -122,7 +122,7 @@ export const STARTERS: Starter[] = [
     { sort_by: 'password_age', descending: true },
   ),
   starter(
-    'Accounts PAMX never changed',
+    'Credentials PAMX never changed',
     'Their password is still the one that was typed in',
     'accounts',
     ['account', 'target', 'platform', 'folder', 'created'],
@@ -174,8 +174,8 @@ export const STARTERS: Starter[] = [
     [lastDays(30), { column: 'verdict', op: 'contains', value: ['block'] }],
   ),
   starter(
-    'Break-glass use',
-    'Accounts opened in an emergency',
+    'Emergency access use',
+    'Credentials opened in an emergency',
     'checkouts',
     ['time', 'person', 'account', 'target', 'reason'],
     [{ column: 'emergency', op: 'is', value: true }],

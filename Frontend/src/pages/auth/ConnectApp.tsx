@@ -1,7 +1,7 @@
 import { Alert, Card } from 'antd';
 import { useEffect, useState } from 'react';
 import { Button, PageShell } from '@/components';
-import { Logo } from '@/components/layout/Logo';
+import { ThemedLogo } from '@/components/layout/ThemedLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useConnectApp } from '@/features/auth/hooks';
 import { forgetPlace } from '@/lib/afterLogin';
@@ -9,10 +9,10 @@ import { errorMessage } from '@/utils/notifyApiError';
 
 const MAY: Record<string, string[]> = {
   browser: [
-    'See the accounts you see, and fill in their passwords when you ask it to',
+    'See the credentials you see, and fill in their passwords when you ask it to',
     'Add passwords to your own folder',
   ],
-  desktop: ['See the accounts you see, and open sessions with them', 'Show a password you check out'],
+  desktop: ['See the credentials you see, and open sessions with them', 'Show a password you have access to'],
 };
 
 /**
@@ -42,10 +42,10 @@ export default function ConnectApp() {
   };
 
   return (
-    <PageShell bare className="flex min-h-screen items-center justify-center bg-(--nav-background) p-4">
+    <PageShell bare className="flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <div className="mb-4 flex justify-center">
-          <Logo className="h-20 w-auto" />
+          <ThemedLogo className="h-20 w-auto" />
         </div>
         {!complete ? (
           <Alert type="error" showIcon title="This link is not complete. Start again from the app." />

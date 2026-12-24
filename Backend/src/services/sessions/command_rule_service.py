@@ -40,9 +40,9 @@ class CommandRuleService:
 
     async def create(self, actor: Actor, values: dict) -> CommandRuleDTO:
         if values.get("account_id") and await self._accounts.get(values["account_id"]) is None:
-            raise NotFoundError("Account not found")
+            raise NotFoundError("Credential not found")
         if values.get("target_id") and await self._targets.get(values["target_id"]) is None:
-            raise NotFoundError("Target not found")
+            raise NotFoundError("Asset not found")
         rule = await self._rules.create({**values, "created_by": actor.id})
         await self._audit.record(
             actor,
@@ -94,7 +94,7 @@ class CommandRuleService:
         if account_id is not None:
             account = await self._accounts.get(account_id)
             if account is None:
-                raise NotFoundError("Account not found")
+                raise NotFoundError("Credential not found")
             scope = RuleScopeDTO(
                 account_id=account.id,
                 target_id=account.target_id,

@@ -32,14 +32,14 @@ export default function AccountDetail() {
 
   if (query.isError) {
     return (
-      <PageShell title="Account">
-        <ErrorState error={query.error} title="Couldn't load this account" onRetry={() => void query.refetch()} />
+      <PageShell title="Credential">
+        <ErrorState error={query.error} title="Couldn't load this credential" onRetry={() => void query.refetch()} />
       </PageShell>
     );
   }
   if (!account) {
     return (
-      <PageShell title="Account">
+      <PageShell title="Credential">
         <Skeleton active />
       </PageShell>
     );
@@ -60,10 +60,10 @@ export default function AccountDetail() {
       }
     >
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        <SectionCard title="Account">
+        <SectionCard title="Credential">
           <Descriptions size="small" column={1}>
             <Descriptions.Item label="Username">{account.username}</Descriptions.Item>
-            <Descriptions.Item label={account.personal ? 'Name' : 'Target'}>{account.target.name}</Descriptions.Item>
+            <Descriptions.Item label={account.personal ? 'Name' : 'Asset'}>{account.target.name}</Descriptions.Item>
             <Descriptions.Item label="Address">{account.target.address}</Descriptions.Item>
             {!account.personal && (
               <Descriptions.Item label="Platform">{platformLabel(account.target.platform)}</Descriptions.Item>
@@ -80,11 +80,11 @@ export default function AccountDetail() {
             <Descriptions.Item label="Shared use">
               {account.exclusive_checkout ? 'One person at a time' : 'Several people at once'}
             </Descriptions.Item>
-            <Descriptions.Item label="Longest check-out">{account.max_checkout_minutes} minutes</Descriptions.Item>
+            <Descriptions.Item label="Longest use">{account.max_checkout_minutes} minutes</Descriptions.Item>
             <Descriptions.Item label="In use now">{account.active_checkouts || 'No'}</Descriptions.Item>
           </Descriptions>
         </SectionCard>
-        <SectionCard title="Secret health">
+        <SectionCard title="Password health">
           <Descriptions size="small" column={1}>
             <Descriptions.Item label="State">
               <AccountHealth account={account} />
@@ -106,7 +106,7 @@ export default function AccountDetail() {
                 {!f.filled ? (
                   '—'
                 ) : f.secret ? (
-                  <span className="opacity-65">Stored; check out to see it</span>
+                  <span className="opacity-65">Stored; get access to see it</span>
                 ) : f.kind === 'url' ? (
                   <a href={f.value ?? undefined} target="_blank" rel="noopener noreferrer">
                     {f.value}

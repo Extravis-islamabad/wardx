@@ -188,4 +188,4 @@ async def delete_target(
     target_id: uuid.UUID, service: TargetServiceDep, actor: ActorDep
 ) -> APIResponse[None]:
     await service.delete(actor, target_id)
-    return ok(None, "Target and its accounts deleted")
+    return ok(None, "Asset and its credentials deleted")

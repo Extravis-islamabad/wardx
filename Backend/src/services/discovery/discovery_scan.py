@@ -28,14 +28,14 @@ def scan_refusal(target: RotationTargetDTO, registry: DriverRegistry) -> str | N
     driver = registry.for_target(target)
     if not can_list_accounts(driver):
         if target.changer:
-            return f"The password changer of {target.name} does not say how to list accounts"
-        return f"PAMX cannot list the accounts of a {target.platform} system"
+            return f"The change script of {target.name} does not say how to list logins"
+        return f"PAMX cannot list the logins of a {target.platform} system"
     if target.protocol not in driver.protocols:
         return f"{target.name} is not reached over a protocol PAMX lists accounts with"
     if not target.is_active:
-        return f"Target {target.name} is inactive"
+        return f"Asset {target.name} is inactive"
     if target.protocol == Protocol.SSH and not target.ssh_host_key:
-        return f"{target.name} has no pinned SSH host key; pin it first (Targets → Host key)"
+        return f"{target.name} has no pinned SSH host key; pin it first (Assets → Host key)"
     return identity_refusal(target, driver)
 
 

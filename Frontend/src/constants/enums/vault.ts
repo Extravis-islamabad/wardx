@@ -11,7 +11,7 @@ export const SHELF_LABEL: Record<Shelf, string> = {
   [Shelf.STARRED]: 'Starred',
   [Shelf.RECENT]: 'Recently opened',
   [Shelf.MOST_OPENED]: 'Opened most',
-  [Shelf.HELD]: 'In my hands',
+  [Shelf.HELD]: 'Held by me',
 };
 
 /** The vault page's place, kept in the URL so it can be linked and survives a reload. */

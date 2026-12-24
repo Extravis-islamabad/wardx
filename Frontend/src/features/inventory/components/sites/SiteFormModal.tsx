@@ -17,7 +17,7 @@ export function SiteFormModal({ site, onClose }: { site: Site | null; onClose: (
         id: site?.id ?? null,
         payload: { name: name.trim(), description: description.trim() || null, is_active: active },
       });
-      notify.success(site ? 'Site saved' : 'Site added');
+      notify.success(site ? 'Remote network saved' : 'Remote network added');
       onClose();
     } catch {
       // apiClient's interceptor already toasted the failure.
@@ -25,7 +25,7 @@ export function SiteFormModal({ site, onClose }: { site: Site | null; onClose: (
   };
 
   return (
-    <Modal open title={<ModalTitle>{site ? `Edit ${site.name}` : 'New site'}</ModalTitle>} onCancel={onClose} footer={null}>
+    <Modal open title={<ModalTitle>{site ? `Edit ${site.name}` : 'New remote network'}</ModalTitle>} onCancel={onClose} footer={null}>
       <Box className="border-0 px-2">
         <FormField label="Name" htmlFor="site-name" required>
           <Input

@@ -46,7 +46,7 @@ const actions = {
   async fill({ accountId, tabId, host }) {
     if (hostOf((await chrome.tabs.get(tabId)).url) !== host) throw new Error('The page has changed. Open PAMX again.');
     const matching = await api.forSite(host);
-    if (!matching.some((a) => a.id === accountId)) throw new Error('This account is for another site');
+    if (!matching.some((a) => a.id === accountId)) throw new Error('This credential is for another site');
     const secret = await api.take(accountId);
     const frames = await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },

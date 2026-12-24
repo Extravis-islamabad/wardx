@@ -12,7 +12,7 @@ was planned then.
 |---|---|---|
 | Nested folders with inherited permissions | Folders (safes with a parent, `027_folders.sql`) | ✅ |
 | Favorites, Recent, Most Used, Checked Out | Starred, Recently opened, Opened most, In my hands | ✅ |
-| Area navigation with folder tree | Purple sidebar with foldable areas, arrow trail on top | ✅ |
+| Area navigation with folder tree | Icon menu with names, the pages of an area as tabs, one search box, folders beside the vault; everyday names (`Backend/docs/phase1/NAMES.md`) | ✅ |
 | Check-out, access requests, multi-level approval | Check-outs, Approvals | ✅ |
 | Secret templates with custom fields | Templates: text, notes, web address, number and choice fields; secret ones sealed and shown only on a check-out (`031_secret_templates.sql`). Every account still needs a target | ✅ |
 | Files on secrets | An account keeps up to 20 files, sealed in the vault, read with a check-out (`057_account_files.sql`, `Backend/docs/phase1/FILES.md`) | ✅ |

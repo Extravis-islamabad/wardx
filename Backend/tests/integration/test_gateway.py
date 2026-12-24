@@ -134,7 +134,7 @@ async def test_wrong_password_and_unknown_target(gateway, lab):
         await _connect(gateway, f"netops1%{DEVICE_USER}%fake-rtr", "wrong")
     conn = await _connect(gateway, "netops1%nope%no-such-box", "User-Passw0rd-netops1")
     result = await conn.run(timeout=5)
-    assert result.exit_status == 1 and "No active target named 'no-such-box'" in result.stderr
+    assert result.exit_status == 1 and "No active asset named 'no-such-box'" in result.stderr
     conn.close()
 
 

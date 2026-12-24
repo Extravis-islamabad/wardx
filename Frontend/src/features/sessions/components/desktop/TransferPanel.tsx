@@ -32,7 +32,7 @@ export function TransferPanel({ open, onClose, transfers }: TransferPanelProps) 
   return (
     <Drawer open={open} onClose={onClose} size={PANEL_SIZE} title="Transfer" mask={false} getContainer={false}>
       <Typography.Paragraph type="secondary" className="text-xs">
-        Every text and file is written to the audit trail with its size, and files with their name. Contents are not
+        Every text and file is written to the activity log with its size, and files with their name. Contents are not
         kept.
       </Typography.Paragraph>
       {allowed.has(Transfer.PASTE) && <TextIn transfers={transfers} />}
@@ -181,7 +181,7 @@ function Drive({ active, transfers }: { active: boolean; transfers: DesktopTrans
       <ul className="m-0 list-none p-0">
         {entries.map((entry) => (
           <li key={entry.path} className="flex items-center gap-2 border-b border-(--border) py-1.5">
-            {entry.folder ? <FolderFilled className="text-(--primary)" /> : <FileOutlined />}
+            {entry.folder ? <FolderFilled className="text-(--link)" /> : <FileOutlined />}
             {entry.folder ? (
               <button
                 type="button"

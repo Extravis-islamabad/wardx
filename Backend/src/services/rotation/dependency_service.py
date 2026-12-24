@@ -62,19 +62,21 @@ class DependencyService:
         """The computer and the account to sign in there with, if the actor may use both."""
         platform = account.target.platform
         if platform not in (Platform.WINDOWS, Platform.ACTIVE_DIRECTORY):
-            raise ConflictError("Only Windows and Active Directory accounts have dependencies")
+            raise ConflictError("Only Windows and Active Directory credentials have dependencies")
         if account.secret_type != "password":
-            raise ConflictError("Only accounts with a password have dependencies")
+            raise ConflictError("Only credentials with a password have dependencies")
         if platform == Platform.WINDOWS and target_id != account.target_id:
             raise ConflictError("A local account can only be used on its own computer")
         if target_id != account.target_id:
             await self._account_service.authorise(actor, account, SafePermission.RETRIEVE)
         via = await self._manageable(actor, via_id)
         if via.target_id != target_id:
-            raise ConflictError("The account to sign in with must be an account on that computer")
+            raise ConflictError(
+                "The credential to sign in with must be a credential on that computer"
+            )
         host = await self._accounts.target(target_id)
         if host is None:
-            raise NotFoundError("Target not found")
+            raise NotFoundError("Asset not found")
         why = self._hosts.refusal(host, await self._accounts.get(via_id))
         if why:
             raise ConflictError(why)
@@ -175,7 +177,7 @@ class DependencyService:
         """Give it the current password (again) with the next tick."""
         account, dep = await self._one(actor, account_id, dependency_id)
         if account.sync_status in ("unknown", "out_of_sync"):
-            raise ConflictError("Verify the account first: its stored password may be wrong")
+            raise ConflictError("Verify the credential first: its stored password may be wrong")
         await self._dependencies.update(
             dep.id, {"applied_version": 0, "attempts": 0, "not_before": utcnow()}
         )

@@ -178,7 +178,7 @@ async def test_the_gateway_signs_people_in_to_their_own_company(two_tenants):
     actor = await broker.authenticate("admin", PASSWORD, "127.0.0.1")
     assert str(actor.id) == a.ids["user_id"]
     target = (await b.client.get(f"/targets/{b.ids['target_id']}", headers=b.admin)).json()["data"]
-    with pytest.raises(GatewayDenied, match="No active target"):
+    with pytest.raises(GatewayDenied, match="No active asset"):
         await broker.open(
             actor, target_name=target["name"], account_username="root", mode="shell", command=None
         )

@@ -41,7 +41,7 @@ class TargetIdentityService:
     async def _target(self, target_id: uuid.UUID) -> TargetDTO:
         target = await self._targets.get(target_id)
         if target is None or target.owner_id is not None:
-            raise NotFoundError("Target not found")
+            raise NotFoundError("Asset not found")
         return target
 
     async def _safe_ids(self, target_id: uuid.UUID) -> list[uuid.UUID]:
@@ -56,8 +56,8 @@ class TargetIdentityService:
             perms = await self._access.permissions(actor, safe_id)
             if SafePermission.MANAGE_ACCOUNTS not in perms:
                 raise ForbiddenError(
-                    "The identity pins of this target can only be changed with "
-                    "manage_accounts on every safe that holds one of its accounts"
+                    "The identity pins of this asset can only be changed with "
+                    "manage_accounts on every safe that holds one of its credentials"
                 )
         return safe_ids
 

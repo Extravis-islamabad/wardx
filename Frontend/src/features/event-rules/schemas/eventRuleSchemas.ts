@@ -21,7 +21,7 @@ export const EVENT_OPTIONS = [
   group('Sign-in and refusals', ['auth.login', 'auth.mfa', 'access.denied', 'action.failed']),
   group('Folders', ['safe.create', 'safe_member.add', 'safe_member.update', 'safe_member.remove', 'safe.policy_update']),
   group('People', ['user.create', 'user.update', 'user.grant', 'role.update']),
-  group('Audit trail', ['audit.export', 'report.download']),
+  group('Activity log', ['audit.export', 'report.download']),
 ];
 export const eventLabel = (action: string) => (action.includes('*') ? action : describeAction(action));
 

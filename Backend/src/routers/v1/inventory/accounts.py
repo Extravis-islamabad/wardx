@@ -338,4 +338,4 @@ async def delete_account(
     account_id: uuid.UUID, service: AccountServiceDep, actor: ActorDep
 ) -> APIResponse[None]:
     await service.delete(actor, account_id)
-    return ok(None, "Account and its secrets deleted")
+    return ok(None, "Credential and its secrets deleted")

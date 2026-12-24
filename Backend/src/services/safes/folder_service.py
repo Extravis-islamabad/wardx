@@ -152,6 +152,6 @@ class FolderService:
         )
         await self._folders.commit()
         raise SelfGrantForbidden(
-            "This would give you new access to the accounts in this folder; "
+            "This would give you new access to the credentials in this folder; "
             "another administrator must do it"
         )

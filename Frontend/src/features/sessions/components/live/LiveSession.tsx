@@ -32,7 +32,7 @@ export function LiveSession({ session, canMessage }: { session: GatewaySession; 
         {state === LiveState.LOADING && <Spin size="small" />}
         {live && <Badge status="processing" text="Live" />}
         <Typography.Text type="secondary">
-          A few seconds behind. That you watch is in the audit trail; {session.username} is not told.
+          A few seconds behind. That you watch is in the activity log; {session.username} is not told.
         </Typography.Text>
       </div>
       {state === LiveState.ENDED && (

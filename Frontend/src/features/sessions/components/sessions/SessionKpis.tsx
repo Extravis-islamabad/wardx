@@ -23,7 +23,7 @@ export function SessionKpis() {
           value: s?.failed,
           loading,
           tone: toneIf(s?.failed, KpiTone.DANGER),
-          hint: 'Could not reach the target or sign in to it',
+          hint: 'Could not reach the asset or sign in to it',
         },
       ]}
     />

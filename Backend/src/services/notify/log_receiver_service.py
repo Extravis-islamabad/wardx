@@ -194,7 +194,7 @@ class LogReceiverService:
             await self._notifications.notify(
                 [receiver.owner_id],
                 kind="log_receiver",
-                title=f"The audit trail does not reach {receiver.name}",
+                title=f"The activity log does not reach {receiver.name}",
                 body=f"{problem}. PAMX keeps trying, and sends what is missing afterwards.",
                 object_type="log_receiver",
                 object_id=receiver.id,

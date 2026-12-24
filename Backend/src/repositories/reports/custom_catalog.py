@@ -98,8 +98,8 @@ def _person(user: Any) -> Any:
 
 
 _ACCOUNT = {
-    "account": _col("Account", TEXT, Account.username),
-    "target": _col("Target", TEXT, Target.name),
+    "account": _col("Credential", TEXT, Account.username),
+    "target": _col("Asset", TEXT, Target.name),
     "platform": _col("Platform", TEXT, Target.platform),
     "folder": _col("Folder", TEXT, Safe.name),
 }
@@ -132,15 +132,15 @@ _session_source = (
 _SESSION_WHERE = or_(Safe.id.is_(None), _NOT_PERSONAL)
 _SESSION = {
     **_WHO,
-    "account": _col("Account", TEXT, GatewaySession.account_username),
-    "target": _col("Target", TEXT, GatewaySession.target_name),
+    "account": _col("Credential", TEXT, GatewaySession.account_username),
+    "target": _col("Asset", TEXT, GatewaySession.target_name),
     "address": _col("Address", TEXT, GatewaySession.target_address),
     "folder": _col("Folder", TEXT, Safe.name),
 }
 
 DATASETS: dict[str, Dataset] = {
     "events": Dataset(
-        "Audit trail",
+        "Activity log",
         "Everything that happened, except page views.",
         AuditEvent.__table__.outerjoin(Safe, Safe.id == AuditEvent.safe_id),
         {
@@ -158,8 +158,8 @@ DATASETS: dict[str, Dataset] = {
         order=AuditEvent.seq.desc(),
     ),
     "accounts": Dataset(
-        "Accounts",
-        "Every account and the state of its password.",
+        "Credentials",
+        "Every credential and the state of its password.",
         Account.__table__.join(Target, Target.id == Account.target_id)
         .join(Safe, Safe.id == Account.safe_id)
         .outerjoin(Site, Site.id == Target.site_id),
@@ -183,11 +183,11 @@ DATASETS: dict[str, Dataset] = {
         (_NOT_PERSONAL,),
     ),
     "targets": Dataset(
-        "Targets",
-        "The systems accounts are on.",
+        "Assets",
+        "The systems credentials are on.",
         Target.__table__.outerjoin(Site, Site.id == Target.site_id),
         {
-            "target": _col("Target", TEXT, Target.name),
+            "target": _col("Asset", TEXT, Target.name),
             "address": _col("Address", TEXT, Target.address),
             "platform": _col("Platform", TEXT, Target.platform),
             "protocol": _col("Protocol", TEXT, Target.protocol),
@@ -197,7 +197,7 @@ DATASETS: dict[str, Dataset] = {
             "active": _col("Active", YES_NO, Target.is_active),
             "rotation_allowed": _col("Password changes allowed", YES_NO, Target.rotation_allowed),
             "accounts": _col(
-                "Accounts",
+                "Credentials",
                 NUMBER,
                 select(func.count(Account.id))
                 .join(Safe, Safe.id == Account.safe_id)
@@ -210,8 +210,8 @@ DATASETS: dict[str, Dataset] = {
         (Target.owner_id.is_(None),),
     ),
     "checkouts": Dataset(
-        "Check-outs",
-        "Who had which account, from when to when.",
+        "Credentials used",
+        "Who had which credential, from when to when.",
         _with_account(Checkout, Checkout.user_id),
         {
             **_WHO,

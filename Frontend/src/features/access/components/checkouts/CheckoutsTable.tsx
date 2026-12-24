@@ -18,7 +18,7 @@ interface CheckoutsTableProps {
 export function CheckoutsTable({ query, pagination, currentUserId, canRevoke, onReveal, onCheckin }: CheckoutsTableProps) {
   const columns: TableProps<Checkout>['columns'] = [
     {
-      title: 'Account',
+      title: 'Credential',
       key: 'account',
       render: (_, c) => (
         <>
@@ -53,7 +53,7 @@ export function CheckoutsTable({ query, pagination, currentUserId, canRevoke, on
             )}
             {(mine || canRevoke) && (
               <Button variant={mine ? 'admin' : 'danger'} size="small" onClick={() => onCheckin(c)}>
-                {mine ? 'Check in' : 'Revoke'}
+                {mine ? 'Give back' : 'Revoke'}
               </Button>
             )}
           </Space>
@@ -65,7 +65,7 @@ export function CheckoutsTable({ query, pagination, currentUserId, canRevoke, on
   return (
     <DataTable<Checkout>
       rowKey="id"
-      {...tableStateProps(query, "Couldn't load check-outs")}
+      {...tableStateProps(query, "Couldn't load what is in use")}
       dataSource={query?.data?.data}
       pagination={pagination}
       columns={columns}

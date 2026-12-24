@@ -21,7 +21,8 @@ export default function RotationJobs() {
 
   return (
     <PageShell kpis={<RotationKpis />}
-      title="Password rotation"
+      title="Password changes"
+      description="Passwords PAMX changed on the systems by itself, and those still waiting."
       actions={
         <>
           <Select

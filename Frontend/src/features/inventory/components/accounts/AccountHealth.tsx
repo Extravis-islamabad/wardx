@@ -8,7 +8,7 @@ import type { Account } from '@/services/inventory-services';
 export function AccountHealth({ account: a }: { account: Account }) {
   return (
     <Space size={4} wrap>
-      {!a.has_secret && <StatusTag label="no secret stored" variant={StatusVariant.WARNING} />}
+      {!a.has_secret && <StatusTag label="nothing stored" variant={StatusVariant.WARNING} />}
       {a.risk_flags?.includes('high_risk_empty_password') && (
         <StatusTag label="empty password" variant={StatusVariant.DANGER} />
       )}

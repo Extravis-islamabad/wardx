@@ -24,7 +24,7 @@ export enum SessionDrawerTab {
 export const RULE_SCOPE_OPTIONS = [
   { value: RuleScope.GLOBAL, label: 'Every session' },
   { value: RuleScope.PLATFORM, label: 'One platform' },
-  { value: RuleScope.TARGET, label: 'One target' },
+  { value: RuleScope.TARGET, label: 'One asset' },
 ];
 
 /** Wall-clock length of a session; a live one runs to now. */

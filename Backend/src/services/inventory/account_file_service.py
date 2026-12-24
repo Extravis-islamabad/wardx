@@ -69,7 +69,7 @@ class AccountFileService:
         account = await self._accounts.get(account_id, lock=True)
         await self._accounts.authorise(actor, account, SafePermission.MANAGE_ACCOUNTS)
         if not account.target.personal and not actor.can(INVENTORY_MANAGE):
-            raise ForbiddenError("You may not manage accounts")
+            raise ForbiddenError("You may not manage credentials")
         return account
 
     async def add(
@@ -83,7 +83,7 @@ class AccountFileService:
             raise InvalidFile(f"A file has at most {MAX_BYTES // 1024 // 1024} MB")
         there = await self._files.of_account(account.id)
         if len(there) >= MAX_FILES:
-            raise ConflictError(f"An account keeps at most {MAX_FILES} files")
+            raise ConflictError(f"A credential keeps at most {MAX_FILES} files")
         if any(f.name.lower() == name.lower() for f in there):
             raise ConflictError(f"There is a file called {name} already; delete it first")
         digest = hashlib.sha256(content).hexdigest()

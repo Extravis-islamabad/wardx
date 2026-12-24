@@ -135,7 +135,7 @@ export function ScheduleFormModal({ open, schedule, report, onClose }: ScheduleF
         <FormField
           label="Tell these people"
           htmlFor="report-recipients"
-          hint="They get a notification in PAMX. Only people who may see the audit trail can open reports."
+          hint="They get a notification in PAMX. Only people who may see the activity log can open reports."
         >
           <Controller
             control={control}

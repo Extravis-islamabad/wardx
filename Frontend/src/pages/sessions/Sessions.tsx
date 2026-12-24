@@ -50,7 +50,7 @@ export default function Sessions() {
         <>
           <Input.Search
             allowClear
-            placeholder="Target or account"
+            placeholder="Asset or credential"
             onSearch={(v) => {
               setSearch(v);
               setPage(1);

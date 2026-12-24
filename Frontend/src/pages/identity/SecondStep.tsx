@@ -26,7 +26,7 @@ export default function SecondStep() {
 
   return (
     <PageShell
-      title="Second step"
+      title="Two-step sign-in"
       description="After the password, PAMX can ask your company's RADIUS server or Duo. Authenticator apps and security keys that people set up themselves keep working beside it."
       actions={
         data && (

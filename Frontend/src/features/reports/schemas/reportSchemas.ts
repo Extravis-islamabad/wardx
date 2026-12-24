@@ -4,7 +4,7 @@ import type { Frequency, ReportKind, Schedule, SchedulePayload } from '@/service
 
 export const REPORT_KINDS: { value: ReportKind; label: string; hint: string }[] = [
   { value: 'activity', label: 'All activity', hint: 'Every change, sign-in and refusal in the period.' },
-  { value: 'credential_use', label: 'Password use', hint: 'Who used or saw which account in the period.' },
+  { value: 'credential_use', label: 'Password use', hint: 'Who used or saw which credential in the period.' },
   { value: 'folder_access', label: 'Folder access', hint: 'Who may do what in each folder, as it is that day.' },
   { value: 'custom', label: 'One of your own', hint: 'A report saved under Custom reports, as it is at that moment.' },
   { value: 'passwords', label: 'Password health', hint: 'Age, last change and last check of every password.' },

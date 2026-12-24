@@ -47,7 +47,7 @@ export function SafesTable({ query, pagination, canManage, onEdit, onMembers, on
       key: 'description',
       render: (v: string | null) => v ?? '—',
     },
-    { title: 'Accounts', dataIndex: 'account_count', key: 'account_count', width: 100 },
+    { title: 'Credentials', dataIndex: 'account_count', key: 'account_count', width: 100 },
     { title: 'Members', dataIndex: 'member_count', key: 'member_count', width: 100 },
     {
       title: 'Your permissions',

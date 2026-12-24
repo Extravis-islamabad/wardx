@@ -30,8 +30,8 @@ export default function Discovery() {
 
   return (
     <PageShell
-      title="Discovery"
-      description="Finds systems on your networks and accounts on your systems, and brings them into PAMX."
+      title="Find assets"
+      description="Finds systems on your networks and logins on your systems, and brings them into PAMX."
       actions={
         tab === 'rules' ? (
           <Button variant="primary" icon={<PlusOutlined />} onClick={() => setRule({ item: null })}>
@@ -90,7 +90,7 @@ export default function Discovery() {
         title={`Remove the ${removing?.kind ?? ''} ${removing?.item.name ?? ''}?`}
         description={
           removing?.kind === 'source'
-            ? 'Its list of findings goes too. Targets and accounts already imported stay.'
+            ? 'Its list of findings goes too. Assets and credentials already imported stay.'
             : 'What it already imported or ignored stays as it is.'
         }
         confirmLabel={`Remove ${removing?.kind ?? ''}`}

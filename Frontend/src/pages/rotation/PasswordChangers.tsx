@@ -35,11 +35,11 @@ export default function PasswordChangers() {
           {c.script.change.length > 0 && <Tag>Own password</Tag>}
           {c.script.reset.length > 0 && <Tag>Reset by another</Tag>}
           {c.script.save.length > 0 && <Tag>Saves</Tag>}
-          {c.script.accounts && <Tag>Lists accounts</Tag>}
+          {c.script.accounts && <Tag>Lists logins</Tag>}
         </Space>
       ),
     },
-    { title: 'Targets', dataIndex: 'target_count', key: 'target_count', width: 90 },
+    { title: 'Assets', dataIndex: 'target_count', key: 'target_count', width: 90 },
     {
       title: '',
       key: 'actions',
@@ -66,17 +66,17 @@ export default function PasswordChangers() {
 
   return (
     <PageShell
-      title="Password changers"
-      description="For systems PAMX does not know: write what it types to change a password. Pick one on a target with the platform Other."
+      title="Change scripts"
+      description="For systems PAMX does not know: write what it types to change a password. Pick one on an asset with the platform Other."
       actions={
         <Button variant="primary" icon={<PlusOutlined />} onClick={() => setEditing({ changer: null })}>
-          New password changer
+          New change script
         </Button>
       }
     >
       <DataTable<PasswordChanger>
         rowKey="id"
-        {...tableStateProps(changers, "Couldn't load password changers")}
+        {...tableStateProps(changers, "Couldn't load change scripts")}
         dataSource={changers.data}
         pagination={false}
         columns={columns}
@@ -85,8 +85,8 @@ export default function PasswordChangers() {
       <ConfirmModal
         open={deleting !== null}
         danger
-        title={`Delete the password changer ${deleting?.name ?? ''}?`}
-        description="No target uses it. This cannot be undone."
+        title={`Delete the change script ${deleting?.name ?? ''}?`}
+        description="No asset uses it. This cannot be undone."
         confirmLabel="Delete changer"
         onCancel={() => setDeleting(null)}
         onConfirm={async () => {

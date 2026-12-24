@@ -67,6 +67,10 @@ export enum ROUTES {
   CONNECT_APP = '/connect',
 }
 
+/** The list filtered by what was typed in the search box. */
+export const searchPath = (list: ROUTES, text: string): string => `${list}?${SEARCH_PARAM}=${encodeURIComponent(text)}`;
+export const SEARCH_PARAM = 'q';
+
 export const accountPath = (id: string): string => `${ROUTES.ACCOUNTS}/${id}`;
 export const desktopPath = (accountId: string): string => `/desktop/${accountId}`;
 export const vaultFolderPath = (id: string): string => `${ROUTES.ACCOUNTS}?folder=${id}`;

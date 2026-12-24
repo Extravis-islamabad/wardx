@@ -79,7 +79,7 @@ class DesktopTicketService:
         if target.protocol not in self._available:
             raise ConflictError(f"{_OPENED[target.protocol]} is not set up on this server")
         if account.secret_type != SecretType.PASSWORD:
-            raise ConflictError("This needs an account with a password")
+            raise ConflictError("This needs a credential with a password")
         ticket = f"{current_tenant().tenant_id}{_SEPARATOR}{secrets.token_urlsafe(32)}"
         await self._tickets.add(
             _hash(ticket),

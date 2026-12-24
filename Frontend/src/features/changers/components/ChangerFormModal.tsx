@@ -28,7 +28,7 @@ const LISTS = [
 ] as const;
 
 const LISTING = [
-  { name: 'list_send', label: 'List the accounts', hint: 'Optional, for Discovery: the command that shows them.' },
+  { name: 'list_send', label: 'List the logins', hint: 'Optional, for Discovery: the command that shows them.' },
   { name: 'list_line', label: 'A line looks like', hint: 'Like user {username} role {any}' },
   { name: 'list_admin', label: 'Privileged when it has', hint: 'Optional, like role admin' },
 ] as const;
@@ -75,7 +75,7 @@ export function ChangerFormModal({ open, changer, onClose }: ChangerFormModalPro
     <Modal
       open={open}
       width={920}
-      title={<ModalTitle>{editing ? `Edit ${changer?.name}` : 'New password changer'}</ModalTitle>}
+      title={<ModalTitle>{editing ? `Edit ${changer?.name}` : 'New change script'}</ModalTitle>}
       onCancel={onClose}
       footer={null}
       destroyOnHidden
@@ -92,7 +92,7 @@ export function ChangerFormModal({ open, changer, onClose }: ChangerFormModalPro
             type="warning"
             showIcon
             className="!mb-3"
-            title={`${changer.target_count} targets use this. Their next change uses what you save.`}
+            title={`${changer.target_count} assets use this. Their next change uses what you save.`}
           />
         )}
         <div className="grid grid-cols-1 gap-x-3 md:grid-cols-2">

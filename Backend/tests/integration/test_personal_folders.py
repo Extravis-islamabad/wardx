@@ -150,7 +150,7 @@ async def test_it_is_never_opened_or_rotated_and_can_be_switched_off(client, adm
     boss = await make_user(f"adm{tag()}", "admin")
     account = await entry(client, boss)
     opened = await client.post(f"/accounts/{account['id']}/desktop", headers=boss)
-    assert opened.status_code == 404 and "Target" in opened.text, opened.text
+    assert opened.status_code == 404 and "Asset" in opened.text, opened.text
     rotated = await client.post(
         f"/accounts/{account['id']}/rotate", headers=boss, json={"reason": "test"}
     )

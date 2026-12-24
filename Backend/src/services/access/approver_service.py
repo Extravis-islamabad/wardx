@@ -41,7 +41,7 @@ class ApproverService:
             return "This request has no approval level to decide"
         safe_id = request.account.safe_id
         if SafePermission.APPROVE not in await self._access.permissions(actor, safe_id):
-            return "You need 'approve' on this account's safe"
+            return "You need 'approve' on this credential's folder"
         kind = ApproverType(level.approver_type)
         if kind == ApproverType.USER and level.approver_key != str(actor.id):
             return f"Level {level.position} is decided by a named user"

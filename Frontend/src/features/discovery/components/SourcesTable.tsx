@@ -28,7 +28,7 @@ export function SourcesTable({ query, onEdit, onDelete }: SourcesTableProps) {
         <>
           <div>{s.name}</div>
           <div className="text-xs opacity-65">
-            {s.kind === 'network' ? s.cidrs.join(', ') : `Accounts, as ${s.account_label ?? ''}`}
+            {s.kind === 'network' ? s.cidrs.join(', ') : `Credentials, as ${s.account_label ?? ''}`}
           </div>
         </>
       ),

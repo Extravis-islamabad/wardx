@@ -7,16 +7,16 @@ type StatusTagProps = {
   variant?: StatusVariant;
 };
 
-const BASE = '!m-0 !px-2 !py-0 !rounded !shadow-none';
+const BASE = '!m-0 !px-2.5 !py-0 !rounded-full !shadow-none';
 
 const classNames: Record<StatusVariant, string> = {
-  [StatusVariant.SUCCESS]: `${BASE} !bg-(--success) !border-(--success) !text-(--status-on-solid)`,
-  [StatusVariant.DANGER]: `${BASE} !bg-(--error) !border-(--error) !text-(--status-on-solid)`,
-  [StatusVariant.WARNING]: `${BASE} !bg-(--warning) !border-(--warning) !text-(--status-on-warning)`,
-  [StatusVariant.INFO]: `${BASE} !bg-(--status-info) !border-(--status-info) !text-(--status-on-solid)`,
-  [StatusVariant.PRIMARY]: `${BASE} !bg-(--status-primary) !border-(--status-primary) !text-(--status-on-primary)`,
+  [StatusVariant.SUCCESS]: `${BASE} wx-tint [--tint:var(--success)] !text-(--success-text)`,
+  [StatusVariant.DANGER]: `${BASE} wx-tint [--tint:var(--error)] !text-(--error-text)`,
+  [StatusVariant.WARNING]: `${BASE} wx-tint [--tint:var(--warning)] !text-(--warning-text)`,
+  [StatusVariant.INFO]: `${BASE} wx-tint [--tint:var(--info)] !text-(--info-text)`,
+  [StatusVariant.PRIMARY]: `${BASE} !bg-(--pill-bg) !border-(--pill-border) !text-(--pill-text)`,
   [StatusVariant.NEUTRAL]: `${BASE} !bg-(--status-neutral) !border-(--status-neutral) !text-(--status-on-neutral)`,
-  [StatusVariant.OUTLINE]: '!m-0 !px-1.5 !py-0 !rounded !shadow-none !bg-transparent !border-(--border) !text-(--foreground)',
+  [StatusVariant.OUTLINE]: `${BASE} !bg-transparent !border-(--border) !text-(--foreground)`,
 };
 
 /** Every chip in the console. Without a variant, the label is read as an API status word. */

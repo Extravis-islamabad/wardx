@@ -136,7 +136,7 @@ class EventRuleService:
         values["actions"] = list(dict.fromkeys(values["actions"]))
         values["recipients"] = list(dict.fromkeys(values["recipients"]))
         if set(values["recipients"]) - (await self._readers()).keys():
-            raise InvalidRule("Only people who may see the audit trail can be told about events")
+            raise InvalidRule("Only people who may see the activity log can be told about events")
         if values["safe_id"] and values["safe_id"] not in await self._repo.parents():
             raise NotFoundError("Folder not found")
         if url == "":

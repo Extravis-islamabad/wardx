@@ -15,7 +15,7 @@ export default function EventRules() {
 
   return (
     <PageShell
-      title="Event rules"
+      title="Alerts and automation"
       description="When something happens in PAMX, tell people, call a web address or change the password."
       actions={
         <Button variant="primary" icon={<PlusOutlined />} onClick={() => setEditing({ item: null })}>

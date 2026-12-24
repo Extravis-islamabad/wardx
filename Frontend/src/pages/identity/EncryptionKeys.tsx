@@ -20,7 +20,7 @@ const PURPOSES: Record<KeyPurpose, { title: string; protects: string; after: str
   },
   audit: {
     title: 'Audit key',
-    protects: 'The chain that shows whether the audit trail was changed.',
+    protects: 'The chain that shows whether the activity log was changed.',
     after: 'New events use the new version. Older ones are still checked with theirs.',
   },
 };

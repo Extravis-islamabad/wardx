@@ -17,7 +17,7 @@ const STATUSES: { value: FindingStatus; label: string }[] = [
 ];
 const KINDS: { value: FindingKind; label: string }[] = [
   { value: 'target', label: 'Systems' },
-  { value: 'account', label: 'Accounts' },
+  { value: 'account', label: 'Credentials' },
 ];
 
 /** What the scans found, to bring in or to ignore. */

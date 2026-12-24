@@ -110,7 +110,7 @@ export function ApprovalPolicyTab({ safe, canEdit }: { safe: Safe; canEdit: bool
             <FormField
               label="Multi-use"
               htmlFor="policy-multi"
-              hint="Off: one check-out or gateway session per approval."
+              hint="Off: one use or session per approval."
             >
               <Controller
                 control={control}

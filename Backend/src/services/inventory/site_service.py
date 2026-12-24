@@ -87,7 +87,7 @@ class SiteService:
         site = await self.get(site_id)
         if await self._repo.in_use(site_id):
             raise ConflictError(
-                f"{site.name} is still in use: move its targets and discovery sources first"
+                f"{site.name} is still in use: move its assets and discovery sources first"
             )
         await self._alerts.clear(ALERT, site_id)
         await self._repo.delete(site_id)
@@ -186,8 +186,9 @@ class SiteService:
                 await self._alerts.raise_alert(
                     SYSTEM_ACTOR,
                     kind=ALERT,
-                    message=f"No engine of the site {site.name} is connected: PAMX cannot reach "
-                    f"its {site.target_count} targets",
+                    message=f"No engine of the remote network {site.name} is connected: "
+                    "PAMX cannot reach "
+                    f"its {site.target_count} assets",
                     object_type="site",
                     object_id=site.id,
                 )

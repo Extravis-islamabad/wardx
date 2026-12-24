@@ -24,7 +24,7 @@ export function AccountsTable({ query, pagination, actions, folderPermissions, e
   const columns: TableProps<Account>['columns'] = [
     { title: '', key: 'star', width: 36, render: (_, a) => <StarButton account={a} /> },
     {
-      title: 'Account',
+      title: 'Credential',
       key: 'username',
       render: (_, a) => (
         <>
@@ -67,7 +67,7 @@ export function AccountsTable({ query, pagination, actions, folderPermissions, e
   return (
     <DataTable<Account>
       rowKey="id"
-      {...tableStateProps(query, "Couldn't load accounts")}
+      {...tableStateProps(query, "Couldn't load credentials")}
       dataSource={query?.data?.data}
       pagination={pagination}
       columns={columns}

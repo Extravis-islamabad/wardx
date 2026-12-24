@@ -42,7 +42,7 @@ const toTreeData = (nodes: FolderNode[]): TreeDataNode[] =>
     children: toTreeData(n.children),
   }));
 
-/** The vault inside the sidebar: personal shelves, then the folder tree. */
+/** The vault's folders: personal shelves, then the folder tree. */
 export function VaultPanel() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -97,7 +97,7 @@ export function VaultPanel() {
     <>
       <PanelLink
         icon={<AppstoreOutlined />}
-        label="Everything"
+        label="All credentials"
         active={onList && !shelf && !folderId}
         onClick={() => open()}
       />
@@ -119,7 +119,7 @@ export function VaultPanel() {
         />
       )}
       <PanelLabel>Folders</PanelLabel>
-      <div className="pr-4 pb-1 pl-10">
+      <div className="px-3 pb-2">
         <Input
           size="small"
           allowClear
@@ -130,16 +130,16 @@ export function VaultPanel() {
         />
       </div>
       {folders.isLoading ? (
-        <Skeleton active title={false} className="pr-4 pl-10" />
+        <Skeleton active title={false} className="px-5" />
       ) : folders.isError ? (
         <div className="p-2">
           <ErrorState error={folders.error} title="Couldn't load folders" onRetry={() => void folders.refetch()} />
         </div>
       ) : treeData.length === 0 ? (
-        <p className="m-0 py-1 pl-10 text-[13px] text-(--nav-item-color)">{filter ? 'No match' : 'No folders yet'}</p>
+        <p className="m-0 px-5 py-1 text-[13px] text-(--nav-item-color)">{filter ? 'No match' : 'No folders yet'}</p>
       ) : (
         <Tree
-          className="wardx-tree pr-3! pl-7!"
+          className="wardx-tree px-2!"
           blockNode
           showIcon
           treeData={treeData}

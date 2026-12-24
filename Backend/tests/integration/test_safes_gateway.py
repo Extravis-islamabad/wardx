@@ -87,5 +87,5 @@ async def test_use_connects_without_retrieve_and_list_alone_is_refused(
         f"User-Passw0rd-{outsider_name}",
     )
     result = await conn.run(timeout=5)
-    assert result.exit_status == 1 and f"No account '{DEVICE_USER}'" in result.stderr
+    assert result.exit_status == 1 and f"No credential '{DEVICE_USER}'" in result.stderr
     conn.close()

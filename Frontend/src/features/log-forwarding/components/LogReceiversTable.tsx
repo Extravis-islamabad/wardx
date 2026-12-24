@@ -88,7 +88,7 @@ export function LogReceiversTable({ query, onEdit, onDelete }: LogReceiversTable
       dataSource={query.data}
       pagination={false}
       columns={columns}
-      locale={{ emptyText: 'No log server yet. The audit trail stays in PAMX only.' }}
+      locale={{ emptyText: 'No log server yet. The activity log stays in PAMX only.' }}
       scroll={{ x: 'max-content' }}
     />
   );

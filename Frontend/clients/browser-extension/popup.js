@@ -99,7 +99,7 @@ async function loadSite() {
   if (!host) return;
   const accounts = await ask('forSite', { host });
   $('site').replaceChildren(...accounts.map((a) => accountRow(a, true)));
-  if (!accounts.length) $('site').append(row('No account for this site', 'Save one below, or find it by name'));
+  if (!accounts.length) $('site').append(row('Nothing saved for this site', 'Save one below, or find it by name'));
 }
 
 async function loadMine() {

@@ -197,7 +197,7 @@ async def test_saving_exporting_and_scheduling(custom, lab):
     resp = await custom.call("POST", "/custom/export", json=body)
     rows = [*csv.DictReader(io.StringIO(resp.content.decode("utf-8-sig")))]
     accounts = {a["username"] for a in lab["all"]}
-    assert {r["Account"] for r in rows} == accounts
+    assert {r["Credential"] for r in rows} == accounts
 
     when = {"frequency": "daily", "hour": 8, "kind": "custom", "name": f"s-{tag()}"}
     await custom.call("POST", "/schedules", 422, json=when)

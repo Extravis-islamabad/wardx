@@ -69,7 +69,7 @@ export function TemplateFormModal({ open, template, onClose }: TemplateFormModal
           <FormField
             label="Main secret"
             htmlFor="template-secret-type"
-            hint={template?.account_count ? 'Fixed while accounts use this template' : undefined}
+            hint={template?.account_count ? 'Fixed while credentials use this type' : undefined}
           >
             <Controller
               control={control}
@@ -95,7 +95,7 @@ export function TemplateFormModal({ open, template, onClose }: TemplateFormModal
         </FormField>
         <FormField
           label="Extra fields"
-          hint="Every account already has a user name, its main secret and a description."
+          hint="Every credential already has a user name, its main secret and a description."
           error={errors.fields?.message ?? errors.fields?.root?.message}
         >
           <TemplateFieldsEditor control={control} errors={errors} setValue={setValue} />

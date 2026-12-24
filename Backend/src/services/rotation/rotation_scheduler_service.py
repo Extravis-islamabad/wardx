@@ -178,7 +178,7 @@ async def flag_empty(
     await alerts.raise_alert(
         SYSTEM_ACTOR,
         kind="account.high_risk_empty_password",
-        message=f"Account {username} has an empty password (high risk)",
+        message=f"Credential {username} has an empty password (high risk)",
         object_type="account",
         object_id=account_id,
         details={"account_id": str(account_id), "safe_id": str(safe_id)},

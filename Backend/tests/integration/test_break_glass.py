@@ -213,7 +213,7 @@ async def test_holder_cannot_turn_their_own_mfa_off(client, admin, make_user):
         headers=holder["headers"],
         json={"code": totp.code_at(holder["seed"], totp.current_step() + 1)},
     )
-    assert resp.status_code == 409 and "break-glass" in resp.json()["error"]["message"]
+    assert resp.status_code == 409 and "emergency access" in resp.json()["error"]["message"]
 
 
 async def test_mfa_reset_revokes_and_regrant_needs_another_admin(client, admin, make_user):

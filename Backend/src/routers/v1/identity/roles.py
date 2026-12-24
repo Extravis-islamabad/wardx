@@ -40,9 +40,9 @@ router = APIRouter(prefix="/roles", tags=["roles"])
 
 _BUILT_IN = {
     Role.ADMIN: ("Administrator", "Runs PAMX. Sees no secret without folder membership."),
-    Role.APPROVER: ("Approver", "Uses accounts and decides access requests."),
+    Role.APPROVER: ("Approver", "Uses credentials and decides access requests."),
     Role.AUDITOR: ("Auditor", "Reads everything that happened, changes nothing."),
-    Role.USER: ("User", "Uses the accounts their folders give them."),
+    Role.USER: ("User", "Uses the credentials their folders give them."),
 }
 
 

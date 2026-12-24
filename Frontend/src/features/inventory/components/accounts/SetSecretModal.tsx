@@ -33,7 +33,7 @@ export function SetSecretModal({ account, onClose }: { account: Account | null; 
     if (!account) return;
     try {
       await setSecret({ id: account.id, value: snmpPayload(snmpSecret) });
-      notify.success('Secret stored as a new version');
+      notify.success('Stored as a new version');
       onClose();
     } catch {
       // apiClient's interceptor already toasted the failure.
@@ -44,7 +44,7 @@ export function SetSecretModal({ account, onClose }: { account: Account | null; 
     if (!account) return;
     try {
       await setSecret({ id: account.id, value: values.value });
-      notify.success('Secret stored as a new version');
+      notify.success('Stored as a new version');
       onClose();
     } catch {
       // apiClient's interceptor already toasted the failure.
@@ -54,14 +54,14 @@ export function SetSecretModal({ account, onClose }: { account: Account | null; 
   return (
     <Modal
       open={!!account}
-      title={<ModalTitle>{`Set secret — ${account?.username}@${account?.target?.name}`}</ModalTitle>}
+      title={<ModalTitle>{`Password or key of ${account?.username}@${account?.target?.name}`}</ModalTitle>}
       onCancel={onClose}
       footer={null}
       destroyOnHidden
     >
       <Box className="px-2 border-0">
         <Text variant="caption" className="mb-3">
-          Stores the value the account currently has on the target. It does not change anything on the device.
+          Stores the value the credential currently has on the asset. It does not change anything on the device.
         </Text>
         {snmp ? (
           <SnmpSecretFields value={snmpSecret} onChange={setSnmpSecret} />

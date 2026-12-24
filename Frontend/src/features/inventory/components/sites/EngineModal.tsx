@@ -14,8 +14,7 @@ function Start({ site, engine }: { site: Site; engine: SiteEngine }) {
   return (
     <>
       <Text variant="caption" className="mb-2">
-        Run this on {engine.name}. It keeps one outgoing SSH connection to PAMX open; no port has to be opened towards
-        the site.
+        Run this on {engine.name}. It keeps one outgoing SSH connection to PAMX open; no port has to be opened towards that network.
       </Text>
       {setup.data && !setup.data.known_host && (
         <Alert className="!mb-3" type="warning" showIcon title="The gateway has not told its key yet. Open this again in a minute." />
@@ -60,7 +59,7 @@ export function EngineModal({ site, engine, onClose }: { site: Site; engine: Sit
         ) : (
           <>
             <Text variant="caption" className="mb-2">
-              An engine is any Linux machine in the site that can reach its systems and PAMX. Make its key there:
+              An engine is any Linux machine in that network that can reach its systems and PAMX. Make its key there:
             </Text>
             <Commands text={MAKE_KEY} />
             <FormField label="Name of the machine" htmlFor="engine-name" required>

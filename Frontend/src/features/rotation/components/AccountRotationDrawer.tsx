@@ -18,12 +18,12 @@ const DRAWER_SIZE = 960;
 
 function blockers(r: AccountRotation): string[] {
   const out: string[] = [];
-  if (r.non_rotatable_reason) out.push(`This target is ${r.non_rotatable_reason}.`);
+  if (r.non_rotatable_reason) out.push(`This asset is ${r.non_rotatable_reason}.`);
   else if (r.secret_refusal) out.push(`${r.secret_refusal}.`);
   if (!r.rotation_enabled) out.push('Rotation is switched off on this PAMX instance (WARDX_ROTATION_ENABLED).');
-  if (!r.rotation_allowed) out.push('Rotation is not allowed on this target (edit the target to allow it).');
+  if (!r.rotation_allowed) out.push('Rotation is not allowed on this asset (edit the asset to allow it).');
   if (r.identity_blocker) out.push(r.identity_blocker);
-  else if (r.protocol === 'ssh' && !r.host_key_pinned) out.push('The target has no pinned SSH host key (Targets → Learn host key).');
+  else if (r.protocol === 'ssh' && !r.host_key_pinned) out.push('The asset has no pinned SSH host key (Assets → Learn host key).');
   return out;
 }
 
@@ -47,7 +47,7 @@ function RotationStatus({ account, canManage }: { account: Account; canManage: b
           type="error"
           showIcon
           title="Verify untrustworthy: the device accepted a wrong password."
-          description="The new password is stored but not verified. Normal check-outs and sessions are blocked until an administrator confirms (accepting the risk) or reconciles it; break-glass still works."
+          description="The new password is stored but not verified. Nobody can use it until an administrator confirms (accepting the risk) or reconciles it; emergency access still works."
         />
       )}
       {r.sync_status === 'confirmed_untrustworthy' && (
@@ -166,7 +166,7 @@ function RotationSettings({ account, canManage }: { account: Account; canManage:
         className="!mb-3"
         type="info"
         showIcon
-        title="Account settings can only make the folder's policy stricter: the shorter interval and the longer password win, and after-use rotation is on if either says so."
+        title="Credential settings can only make the folder's policy stricter: the shorter interval and the longer password win, and after-use rotation is on if either says so."
       />
       <FormField label="Rotate after every use" htmlFor="rot-after-use">
         <Switch id="rot-after-use" checked={afterUse} disabled={!canManage} onChange={setAfterUse} />
@@ -176,12 +176,12 @@ function RotationSettings({ account, canManage }: { account: Account; canManage:
           <InputNumber id="rot-interval" className="!w-full" min={1} max={3650} disabled={!canManage} value={interval} onChange={(v) => setInterval(v)} />
         </FormField>
         {account.secret_type !== 'ssh_key' && !rotation.data?.made_by_provider && (
-          <FormField label="Password length" htmlFor="rot-length" hint="Clamped to the target's maximum">
+          <FormField label="Password length" htmlFor="rot-length" hint="Clamped to the asset's maximum">
             <InputNumber id="rot-length" className="!w-full" min={12} max={128} disabled={!canManage} value={length} onChange={(v) => setLength(v ?? 24)} />
           </FormField>
         )}
       </div>
-      <FormField label="Reconcile account" htmlFor="rot-reconcile" hint="Another account on the same target, e.g. one allowed to run chpasswd (for SSH keys: sh as this account) through sudo">
+      <FormField label="Reconcile account" htmlFor="rot-reconcile" hint="Another credential of the same asset, e.g. one allowed to run chpasswd (for SSH keys: sh as this account) through sudo">
         <Select
           id="rot-reconcile"
           allowClear

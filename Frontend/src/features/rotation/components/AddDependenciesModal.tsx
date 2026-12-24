@@ -77,7 +77,7 @@ export function AddDependenciesModal({ account, onClose }: { account: Account; o
             />
           </FormField>
         )}
-        <FormField label="Sign in there as" htmlFor="dep-via" hint="An administrator account of that computer">
+        <FormField label="Sign in there as" htmlFor="dep-via" hint="An administrator credential of that computer">
           <Select
             id="dep-via"
             className="w-full"

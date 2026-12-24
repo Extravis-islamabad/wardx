@@ -33,10 +33,10 @@ def coverage_response(dto: BreakGlassCoverageDTO) -> BreakGlassCoverageResponse:
     if dto.warning:
         n = dto.eligible_holders
         message = (
-            f"{n} eligible break-glass holder{'s' if n != 1 else ''} (local, active, MFA "
+            f"{n} eligible emergency access holder{'s' if n != 1 else ''} (local, active, MFA "
             f"enrolled); at least {MIN_BREAK_GLASS_HOLDERS} are needed. "
             + (
-                "Nobody can use break-glass."
+                "Nobody can use emergency access."
                 if n == 0
                 else "One holder is a single point of failure: an MFA reset revokes the grant."
             )

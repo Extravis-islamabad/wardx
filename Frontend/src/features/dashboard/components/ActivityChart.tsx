@@ -29,13 +29,13 @@ export function ActivityChart({ data, loading }: { data?: DashboardActivity; loa
 
   return (
     <SectionCard
-      title={data?.own_only ? 'Your weekly use' : 'Weekly vault use'}
+      title={data?.own_only ? 'Your weekly use' : 'Use per week'}
       loading={loading}
       className="wx-surface"
       extra={<span className="text-[13px] text-(--muted-foreground)">Last {weeks.length} weeks</span>}
     >
       <div className="mb-3 flex flex-wrap gap-4 text-[13px] text-(--muted-foreground)">
-        <Swatch color="var(--chart-2)">Check-outs</Swatch>
+        <Swatch color="var(--chart-2)">Credentials used</Swatch>
         <Swatch color="var(--chart-1)">Sessions</Swatch>
       </div>
       <div ref={ref}>
@@ -52,7 +52,7 @@ export function ActivityChart({ data, loading }: { data?: DashboardActivity; loa
                     <>
                       <div>Week of {dayjs(w.week_start).format('MMM D')}</div>
                       <div>
-                        <b>{w.checkouts}</b> check-outs
+                        <b>{w.checkouts}</b> used
                       </div>
                       <div>
                         <b>{w.sessions}</b> sessions
@@ -75,8 +75,8 @@ export function ActivityChart({ data, loading }: { data?: DashboardActivity; loa
         )}
       </div>
       <ChartTable
-        caption="Check-outs and sessions per week"
-        head={['Week', 'Check-outs', 'Sessions']}
+        caption="Credentials used and sessions per week"
+        head={['Week', 'Credentials used', 'Sessions']}
         rows={weeks.map((w) => [w.week_start, w.checkouts, w.sessions])}
       />
     </SectionCard>

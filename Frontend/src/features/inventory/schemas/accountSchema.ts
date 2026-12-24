@@ -3,7 +3,7 @@ import { DEFAULT_SECRET_TYPE } from '@/constants/enums/inventory';
 import type { Account } from '@/services/inventory-services';
 
 export const accountFormSchema = z.object({
-  target_id: z.string().min(1, 'Choose a target'),
+  target_id: z.string().min(1, 'Choose an asset'),
   safe_id: z.string().min(1, 'Choose a folder'),
   username: z.string().trim().min(1, 'Required').max(255),
   secret_type: z.string(),

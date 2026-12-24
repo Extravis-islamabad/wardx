@@ -10,7 +10,7 @@
     min-height: 100%;
   }
   body {
-    background-color: var(--background);
+    background: var(--ambient) fixed no-repeat var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
   }
@@ -45,6 +45,7 @@
   }
   /* A long modal scrolls its body under a fixed title, never the page behind it. */
   .ant-modal .ant-modal-container {
+    border: 1px solid var(--border);
     display: flex;
     flex-direction: column;
     max-height: calc(100dvh - 124px);
@@ -62,36 +63,88 @@
   }
 }
 
-/* ── Sidebar ──────────────────────────────────────────────────────────
-   It is purple in both themes, so antd's parts inside it take the nav colours.
+/* ── Menu ─────────────────────────────────────────────────────────────
+   It is navy in both themes, so antd's parts inside it take the nav colours.
    Outside the layer: antd's own styles are unlayered and would win. */
-.wx-nav-tools .ant-btn-text,
-.wx-nav-tools .ant-badge {
-  color: var(--nav-item-color) !important;
-}
-.wx-nav-tools .ant-btn-text:hover {
-  color: var(--nav-foreground) !important;
-  background: var(--nav-hover-bg) !important;
-}
-.wx-sidebar .ant-input-affix-wrapper {
+.wx-nav .ant-input-affix-wrapper {
   background: var(--nav-hover-bg);
-  border-color: transparent;
+  border-color: var(--nav-divider);
   color: var(--nav-foreground);
 }
-.wx-sidebar .ant-input-affix-wrapper input {
+.wx-nav .ant-input-affix-wrapper input {
   color: var(--nav-foreground);
 }
-.wx-sidebar .ant-input-affix-wrapper input::placeholder,
-.wx-sidebar .ant-input-clear-icon {
+.wx-nav .ant-input-affix-wrapper input::placeholder,
+.wx-nav .ant-input-clear-icon {
   color: var(--nav-item-color);
 }
-.wx-sidebar :focus-visible {
+.wx-nav :focus-visible {
   outline-color: var(--nav-accent);
 }
-.wx-sidebar-scroll {
+.wx-nav {
   background: var(--nav-background);
   scrollbar-width: thin;
   scrollbar-color: var(--nav-selected-bg) transparent;
+}
+.wx-rail-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--nav-divider);
+  border-radius: 12px;
+  background: var(--nav-hover-bg);
+  font-size: 17px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+button:hover > .wx-rail-icon {
+  border-color: rgba(59, 107, 255, 0.5);
+}
+[aria-current='true'] > .wx-rail-icon {
+  border-color: rgba(0, 212, 255, 0.45);
+  background: linear-gradient(145deg, #00a6d6, #2554e8 55%, #1e40af);
+  box-shadow: 0 0 20px rgba(59, 107, 255, 0.4);
+}
+
+/* The bar over every page. */
+.wx-topbar {
+  background: var(--topbar);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.wx-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.wx-tabs::-webkit-scrollbar {
+  display: none;
+}
+.ant-app .wx-tab {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.ant-app .wx-tab:hover {
+  color: var(--foreground);
+}
+.ant-app .wx-tab[aria-current='page'] {
+  border-color: var(--pill-border);
+  background: var(--pill-bg);
+  color: var(--pill-text);
 }
 .wardx-tree.ant-tree {
   background: transparent;
@@ -134,88 +187,54 @@
 
 /* antd's dark algorithm dims the link colour below a readable contrast. */
 a.ant-typography,
-.ant-app a:not([class*='ant-']) {
-  color: var(--primary);
+.ant-app a:not([class*='ant-']):not([class*='wx-']) {
+  color: var(--link);
 }
 a.ant-typography:hover,
-.ant-app a:not([class*='ant-']):hover {
-  color: var(--primary-hover);
+.ant-app a:not([class*='ant-']):not([class*='wx-']):hover {
+  color: var(--link-hover);
 }
 
-/* ── Where you are ────────────────────────────────────────────────────
-   Connected arrows above the page: the sidebar's purple, and amber for this screen. */
+/* ── Where you are inside the vault: each folder down to this one ─────── */
 .wx-trail {
-  --tip: 12px;
   display: flex;
   flex-wrap: wrap;
-  row-gap: 4px;
+  align-items: center;
   margin: 0;
   padding: 0;
   list-style: none;
+  font-size: 13px;
 }
 .wx-trail > li {
+  display: flex;
   min-width: 0;
   max-width: 100%;
 }
-.wx-trail > li + li {
-  margin-left: calc(4px - var(--tip));
+.wx-trail > li + li::before {
+  content: '›';
+  padding: 0 8px;
+  color: var(--muted-foreground);
 }
 .ant-app .wx-trail .wx-trail-step {
-  display: flex;
-  align-items: center;
-  max-width: 260px;
-  height: 34px;
-  padding: 0 calc(var(--tip) + 8px);
-  background: var(--nav-background);
-  color: var(--nav-foreground);
-  font-size: 13px;
-  font-weight: 600;
+  max-width: 240px;
+  overflow: hidden;
+  color: var(--muted-foreground);
   text-decoration: none;
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--tip)) 0,
-    100% 50%,
-    calc(100% - var(--tip)) 100%,
-    0 100%,
-    var(--tip) 50%
-  );
-  transition: background-color 0.15s ease;
-}
-.ant-app .wx-trail > li:first-child .wx-trail-step {
-  clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ant-app .wx-trail a.wx-trail-step:hover {
-  background: var(--nav-selected-bg);
-  color: var(--nav-foreground);
-}
-/* The arrow shape clips an outer outline, so focus shows as an underline. */
-.ant-app .wx-trail a.wx-trail-step:focus-visible {
-  outline: none;
-  background: var(--nav-selected-bg);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: var(--foreground);
 }
 .ant-app .wx-trail .wx-trail-here {
-  background: var(--accent);
-  color: var(--accent-foreground);
+  color: var(--foreground);
+  font-weight: 600;
 }
 
-/* A sidebar area folding open and shut. Closed content leaves the tab order. */
-.wx-fold {
-  display: grid;
-  grid-template-rows: 0fr;
-  visibility: hidden;
-  transition:
-    grid-template-rows 0.22s ease,
-    visibility 0.22s;
-}
-.wx-fold[data-open='true'] {
-  grid-template-rows: 1fr;
-  visibility: visible;
-}
-.wx-fold > * {
-  min-height: 0;
-  overflow: hidden;
+/* Steps on the dashboard are whole rows, not link text. */
+.ant-app .wx-step {
+  color: inherit;
+  text-decoration: none;
 }
 
 .wx-page-enter {
@@ -227,28 +246,38 @@ a.ant-typography:hover,
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wx-fold,
-  .wx-trail-step {
-    transition: none;
-  }
-  .wx-page-enter {
+  /* Steps on the dashboard are whole rows, not link text. */
+.ant-app .wx-step {
+  color: inherit;
+  text-decoration: none;
+}
+
+.wx-page-enter {
     animation: none;
   }
 }
 
-/* Cards lift off the ground instead of wearing an outline. */
+/* Cards: a thin blue edge that lights up under the pointer. */
 .wx-surface {
+  border: 1px solid var(--border);
   box-shadow: var(--lift);
+  transition: border-color 0.2s ease;
 }
-.wx-surface.ant-card {
-  border-color: transparent;
+.wx-surface:hover {
+  border-color: var(--edge-hover);
+}
+.ant-card .ant-card-head {
+  border-bottom-color: transparent;
+}
+.ant-card .ant-card-head + .ant-card-body {
+  padding-top: 4px;
 }
 
 /* ── Page action bar ──────────────────────────────────────────────────
    antd sizes Search / Input / Select to 100% of their parent; in the action
    bar that pushed the buttons onto a second row. Give fields a fixed width
    so the bar stays one row and every control shares the same height. */
-/* The page's main action is amber; confirm buttons elsewhere stay purple. */
+/* The page's main action stands out most; confirm buttons elsewhere stay blue. */
 .wx-page-actions {
   --primary: var(--accent);
   --primary-hover: var(--accent-hover);
@@ -266,14 +295,36 @@ a.ant-typography:hover,
   width: 280px;
 }
 
+/* Blue buttons glow. */
+.ant-btn-primary:not(:disabled),
+.wx-glow:not(:disabled) {
+  box-shadow: var(--glow);
+}
+.wx-page-actions .wx-glow {
+  box-shadow: none;
+}
+
 /* ── Tables ─────────────────────────────────────────────────────────── */
 .ant-table-wrapper .ant-table-pagination.ant-pagination {
   margin: 8px 0 0;
 }
 
+/* Badges: the status colour as a tint, its readable shade as text. */
+.ant-tag.wx-tint {
+  background: color-mix(in srgb, var(--tint) 14%, transparent);
+  border-color: color-mix(in srgb, var(--tint) 45%, transparent);
+}
+
 /* ── Tooltips ─────────────────────────────────────────────────────────
    Tooltip wears the card surface (see antdThemeConfig); antd has no border token. */
 .ant-tooltip .ant-tooltip-inner {
+  border: 1px solid var(--border);
+}
+
+/* Lists that open over a dark page need an edge. */
+.ant-select-dropdown,
+.ant-dropdown .ant-dropdown-menu,
+.ant-picker-dropdown .ant-picker-panel-container {
   border: 1px solid var(--border);
 }
 

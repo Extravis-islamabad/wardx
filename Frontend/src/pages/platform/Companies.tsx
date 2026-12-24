@@ -27,7 +27,7 @@ export default function Companies() {
   return (
     <PageShell
       title="Companies"
-      description="Each company has its own database, users, vault and audit trail. You manage the list, not what is inside."
+      description="Each company has its own database, users, vault and activity log. You manage the list, not what is inside."
       actions={
         <Button variant="primary" icon={<PlusOutlined />} onClick={() => setAdding(true)}>
           Add company

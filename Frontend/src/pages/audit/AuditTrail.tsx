@@ -20,7 +20,7 @@ export default function AuditTrail() {
   return (
     <PageShell
       kpis={<AuditKpis />}
-      title="Audit trail"
+      title="Activity log"
       description="Every action in PAMX, who did it and from where. Events cannot be edited or deleted."
       actions={
         <>

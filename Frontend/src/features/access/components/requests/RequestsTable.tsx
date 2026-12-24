@@ -32,7 +32,7 @@ export function RequestsTable({
 }: RequestsTableProps) {
   const columns: TableProps<AccessRequest>['columns'] = [
     {
-      title: 'Account',
+      title: 'Credential',
       key: 'account',
       render: (_, r) => (
         <>
@@ -99,7 +99,7 @@ export function RequestsTable({
             )}
             {r?.status === RequestStatus.APPROVED && mine && (
               <Button variant="primary" size="small" loading={checkingOutId === r.id} onClick={() => onCheckout(r)}>
-                Check out
+                Get access
               </Button>
             )}
             {(r?.status === RequestStatus.PENDING || r?.status === RequestStatus.APPROVED) && mine && (

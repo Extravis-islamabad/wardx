@@ -12,9 +12,9 @@ type ButtonSize = 'small' | 'medium' | 'large';
 const variantClasses: Record<ButtonVariant, string> = {
   default: '',
   primary:
-    'bg-(--primary)! text-(--primary-foreground)! border-(--primary)! hover:bg-(--primary-hover)! hover:border-(--primary-hover)!',
+    'wx-glow bg-(--primary)! text-(--primary-foreground)! border-(--primary)! hover:bg-(--primary-hover)! hover:border-(--primary-hover)!',
   outline: 'bg-transparent! border! border-(--border)! text-(--foreground)! hover:bg-(--muted)!',
-  ghost: 'bg-transparent! border-0! text-(--primary)! hover:bg-(--muted)!',
+  ghost: 'bg-transparent! border-0! text-(--link)! hover:bg-(--muted)!',
   admin: 'bg-(--card)! border! border-(--border)! text-(--foreground)! hover:bg-(--muted)!',
   danger:
     'bg-(--danger)! text-(--status-on-solid)! border-(--danger)! hover:bg-(--danger-hover)! hover:border-(--danger-hover)!',
@@ -23,7 +23,7 @@ const variantClasses: Record<ButtonVariant, string> = {
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  small: 'h-[26px]! px-2.5! text-[12px]! font-semibold! leading-none!',
+  small: 'shadow-none! h-[26px]! px-2.5! text-[12px]! font-semibold! leading-none!',
   medium: '',
   large: 'px-6! py-3! text-lg!',
 };

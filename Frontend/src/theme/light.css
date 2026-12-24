@@ -1,90 +1,104 @@
-/* PAMX light theme: white cards on a cool ground, a purple sidebar, amber for the page's
-   main action. Every colour in the app resolves through these tokens. */
+/* PAMX light theme: white cards on a cool ground, the same navy menu, electric blue for
+   actions. Every colour in the app resolves through these tokens. */
 html[data-theme='light'] {
   /* Surfaces */
-  --background: #eae9f1;
-  --foreground: #1d1a2b;
+  --background: #eef2fb;
+  --foreground: #0b1226;
   --card: #ffffff;
-  --card-secondary: #ffffff;
-  --muted: #f3f1f8;
-  --muted-foreground: #5a5670;
+  --card-secondary: #f7f9ff;
+  --muted: #edf1fb;
+  --muted-foreground: #4a5876;
   --input: #ffffff;
-  --border: #dcd9e6;
+  --border: #d3dcf0;
   /* Modal / overlay scrim. */
-  --scrim: rgba(29, 20, 52, 0.55);
+  --scrim: rgba(5, 8, 20, 0.55);
 
-  /* Purple: links, tabs, switches and confirm buttons. */
-  --primary: #5b2bb5;
-  --primary-hover: #47208f;
+  /* Electric blue: tabs, switches and confirm buttons (links use --link). */
+  --primary: #2554e8;
+  --primary-hover: #1e40af;
   --primary-foreground: #ffffff;
-  --ring: #5b2bb5;
+  --ring: #2554e8;
   --danger: #dc2626;
   --danger-hover: #b91c1c;
 
-  /* Status fills. Blue for info, so it never reads as the purple accent. */
+  /* Status fills. Sky blue for info, beside the electric blue accent. */
   --success: #15803d;
   --error: #dc2626;
   --warning: #ff8c00;
-  --info: #2563eb;
+  --info: #0369a1;
 
   /* Status as text on light surfaces: darker shades that keep WCAG AA. */
   --success-text: #166534;
   --warning-text: #854400;
   --error-text: #a8141c;
-  --info-text: #1d4ed8;
+  --info-text: #075985;
 
   /* Status tag (badge) palette — drives StatusTag variants */
-  --status-info: #2563eb;
-  --status-primary: #5b2bb5;
-  --status-neutral: #dcd9e6;
+  --status-info: #0369a1;
+  --status-primary: #2554e8;
+  --status-neutral: #d3dcf0;
   --status-on-solid: #ffffff;
   --status-on-primary: #ffffff;
-  --status-on-warning: #1d1a2b;
-  --status-on-neutral: #5a5670;
+  --status-on-warning: #0b1226;
+  --status-on-neutral: #4a5876;
 
   /* Sidebar, modal title bars and the sign-in page */
-  --nav-background: #3a1a7a;
+  --nav-background: #080d1f;
   --nav-foreground: #ffffff;
-  --nav-item-color: #ddd3f3;
-  --nav-hover-bg: #482590;
-  --nav-selected-bg: #52309c;
+  --nav-item-color: #94a3b8;
+  --nav-hover-bg: #111936;
+  --nav-selected-bg: #16204a;
   --nav-selected-color: #ffffff;
-  --nav-accent: #ffa31a;
-  --nav-divider: rgba(255, 255, 255, 0.18);
-  --nav-avatar-bg: #ffffff;
-  --nav-avatar-text: #3a1a7a;
+  --nav-accent: #00d4ff;
+  --nav-divider: rgba(79, 125, 255, 0.15);
+  --nav-avatar-bg: #111936;
+  --nav-avatar-text: #ffffff;
 
   /* The page's main action, headline KPI, card lift and the two chart series */
-  --accent: #ffa31a;
-  --accent-hover: #f59300;
-  --accent-foreground: #1d1a2b;
-  --kpi-lead: #4a2394;
+  --accent: #0b1226;
+  --accent-hover: #1c2a55;
+  --accent-foreground: #ffffff;
+  --kpi-lead: #1e40af;
   --kpi-lead-text: #ffffff;
-  --kpi-lead-muted: #e0d7f5;
-  --lift: 0 1px 2px rgba(29, 20, 52, 0.08), 0 4px 12px rgba(29, 20, 52, 0.05);
-  --chart-1: #5b2bb5;
-  --chart-2: #d98200;
-  --chart-grid: #e4e1ec;
+  --kpi-lead-muted: #d5e0ff;
+  --lift: 0 1px 2px rgba(11, 18, 38, 0.06), 0 6px 18px rgba(37, 84, 232, 0.06);
+  --chart-1: #2554e8;
+  --chart-2: #0891b2;
+  --chart-grid: #dde4f4;
 
   /* Text hierarchy */
-  --text-primary: #1d1a2b;
-  --text-secondary: #38344a;
-  --text-tertiary: #5a5670;
+  --text-primary: #0b1226;
+  --text-secondary: #2b3856;
+  --text-tertiary: #4a5876;
 
   /* Skeleton shimmer */
-  --skeleton-from: #eeecf4;
-  --skeleton-to: #dcd9e6;
+  --skeleton-from: #e6ecf9;
+  --skeleton-to: #d3dcf0;
 
   /* Terminal — kept dark across both themes for CLI legibility (session replay) */
   --terminal-bg: #0b0f14;
-  --terminal-fg: #a48bff;
+  --terminal-fg: #7da2ff;
   --terminal-text: #d4d4d4;
   --terminal-muted: #6b7280;
 
   /* Surfaces for secrets and codes */
-  --code-surface: rgba(29, 26, 43, 0.06);
+  --code-surface: rgba(11, 18, 38, 0.06);
   --qr-background: #ffffff;
   --qr-foreground: #000000;
+
+  /* Links, badges, glows and the lights behind a page */
+  --link: #2554e8;
+  --link-hover: #1e40af;
+  --topbar: rgba(238, 242, 251, 0.82);
+  --glow: 0 4px 14px rgba(37, 84, 232, 0.25);
+  --edge-hover: rgba(37, 84, 232, 0.5);
+  --pill-bg: rgba(37, 84, 232, 0.08);
+  --pill-border: rgba(37, 84, 232, 0.3);
+  --pill-text: #1e40af;
+  --ambient: radial-gradient(900px 480px at 50% -80px, rgba(59, 107, 255, 0.12), transparent 70%);
+  --globe-land: #2554e8;
+  --globe-line: #0891b2;
+  --globe-core: rgba(37, 84, 232, 0.1);
 
   /* Fonts — mono stack for numerics and secrets, sans for everything else */
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', 'SF Mono', 'Menlo', ui-monospace, monospace;

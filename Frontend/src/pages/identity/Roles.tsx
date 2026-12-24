@@ -15,8 +15,8 @@ export default function Roles() {
 
   return (
     <PageShell
-      title="Roles"
-      description="A role decides which modules a person sees. Folders decide which accounts they reach."
+      title="Roles and rights"
+      description="A role decides which modules a person sees. Folders decide which credentials they reach."
       actions={
         <Button variant="primary" icon={<PlusOutlined />} onClick={() => setEditing({ role: null })}>
           New role

@@ -161,7 +161,7 @@ class RotationReviewService:
         await self._accounts.update(account.id, changes)
         if action == "reconcile":
             if account.reconcile_account_id is None:
-                raise ConflictError("Link a reconcile account to this account first")
+                raise ConflictError("Link a reconcile account to this credential first")
             reconcile_id = await self._jobs.create(
                 {
                     "account_id": account.id,
@@ -194,7 +194,7 @@ class RotationReviewService:
         await self._manageable(actor, account_id)
         account = await self._accounts.get(account_id, lock=True)
         if account.sync_status != VERIFY_UNTRUSTWORTHY:
-            raise ConflictError("Only an account whose verify was untrustworthy is confirmed")
+            raise ConflictError("Only a credential whose verify was untrustworthy is confirmed")
         reason = (reason or "").strip()
         if len(reason) < MIN_CONFIRM_REASON:
             raise ConflictError(

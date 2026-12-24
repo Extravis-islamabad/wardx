@@ -24,7 +24,7 @@ export function GrowthChart({ data, loading }: { data?: DashboardActivity; loadi
 
   return (
     <SectionCard
-      title="Accounts in the vault"
+      title="Credentials over time"
       loading={loading}
       className="wx-surface"
       extra={<span className="text-[13px] text-(--muted-foreground)">By month added</span>}
@@ -37,7 +37,7 @@ export function GrowthChart({ data, loading }: { data?: DashboardActivity; loadi
             <path d={`M${line}`} fill="none" stroke="var(--chart-1)" strokeWidth={2} strokeLinejoin="round" />
             <circle cx={last.x} cy={last.y} r={5} fill="var(--chart-1)" stroke="var(--card)" strokeWidth={2} />
             {points.map((p) => (
-              <Tooltip key={p.month} title={`${dayjs(p.month).format('MMMM YYYY')}: ${p.accounts} accounts`}>
+              <Tooltip key={p.month} title={`${dayjs(p.month).format('MMMM YYYY')}: ${p.accounts} credentials`}>
                 <g className="group">
                   <rect x={p.x - band / 2} y={0} width={band} height={HEIGHT} fill="transparent" />
                   <line x1={p.x} x2={p.x} y1={TOP} y2={BASE} stroke="var(--muted-foreground)" className="opacity-0 group-hover:opacity-50" />
@@ -51,8 +51,8 @@ export function GrowthChart({ data, loading }: { data?: DashboardActivity; loadi
         )}
       </div>
       <ChartTable
-        caption="Accounts in the vault by month"
-        head={['Month', 'Accounts']}
+        caption="Credentials in the vault by month"
+        head={['Month', 'Credentials']}
         rows={months.map((m) => [dayjs(m.month).format('MMMM YYYY'), m.accounts])}
       />
     </SectionCard>

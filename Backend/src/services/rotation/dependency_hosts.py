@@ -36,11 +36,11 @@ class DependencyHosts:
         if host.platform != Platform.WINDOWS or host.protocol not in driver.protocols:
             return f"{host.name} is not a Windows computer reached over SSH or remote desktop"
         if not host.is_active:
-            return f"Target {host.name} is inactive"
+            return f"Asset {host.name} is inactive"
         if not host.rotation_allowed:
-            return f"Rotation is not allowed on target {host.name}"
+            return f"Rotation is not allowed on asset {host.name}"
         if not host.ssh_host_key:
-            return f"{host.name} has no pinned SSH host key; pin it first (Targets → Host key)"
+            return f"{host.name} has no pinned SSH host key; pin it first (Assets → Host key)"
         if via is None:
             return f"There is no administrator account to sign in to {host.name} with"
         if via.secret_type != "password" or not via.secret_version:

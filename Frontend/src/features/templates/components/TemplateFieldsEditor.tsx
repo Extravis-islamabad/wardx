@@ -59,7 +59,7 @@ export function TemplateFieldsEditor({ control, errors, setValue }: TemplateFiel
                 control={control}
                 name={`fields.${i}.secret`}
                 render={({ field }) => (
-                  <Tooltip title="Encrypted; shown only with the password, on a check-out">
+                  <Tooltip title="Encrypted; shown only together with the password">
                     <Checkbox
                       checked={field.value}
                       disabled={!canBeSecret(kind)}

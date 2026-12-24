@@ -28,9 +28,9 @@ interface UsersTableProps {
 
 /** Why a user can't be granted break-glass, or null when they can. */
 const emergencyBlocker = (u: User, selfId?: string): string | null => {
-  if (u.id === selfId) return 'Nobody grants break-glass to themselves';
+  if (u.id === selfId) return 'Nobody grants emergency access to themselves';
   if (u.auth_source !== AuthSource.LOCAL)
-    return 'Only users with a PAMX password can hold break-glass (it must work without other systems)';
+    return 'Only users with a PAMX password can hold emergency access (it must work without other systems)';
   if (!u.is_active) return 'The user is disabled';
   if (!u.mfa_enabled) return 'The user must enrol in MFA first';
   return null;
@@ -122,7 +122,7 @@ export function UsersTable({
       ),
     },
     {
-      title: 'Break-glass',
+      title: 'Emergency access',
       key: 'emergency',
       render: (_, u) => {
         const holds = u?.direct_permissions?.includes(PERMISSIONS.ACCESS_EMERGENCY);
@@ -140,7 +140,7 @@ export function UsersTable({
         if (!canGrantEmergency) return '—';
         const blocker = emergencyBlocker(u, selfId);
         return (
-          <Tooltip title={blocker ?? 'Reveal any account in an emergency (audited and alerted)'}>
+          <Tooltip title={blocker ?? 'Reveal any credential in an emergency (audited and alerted)'}>
             <span>
               <Button variant="admin" size="small" disabled={!!blocker} onClick={() => onEmergency(u, true)}>
                 Grant

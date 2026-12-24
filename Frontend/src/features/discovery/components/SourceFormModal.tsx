@@ -25,7 +25,7 @@ interface SourceFormModalProps {
 
 const KINDS = [
   { value: 'network', label: 'Systems on a network' },
-  { value: 'accounts', label: 'Accounts on a system' },
+  { value: 'accounts', label: 'Logins on a system' },
 ];
 
 export function SourceFormModal({ open, source, onClose }: SourceFormModalProps) {
@@ -96,7 +96,7 @@ export function SourceFormModal({ open, source, onClose }: SourceFormModalProps)
         </FormField>
         {kind === 'network' ? (
           <>
-            <FormField label="Site" htmlFor="source-site">
+            <FormField label="Remote network" htmlFor="source-site">
               <Controller
                 control={control}
                 name="site_id"
@@ -156,7 +156,7 @@ export function SourceFormModal({ open, source, onClose }: SourceFormModalProps)
             htmlFor="source-account"
             required
             error={errors.account_id?.message}
-            hint="PAMX lists the accounts of this account's system. On a domain controller, also the domain's computers. Works with Linux, Windows, Active Directory, databases, network devices, AWS, Google Cloud, and password changers that list accounts."
+            hint="PAMX lists the logins on this credential's system. On a domain controller, also the domain's computers. Works with Linux, Windows, Active Directory, databases, network devices, AWS, Google Cloud, and change scripts that list logins."
           >
             <Controller
               control={control}
@@ -168,7 +168,7 @@ export function SourceFormModal({ open, source, onClose }: SourceFormModalProps)
                   className="w-full"
                   showSearch={{ filterOption: false, onSearch: setSearch }}
                   loading={accounts.isFetching}
-                  placeholder="Search accounts"
+                  placeholder="Search logins"
                   options={options}
                   status={errors.account_id ? 'error' : undefined}
                 />

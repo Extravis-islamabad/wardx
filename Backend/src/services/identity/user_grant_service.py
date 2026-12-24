@@ -79,7 +79,7 @@ class UserGrantService:
                 user_id,
                 codename,
                 "self_grant_forbidden",
-                SelfGrantForbidden("You cannot grant yourself break-glass access"),
+                SelfGrantForbidden("You cannot grant yourself emergency access"),
             )
         user = await self._users.get(user_id)
         if user is None:
@@ -109,7 +109,7 @@ class UserGrantService:
         await self._alerts.raise_alert(
             actor,
             kind="break_glass.granted",
-            message=f"{actor.username} granted break-glass access to {user.username}",
+            message=f"{actor.username} granted emergency access to {user.username}",
             object_type="user",
             object_id=user_id,
             details={"codename": codename},
@@ -146,7 +146,7 @@ class UserGrantService:
         await self._alerts.raise_alert(
             actor,
             kind="break_glass.revoked",
-            message=f"{actor.username} revoked break-glass access from {username}{why}",
+            message=f"{actor.username} revoked emergency access from {username}{why}",
             object_type="user",
             object_id=user_id,
             details={"codename": codename, "reason": reason},

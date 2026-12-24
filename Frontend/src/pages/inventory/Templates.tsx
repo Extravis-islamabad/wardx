@@ -15,8 +15,8 @@ export default function Templates() {
 
   return (
     <PageShell
-      title="Templates"
-      description="What an account asks for besides its user name and password, by kind of account."
+      title="Credential types"
+      description="What a credential asks for besides its user name and password, by kind of credential."
       actions={
         <Button variant="primary" icon={<PlusOutlined />} onClick={() => setEditing({ template: null })}>
           New template
@@ -33,7 +33,7 @@ export default function Templates() {
         open={deleting !== null}
         danger
         title={`Delete the template ${deleting?.name ?? ''}?`}
-        description="No account uses it. This cannot be undone."
+        description="No credential uses it. This cannot be undone."
         confirmLabel="Delete template"
         onCancel={() => setDeleting(null)}
         onConfirm={async () => {

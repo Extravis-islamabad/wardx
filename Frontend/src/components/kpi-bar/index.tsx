@@ -36,12 +36,12 @@ export const toneIf = (count: number | null | undefined, tone: KpiTone): KpiTone
 
 const MAX_PER_ROW = 7;
 
-/** The page's KPI cards. The first one, the page's headline, is filled. */
-export const KpiBar = ({ items }: { items: KpiItem[] }) => {
+/** The page's KPI cards. The first one, the page's headline, is filled. `perRow` fixes the columns. */
+export const KpiBar = ({ items, perRow }: { items: KpiItem[]; perRow?: number }) => {
   const navigate = useNavigate();
-  const columns = items.length > MAX_PER_ROW ? Math.ceil(items.length / 2) : items.length;
+  const columns = perRow ?? (items.length > MAX_PER_ROW ? Math.ceil(items.length / 2) : items.length);
   return (
-    <div className="wx-kpis" style={{ '--kpi-columns': columns } as CSSProperties}>
+    <div className="wx-kpis h-full" style={{ '--kpi-columns': columns } as CSSProperties}>
       {items.map((k, index) => {
         const lead = index === 0;
         const tone = TONE_CLASS[k.tone ?? KpiTone.DEFAULT];
@@ -54,9 +54,9 @@ export const KpiBar = ({ items }: { items: KpiItem[] }) => {
             tabIndex={k.to ? 0 : undefined}
             onClick={k.to ? () => navigate(k.to as string) : undefined}
             onKeyDown={k.to ? (e) => e.key === 'Enter' && navigate(k.to as string) : undefined}
-            className={`wx-surface flex min-w-0 flex-col gap-1 rounded px-4 py-3.5 ${surface} ${k.to ? 'cursor-pointer' : ''}`}
+            className={`wx-surface flex min-w-0 flex-col justify-between gap-1 rounded-xl px-4 py-3.5 ${surface} ${k.to ? 'cursor-pointer' : ''}`}
           >
-            <span className={`truncate text-sm ${quiet}`}>{k.label}</span>
+            <span className={`text-sm leading-snug ${quiet}`}>{k.label}</span>
             {k.loading ? (
               <Skeleton.Input active size="small" className="!h-8 !w-12 !min-w-0" />
             ) : (

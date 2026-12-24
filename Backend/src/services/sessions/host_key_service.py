@@ -43,7 +43,7 @@ class HostKeyService(TargetIdentityService):
     @staticmethod
     async def _read_key(target: TargetDTO) -> asyncssh.SSHKey:
         if ssh_port(target) is None:
-            raise ConflictError("Only SSH targets have host keys")
+            raise ConflictError("Only SSH assets have host keys")
         timeout = get_settings().target_connect_timeout_seconds
         try:
             async with reached(target) as near:

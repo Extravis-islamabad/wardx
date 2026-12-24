@@ -13,7 +13,7 @@ export function AuditKpis() {
         { label: 'Sign-ins, 24 h', value: s?.logins_24h, loading, hint: 'Successful sign-ins' },
         { label: 'Reveals, 24 h', value: s?.reveals_24h, loading, hint: 'Credentials shown in the console' },
         {
-          label: 'Break-glass, 7 d',
+          label: 'Emergency access, 7 d',
           value: s?.emergency_reveals_7d,
           loading,
           tone: toneIf(s?.emergency_reveals_7d, KpiTone.DANGER),

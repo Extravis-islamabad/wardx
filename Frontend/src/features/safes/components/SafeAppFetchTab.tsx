@@ -32,7 +32,7 @@ export function SafeAppFetchTab({ safeId, canEdit }: { safeId: string; canEdit: 
         className="!mb-3"
         type="info"
         showIcon
-        title="Applications (MonetX) fetch credentials only from folders where they are a member with 'fetch'. A fetch is audited but is not a check-out."
+        title="Applications (MonetX) fetch credentials only from folders where they are a member with 'fetch'. Every fetch is in the activity log."
       />
       {settings.data?.approval_required && !form.allow_app_fetch && (
         <Alert

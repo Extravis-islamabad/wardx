@@ -33,7 +33,7 @@ export function TemplateFieldInputs({ fields, value, onChange, filled = [] }: Te
             label={f.label}
             htmlFor={id}
             required={f.required}
-            hint={f.help ?? (f.secret ? 'Encrypted; shown only on a check-out' : undefined)}
+            hint={f.help ?? (f.secret ? 'Encrypted; shown only to who has access at the time' : undefined)}
           >
             {f.kind === 'choice' ? (
               <Select

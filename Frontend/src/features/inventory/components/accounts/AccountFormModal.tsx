@@ -99,7 +99,7 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
           ...(snmp ? { secret: undefined, snmp: snmpPayload(snmpSecret) } : { secret: values.secret || undefined }),
         });
       }
-      notify.success(editing ? 'Account updated' : 'Account added');
+      notify.success(editing ? 'Credential updated' : 'Credential added');
       onClose();
     } catch {
       // apiClient's interceptor already toasted the failure.
@@ -110,7 +110,7 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
     <Modal
       open={open}
       title={
-        <ModalTitle>{account ? `Edit ${account.username}@${account.target?.name}` : 'Add privileged account'}</ModalTitle>
+        <ModalTitle>{account ? `Edit ${account.username}@${account.target?.name}` : 'Add privileged credential'}</ModalTitle>
       }
       onCancel={onClose}
       footer={null}
@@ -118,7 +118,7 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
     >
       <Box className="px-2 border-0">
         {!editing && (
-          <FormField label="Template" htmlFor="account-template" hint={template?.description ?? 'Adds the fields this kind of account needs'}>
+          <FormField label="Template" htmlFor="account-template" hint={template?.description ?? 'Adds the fields this kind of credential needs'}>
             <Controller
               control={control}
               name="template_id"
@@ -142,7 +142,7 @@ export function AccountFormModal({ open, account, folderId, onClose }: AccountFo
             />
           </FormField>
         )}
-        <FormField label="Target" htmlFor="account-target" required error={errors.target_id?.message}>
+        <FormField label="Asset" htmlFor="account-target" required error={errors.target_id?.message}>
           <Controller
             control={control}
             name="target_id"

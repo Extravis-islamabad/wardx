@@ -216,7 +216,7 @@ export function SafeMembersDrawer({ safe, onClose }: { safe: Safe | null; onClos
                       <SafeHealthTag state={safe.health} />
                     </Descriptions.Item>
                   )}
-                  <Descriptions.Item label="Accounts">{safe.account_count}</Descriptions.Item>
+                  <Descriptions.Item label="Credentials">{safe.account_count}</Descriptions.Item>
                   <Descriptions.Item label="Your permissions">
                     {safe.my_permissions.join(', ') || 'none'}
                   </Descriptions.Item>

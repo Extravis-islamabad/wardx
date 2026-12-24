@@ -162,10 +162,10 @@ export function LogReceiverFormModal({ open, receiver, onClose }: LogReceiverFor
         )}
         {transport !== 'udp' &&
           toggle('counted', 'Length before each message', 'Only for servers that ask for it (octet counting). Otherwise each event is a line.')}
-        {toggle('with_views', 'Opened pages too', 'Who looked at which screen. That is most of the audit trail.')}
+        {toggle('with_views', 'Opened pages too', 'Who looked at which screen. That is most of the activity log.')}
         {toggle(
           'from_start',
-          receiver ? 'Send the whole audit trail again' : 'Send the whole audit trail',
+          receiver ? 'Send the whole activity log again' : 'Send the whole activity log',
           'Otherwise it gets what happens from now on.',
         )}
         {toggle('enabled', 'Active', 'Off: events wait, and are sent when it is on again.')}

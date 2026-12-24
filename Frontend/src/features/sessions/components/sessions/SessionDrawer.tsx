@@ -64,7 +64,7 @@ export function SessionDrawer({ session, watch, canWatch, canMessage, onWatch, o
             <Descriptions.Item label="From">
               {session.client_ip ?? '—'} via {session.gateway_node ?? '—'}
             </Descriptions.Item>
-            <Descriptions.Item label="Target">{session.target_address}</Descriptions.Item>
+            <Descriptions.Item label="Asset">{session.target_address}</Descriptions.Item>
             {session.recording_incomplete && (
               <Descriptions.Item label="Recording" span={2}>
                 <StatusTag label="incomplete (gateway node lost)" variant={StatusVariant.WARNING} />

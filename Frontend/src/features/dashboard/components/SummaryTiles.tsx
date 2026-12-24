@@ -3,37 +3,36 @@ import { ROUTES } from '@/constants/enums/routes';
 import { coverageOf } from '@/features/dashboard/coverage';
 import type { DashboardSummary } from '@/services/dashboard-services';
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 /** The dashboard's headline cards, each a link to its list. */
 export function SummaryTiles({ data, loading }: { data?: DashboardSummary; loading: boolean }) {
-  const { missing, percent } = coverageOf(data);
+  const { missing } = coverageOf(data);
   return (
     <KpiBar
+      perRow={2}
       items={[
         {
-          label: 'Password coverage',
-          value: percent === null ? null : `${percent}%`,
-          note: data && (missing ? `${plural(missing, 'account')} without one` : 'Nothing missing'),
-          loading,
-          to: ROUTES.ACCOUNTS,
-        },
-        {
-          label: 'Privileged accounts',
+          label: 'Credentials',
           value: data?.accounts,
-          note: data && `On ${plural(data.targets, 'target')}`,
+          note: data && (!data.accounts ? 'None yet' : missing ? `${missing} without a password` : 'All passwords stored'),
           loading,
           to: ROUTES.ACCOUNTS,
         },
         {
-          label: 'Active check-outs',
+          label: 'Assets',
+          value: data?.targets,
+          note: 'Protected systems',
+          loading,
+          to: ROUTES.TARGETS,
+        },
+        {
+          label: 'In use now',
           value: data?.active_checkouts,
           note: data && `${data.my_active_checkouts} yours`,
           loading,
           to: ROUTES.CHECKOUTS,
         },
         {
-          label: 'Pending approvals',
+          label: 'Waiting for approval',
           value: data?.pending_requests,
           note: data && `${data.my_open_requests} yours open`,
           loading,

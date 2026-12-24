@@ -61,12 +61,12 @@ export function AccountActions({
             disabled: !opens,
           },
           { key: 'rotation', label: 'Rotation and verify', run: onRotation },
-          { key: 'secret', label: 'Set secret', run: managed ? onSetSecret : undefined },
+          { key: 'secret', label: 'Store password or key', run: managed ? onSetSecret : undefined },
           { key: 'details', label: 'Template and details', run: managed ? onDetails : undefined },
           { key: 'edit', label: 'Edit or move', run: managed ? onEdit : undefined },
         ]),
     { key: 'files', label: 'Files', run: (a) => onFiles(a, account.personal || (managed && !!onDetails)) },
-    { key: 'emergency', label: 'Break glass', run: onEmergency, danger: true, disabled: !account.has_secret },
+    { key: 'emergency', label: 'Emergency access', run: onEmergency, danger: true, disabled: !account.has_secret },
     { key: 'delete', label: 'Delete', run: managed ? (account.personal ? onDeletePersonal : onDelete) : undefined, danger: true },
   ];
   const items: MenuProps['items'] = extra
@@ -99,7 +99,7 @@ export function AccountActions({
         disabled={!account.has_secret || !holds(SafePermission.RETRIEVE)}
         onClick={() => onAccess(account)}
       >
-        {account.requires_approval ? 'Ask for access' : 'Check out'}
+        {account.requires_approval ? 'Ask for access' : 'Get access'}
       </Button>
       {items.length > 0 && <Dropdown
         trigger={['click']}

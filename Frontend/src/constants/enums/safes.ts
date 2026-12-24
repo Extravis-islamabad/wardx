@@ -56,12 +56,12 @@ export enum SafeHealthState {
 }
 
 export const SAFE_PERMISSION_OPTIONS: { value: SafePermission; label: string; hint: string }[] = [
-  { value: SafePermission.LIST, label: 'List', hint: 'See the folder and its accounts' },
+  { value: SafePermission.LIST, label: 'List', hint: 'See the folder and its credentials' },
   { value: SafePermission.USE, label: 'Use', hint: 'Connect through the gateway without seeing the password' },
-  { value: SafePermission.RETRIEVE, label: 'Retrieve', hint: 'Check out and reveal' },
-  { value: SafePermission.MANAGE_ACCOUNTS, label: 'Manage accounts', hint: 'Add, edit and delete accounts; set secrets' },
+  { value: SafePermission.RETRIEVE, label: 'Retrieve', hint: 'Get access and show the password' },
+  { value: SafePermission.MANAGE_ACCOUNTS, label: 'Manage credentials', hint: 'Add, edit and delete credentials; store passwords' },
   { value: SafePermission.MANAGE_MEMBERS, label: 'Manage members', hint: 'Add, change and remove members' },
-  { value: SafePermission.VIEW_AUDIT, label: 'View audit', hint: "Read audit events for the folder's accounts" },
+  { value: SafePermission.VIEW_AUDIT, label: 'View audit', hint: "Read audit events for the folder's credentials" },
   { value: SafePermission.APPROVE, label: 'Approve', hint: 'Approve access requests' },
 ];
 
@@ -72,13 +72,13 @@ export const SAFE_HEALTH_TAG: Record<SafeHealthState, { label: string; variant: 
     hint: 'Has a direct user or role member',
   },
   [SafeHealthState.BREAK_GLASS_ONLY]: {
-    label: 'break-glass only',
+    label: 'emergency access only',
     variant: StatusVariant.WARNING,
-    hint: 'Only directory groups: if the directory is down, only break-glass reaches it',
+    hint: 'Only directory groups: if the directory is down, only emergency access reaches it',
   },
   [SafeHealthState.UNREACHABLE]: {
     label: 'unreachable',
     variant: StatusVariant.DANGER,
-    hint: 'Only directory groups and no eligible break-glass holder: a directory outage locks it',
+    hint: 'Only directory groups and no eligible emergency access holder: a directory outage locks it',
   },
 };

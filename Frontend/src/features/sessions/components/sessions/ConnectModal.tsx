@@ -60,8 +60,8 @@ export function ConnectModal({ account, onClose }: { account: Account | null; on
           The gateway logs you in with the vaulted credential; you never see it. The session is recorded and command
           policy applies.{' '}
           {account?.requires_approval
-            ? 'This account needs an approved request first.'
-            : 'The account is checked out for the session and checked back in when you disconnect.'}
+            ? 'This credential needs an approved request first.'
+            : 'You hold the credential for the session; it is given back when you disconnect.'}
         </Text>
         <ModalFooter>
           <Button variant="admin" size="small" onClick={onClose}>

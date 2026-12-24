@@ -165,7 +165,7 @@ class DrFailoverService:
         """After a failed verify: queue a reconcile, or flag out of sync for manual action."""
         acc = await self._accounts.get(account_id)
         if acc is None:
-            return "manual: account not in this database"
+            return "manual: credential not in this database"
         if acc.reconcile_account_id is None:
             await self._accounts.update(acc.id, {"sync_status": OUT_OF_SYNC})
             await self._audit.record(
@@ -192,7 +192,7 @@ class DrFailoverService:
             )
         except ConflictError:
             await self._jobs.rollback()
-            return "manual: another job is open on this account"
+            return "manual: another job is open on this credential"
         await self._accounts.update(acc.id, {"rotation_status": PENDING})
         await self._audit.record(
             SYSTEM_ACTOR,

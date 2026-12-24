@@ -1,84 +1,84 @@
-/* PAMX dark theme (the default): light-black surfaces with a purple sidebar, amber for
-   the page's main action. */
+/* PAMX dark theme (the default): deep void navy, dark indigo cards with thin blue borders,
+   electric blue for actions and neon cyan for light. */
 html[data-theme='dark'] {
   /* Surfaces */
-  --background: #17171b;
-  --foreground: #e8e6ef;
-  --card: #222228;
+  --background: #03050c;
+  --foreground: #ffffff;
+  --card: #0a0f24;
   /* Slightly lifted card surface for alternating blocks. */
-  --card-secondary: #29292f;
-  --muted: #2c2c34;
-  --muted-foreground: #a19eaf;
-  --input: #1b1b20;
-  --border: #3b3a45;
+  --card-secondary: #0d132c;
+  --muted: #111936;
+  --muted-foreground: #94a3b8;
+  --input: #070b1a;
+  --border: #1c254a;
   /* Modal / overlay scrim. */
-  --scrim: rgba(10, 8, 16, 0.72);
+  --scrim: rgba(3, 5, 12, 0.78);
 
-  /* Purple: links, tabs, switches and confirm buttons. */
-  --primary: #a48bff;
-  --primary-hover: #bba8ff;
-  --primary-foreground: #1a0f38;
-  --ring: #a48bff;
+  /* Electric blue: tabs, switches and confirm buttons (links use --link). */
+  --primary: #3b6bff;
+  --primary-hover: #2554e8;
+  --primary-foreground: #ffffff;
+  --ring: #7da2ff;
   --danger: #dc2626;
   --danger-hover: #b91c1c;
 
-  /* Status fills. Blue for info, so it never reads as the purple accent. */
+  /* Status fills. Sky blue for info, beside the electric blue accent. */
   --success: #409f47;
   --error: #ef4444;
   --warning: #f59e0b;
-  --info: #60a5fa;
+  --info: #3b82f6;
 
   /* Status as text: the fills are already bright on dark, except success. */
   --success-text: #4ade80;
   --warning-text: #f59e0b;
   --error-text: #f87171;
-  --info-text: #60a5fa;
+  --info-text: #7dc4ff;
 
   /* Status tag (badge) palette — drives StatusTag variants */
-  --status-info: #2563eb;
-  --status-primary: #a48bff;
-  --status-neutral: #3b3a45;
+  --status-info: #2554e8;
+  --status-primary: #3b6bff;
+  --status-neutral: #1c254a;
   --status-on-solid: #ffffff;
-  --status-on-primary: #1a0f38;
-  --status-on-warning: #1d1a2b;
-  --status-on-neutral: #c3c0cf;
+  --status-on-primary: #ffffff;
+  --status-on-warning: #050814;
+  --status-on-neutral: #c5cee0;
 
   /* Sidebar, modal title bars and the sign-in page */
-  --nav-background: #2b1758;
+  --nav-background: #050814;
   --nav-foreground: #ffffff;
-  --nav-item-color: #cbbfe8;
-  --nav-hover-bg: #38206f;
-  --nav-selected-bg: #432a80;
+  --nav-item-color: #94a3b8;
+  --nav-hover-bg: #0d132c;
+  --nav-selected-bg: #111936;
   --nav-selected-color: #ffffff;
-  --nav-accent: #ffa31a;
-  --nav-divider: rgba(255, 255, 255, 0.18);
-  --nav-avatar-bg: #ffffff;
-  --nav-avatar-text: #3a1a7a;
+  --nav-accent: #00d4ff;
+  --nav-divider: rgba(79, 125, 255, 0.15);
+  --nav-avatar-bg: #111936;
+  --nav-avatar-text: #ffffff;
 
   /* The page's main action, headline KPI, card lift and the two chart series */
-  --accent: #ffa31a;
-  --accent-hover: #ffb84d;
-  --accent-foreground: #1d1a2b;
-  --kpi-lead: #432a80;
+  --accent: #ffffff;
+  --accent-hover: #dbe5ff;
+  --accent-foreground: #050814;
+  --kpi-lead: #122052;
   --kpi-lead-text: #ffffff;
-  --kpi-lead-muted: #d5c9f2;
-  --lift: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --chart-1: #9474f5;
-  --chart-2: #c98a1b;
-  --chart-grid: #36353f;
+  --kpi-lead-muted: #b6c6f2;
+  --lift: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --chart-1: #3b6bff;
+  --chart-2: #0ea5c6;
+  --chart-grid: #1c254a;
 
   /* Text hierarchy */
-  --text-primary: #e8e6ef;
-  --text-secondary: #c3c0cf;
-  --text-tertiary: #a19eaf;
+  --text-primary: #ffffff;
+  --text-secondary: #c5cee0;
+  --text-tertiary: #94a3b8;
 
   /* Skeleton shimmer — antd's own stops vanish against these surfaces. */
-  --skeleton-from: #2f2f37;
-  --skeleton-to: #42414d;
+  --skeleton-from: #111936;
+  --skeleton-to: #1c2650;
 
   /* Terminal — always dark regardless of app theme */
   --terminal-bg: #0b0f14;
-  --terminal-fg: #a48bff;
+  --terminal-fg: #7da2ff;
   --terminal-text: #d4d4d4;
   --terminal-muted: #6b7280;
 
@@ -86,6 +86,20 @@ html[data-theme='dark'] {
   --code-surface: rgba(0, 0, 0, 0.3);
   --qr-background: #ffffff;
   --qr-foreground: #000000;
+
+  /* Links, badges, glows and the lights behind a page */
+  --link: #8fb0ff;
+  --link-hover: #c2d3ff;
+  --topbar: rgba(3, 5, 12, 0.8);
+  --glow: 0 0 20px rgba(59, 107, 255, 0.4);
+  --edge-hover: rgba(59, 107, 255, 0.5);
+  --pill-bg: rgba(59, 107, 255, 0.12);
+  --pill-border: rgba(79, 125, 255, 0.35);
+  --pill-text: #c2d3ff;
+  --ambient: radial-gradient(900px 480px at 50% -80px, rgba(59, 107, 255, 0.2), transparent 70%), radial-gradient(700px 520px at 100% 100%, rgba(0, 212, 255, 0.07), transparent 70%);
+  --globe-land: #00d4ff;
+  --globe-line: #3b6bff;
+  --globe-core: rgba(30, 64, 175, 0.35);
 
   /* Fonts — mono stack for numerics and secrets, sans for everything else */
   --font-mono: 'JetBrains Mono', 'IBM Plex Mono', 'Fira Code', 'SF Mono', 'Menlo', ui-monospace, monospace;

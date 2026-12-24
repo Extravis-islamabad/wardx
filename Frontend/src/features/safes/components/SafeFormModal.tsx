@@ -126,7 +126,7 @@ export function SafeFormModal({ open, safe, parentId, onClose }: SafeFormModalPr
         <FormField
           label="Active"
           htmlFor="safe-active"
-          hint="An inactive folder keeps its members, but nobody uses, retrieves or edits its accounts."
+          hint="An inactive folder keeps its members, but nobody uses, retrieves or edits its credentials."
         >
           <Controller
             control={control}

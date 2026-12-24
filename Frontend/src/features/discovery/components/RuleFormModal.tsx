@@ -24,7 +24,7 @@ interface RuleFormModalProps {
 }
 
 const KINDS = [
-  { value: 'account', label: 'Accounts' },
+  { value: 'account', label: 'Credentials' },
   { value: 'target', label: 'Systems' },
 ];
 const ACTIONS = [
@@ -140,7 +140,7 @@ export function RuleFormModal({ open, rule, nextPosition, onClose }: RuleFormMod
           />
         </FormField>
         {accounts && (
-          <FormField label="Only privileged accounts" htmlFor="rule-privileged" hint="Administrators and superusers">
+          <FormField label="Only privileged logins" htmlFor="rule-privileged" hint="Administrators and superusers">
             <Controller
               control={control}
               name="privileged_only"

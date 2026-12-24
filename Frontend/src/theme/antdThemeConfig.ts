@@ -48,8 +48,8 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
       colorWarning: warning,
       colorError: error,
       colorInfo: info,
-      colorLink: primary,
-      colorLinkHover: primaryHover,
+      colorLink: cssVar('--link'),
+      colorLinkHover: cssVar('--link-hover'),
 
       colorBgBase: background,
       colorBgContainer: card,
@@ -69,10 +69,10 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
       colorBorderSecondary: border,
       colorSplit: border,
 
-      borderRadius: 6,
-      borderRadiusLG: 4,
-      borderRadiusSM: 4,
-      borderRadiusXS: 2,
+      borderRadius: 8,
+      borderRadiusLG: 14,
+      borderRadiusSM: 6,
+      borderRadiusXS: 4,
 
       fontFamily: fontSans,
       // Secrets, recovery codes and commands read in mono.
@@ -107,7 +107,7 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
         triggerBg: navBackground,
       },
       Menu: {
-        // The sidebar is purple in both themes.
+        // The menu is navy in both themes.
         darkItemBg: navBackground,
         darkSubMenuItemBg: navBackground,
         darkPopupBg: navBackground,
@@ -135,6 +135,10 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
         gradientToColor: cssVar('--skeleton-to'),
       },
       Button: {
+        // Pills, like every other call to action.
+        borderRadius: 999,
+        borderRadiusLG: 999,
+        borderRadiusSM: 999,
         colorPrimary: primary,
         colorPrimaryHover: primaryHover,
         primaryColor: primaryForeground,
@@ -241,7 +245,7 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
       },
       Modal: {
         contentBg: card,
-        // A purple title bar in both themes, like the sidebar. Each modal supplies its
+        // A navy title bar in both themes, like the menu. Each modal supplies its
         // own padding through `ModalTitle` and `Box`.
         headerBg: navBackground,
         titleColor: onSolid,
@@ -268,8 +272,8 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
       Tabs: {
         itemColor: textTertiary,
         itemActiveColor: textPrimary,
-        itemSelectedColor: primary,
-        itemHoverColor: primary,
+        itemSelectedColor: textPrimary,
+        itemHoverColor: textPrimary,
         inkBarColor: primary,
         cardBg: muted,
         horizontalItemGutter: 16,
@@ -278,6 +282,10 @@ export const getAntdThemeConfig = (mode: ThemeMode): ThemeConfig => {
         titleFontSize: 13,
       },
       Segmented: {
+        borderRadius: 999,
+        borderRadiusSM: 999,
+        borderRadiusLG: 999,
+        trackPadding: 3,
         trackBg: muted,
         itemColor: mutedForeground,
         itemHoverColor: foreground,

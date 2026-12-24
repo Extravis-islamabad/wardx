@@ -64,10 +64,10 @@ export default function Users() {
       <ConfirmModal
         open={emergency !== null}
         danger
-        title={`${emergency?.grant ? 'Grant' : 'Revoke'} break-glass access ${emergency?.grant ? 'to' : 'from'} ${emergency?.user.username ?? ''}?`}
+        title={`${emergency?.grant ? 'Grant' : 'Revoke'} emergency access ${emergency?.grant ? 'to' : 'from'} ${emergency?.user.username ?? ''}?`}
         description={
           emergency?.grant
-            ? 'They can reveal any account in any folder, with a reason. Every use is audited and raises a high-severity alert. This grant raises one too.'
+            ? 'They can reveal any credential in any folder, with a reason. Every use is audited and raises a high-severity alert. This grant raises one too.'
             : 'They lose emergency access. The revoke is audited and raises a high-severity alert.'
         }
         confirmLabel={emergency?.grant ? 'Grant' : 'Revoke'}
@@ -76,7 +76,7 @@ export default function Users() {
           if (!emergency) return;
           try {
             await setEmergencyAccess({ id: emergency.user.id, grant: emergency.grant });
-            notify.success(emergency.grant ? 'Break-glass access granted' : 'Break-glass access revoked');
+            notify.success(emergency.grant ? 'Emergency access granted' : 'Emergency access revoked');
             setEmergency(null);
           } catch {
             // apiClient's interceptor already toasted the failure.
@@ -90,7 +90,7 @@ export default function Users() {
         title={`Reset MFA for ${resettingMfa?.username ?? ''}?`}
         description={
           resettingMfa?.direct_permissions?.includes('access.emergency')
-            ? 'For a lost phone. Their sessions end and they re-enrol at next sign-in. Their break-glass access is revoked (audited, high alert); another administrator must grant it again.'
+            ? 'For a lost phone. Their sessions end and they re-enrol at next sign-in. Their emergency access is revoked (audited, high alert); another administrator must grant it again.'
             : 'For a lost phone. Their sessions end and they re-enrol at next sign-in.'
         }
         confirmLabel="Reset MFA"

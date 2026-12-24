@@ -66,7 +66,7 @@ class TargetService:
     async def get(self, target_id: uuid.UUID) -> TargetDTO:
         target = await self._targets.get(target_id)
         if target is None or target.owner_id is not None:  # personal entries stay hidden
-            raise NotFoundError("Target not found")
+            raise NotFoundError("Asset not found")
         return target
 
     async def find_by_name(self, name: str) -> TargetDTO | None:
@@ -105,7 +105,7 @@ class TargetService:
             return
         if platform != Platform.GENERIC or protocol != Protocol.SSH:
             raise InvalidTargetPolicy(
-                "A written password changer is only for targets of the platform Other, over SSH"
+                "A change script is only for assets of the platform Other, over SSH"
             )
         if not await self._changers.exists(changer_id):
             raise NotFoundError("Password changer not found")
@@ -134,7 +134,7 @@ class TargetService:
             )
         target = await self._targets.update(target_id, changes)
         if target is None:
-            raise NotFoundError("Target not found")
+            raise NotFoundError("Asset not found")
         await self._audit.record(
             actor,
             "target.update",
@@ -157,7 +157,8 @@ class TargetService:
             perms = await self._access.permissions(actor, safe_id)
             if SafePermission.MANAGE_ACCOUNTS not in perms:
                 raise ForbiddenError(
-                    "This target has accounts in safes you cannot manage; move or delete them first"
+                    "This asset has credentials in folders you cannot manage; "
+                    "move or delete them first"
                 )
         account_ids = [a.id for a in accounts]
         await ensure_no_active_checkouts(self._accounts, account_ids)

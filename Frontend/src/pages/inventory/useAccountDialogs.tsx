@@ -76,14 +76,14 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
       <ConfirmModal
         open={deleting !== null}
         danger
-        title="Delete account and its stored secrets?"
+        title="Delete credential and its stored secrets?"
         confirmLabel="Delete"
         onCancel={() => setDeleting(null)}
         onConfirm={async () => {
           if (!deleting) return;
           try {
             await (deleting.personal ? removePersonal : removeAccount)(deleting.id);
-            notify.success('Account deleted');
+            notify.success('Credential deleted');
             setDeleting(null);
             onDeleted?.();
           } catch {

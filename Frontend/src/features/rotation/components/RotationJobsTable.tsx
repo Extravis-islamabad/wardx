@@ -21,7 +21,7 @@ export function RotationJobsTable({ jobs, loading, pagination = false, showAccou
     ...(showAccount
       ? [
           {
-            title: 'Account',
+            title: 'Credential',
             key: 'account',
             render: (_: unknown, j: RotationJob) => (
               <>

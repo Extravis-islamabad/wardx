@@ -38,10 +38,10 @@ def check_script(script: ChangerScript) -> None:
     """Refuse a script that could not work, or would set a password it never asked for."""
     listing = script.accounts
     if not (script.change or script.reset or listing):
-        raise InvalidChanger("Write the steps for a change, a reset, or a list of accounts")
+        raise InvalidChanger("Write the steps for a change, a reset, or a list of logins")
     if listing:
         if _names(listing.send):
-            raise InvalidChanger("The command that lists the accounts is typed as it is")
+            raise InvalidChanger("The command that lists the logins is typed as it is")
         if listing.line.count("{username}") != 1 or _names(listing.line) - {"username", "any"}:
             raise InvalidChanger(
                 "The line of an account has {username} once, and {any} for other words"
@@ -110,7 +110,7 @@ class ChangerService:
     async def delete(self, actor: Actor, changer_id: uuid.UUID) -> None:
         changer = await self._get(changer_id, lock=True)
         if changer.target_count:
-            raise ConflictError(f"{changer.target_count} targets use this password changer")
+            raise ConflictError(f"{changer.target_count} assets use this change script")
         await self._changers.delete(changer_id)
         await self._record(actor, "changer.delete", changer, before=changer.script.dump())
 

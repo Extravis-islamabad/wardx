@@ -25,7 +25,7 @@ export const changerFormSchema = z
   })
   .refine((v) => v.change.length + v.reset.length > 0 || v.list_send.trim(), {
     path: ['change'],
-    message: 'Write the steps for a change, a reset, or a list of accounts',
+    message: 'Write the steps for a change, a reset, or a list of logins',
   })
   .refine((v) => !v.list_send.trim() || v.list_line.split('{username}').length === 2, {
     path: ['list_line'],

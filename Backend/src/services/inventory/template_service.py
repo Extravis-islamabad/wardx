@@ -98,7 +98,7 @@ class TemplateService:
         details: dict[str, Any] = {"name": changes.get("name", before.name)}
         if changes.get("secret_type", before.secret_type) != before.secret_type:
             if before.account_count:
-                raise ConflictError("Accounts use this template; its secret type cannot change")
+                raise ConflictError("Credentials use this type; its secret type cannot change")
             details["secret_type"] = changes["secret_type"]
         if "fields" in changes:
             after = _build_fields(changes["fields"], before.fields)
@@ -130,13 +130,14 @@ class TemplateService:
             if count := await self._templates.accounts_with_field(before.id, old.key):
                 what = "change its kind or secrecy" if new else "remove it"
                 raise ConflictError(
-                    f"{count} accounts have a value in '{old.label}'; clear those before you {what}"
+                    f"{count} credentials have a value in '{old.label}'; "
+                    f"clear those before you {what}"
                 )
 
     async def delete(self, actor: Actor, template_id: uuid.UUID) -> None:
         template = await self._get(template_id, lock=True)
         if template.account_count:
-            raise ConflictError(f"{template.account_count} accounts use this template")
+            raise ConflictError(f"{template.account_count} credentials use this type")
         await self._templates.delete(template_id)
         await self._audit.record(
             actor,

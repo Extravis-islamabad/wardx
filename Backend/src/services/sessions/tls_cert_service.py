@@ -87,7 +87,7 @@ class TlsCertService(TargetIdentityService):
         if not uses_tls_identity(target.platform):
             raise ConflictError(
                 "Only MikroTik (API-SSL), database, Active Directory, remote desktop and "
-                "web targets have a certificate pin"
+                "web assets have a certificate pin"
             )
         driver = default_registry().get(target.platform)
         if not uses_api_ssl(driver):

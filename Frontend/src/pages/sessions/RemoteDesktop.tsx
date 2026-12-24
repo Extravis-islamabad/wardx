@@ -17,6 +17,6 @@ export default function RemoteDesktop() {
   }, [title]);
 
   if (isLoading) return <PageLoader />;
-  if (!account) return <ErrorState title="This account does not exist, or you may not see it." />;
+  if (!account) return <ErrorState title="This credential does not exist, or you may not see it." />;
   return <DesktopScreen accountId={account.id} title={title} web={account.target?.protocol === Protocol.HTTPS} />;
 }

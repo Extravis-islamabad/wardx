@@ -105,7 +105,7 @@ export function IdentityPinSection<P extends IdentityProbe>({
               type="error"
               showIcon
               title={mismatchTitle}
-              description="Rotation and verify are blocked for this target until you compare and accept one."
+              description="Rotation and verify are blocked for this asset until you compare and accept one."
             />
           )}
           <Descriptions size="small" column={1} bordered>

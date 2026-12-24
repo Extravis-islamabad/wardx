@@ -23,8 +23,8 @@ export default function Safes() {
 
   return (
     <PageShell kpis={<SafeKpis />}
-      title="Folders"
-      description="Every account lives in one folder; its members decide who may list, use, retrieve or manage it."
+      title="Folders and access"
+      description="Every credential lives in one folder. The members of the folder decide who may see, use or manage it."
       actions={
         <>
           <Input.Search

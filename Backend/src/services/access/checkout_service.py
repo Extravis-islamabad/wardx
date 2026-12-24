@@ -100,7 +100,7 @@ class CheckoutService:
     async def get(self, checkout_id: uuid.UUID, *, lock: bool = False) -> CheckoutDTO:
         co = await self._checkouts.get(checkout_id, lock=lock)
         if co is None:
-            raise NotFoundError("Check-out not found")
+            raise NotFoundError("Access not found")
         return co
 
     async def held_by(self, actor: Actor, account_id: uuid.UUID) -> CheckoutDTO | None:
@@ -125,19 +125,19 @@ class CheckoutService:
         )
         await self._accounts.authorise(actor, account, *needed)
         if account.secret_version == 0:
-            raise ConflictError("No secret is stored for this account yet")
+            raise ConflictError("No secret is stored for this credential yet")
         await self._rotation.ensure_normal_access(account.id)
         now = utcnow()
 
         request: AccessRequestDTO | None = None
         if account.requires_approval:
             if request_id is None:
-                raise ForbiddenError("This account requires an approved request")
+                raise ForbiddenError("This credential requires an approved request")
             request = await self._requests.get(request_id, lock=True)
             if request is None:
                 raise NotFoundError("Request not found")
             if request.requester_id != actor.id or request.account_id != account.id:
-                raise ForbiddenError("That request is not yours for this account")
+                raise ForbiddenError("That request is not yours for this credential")
             if request.status != RequestStatus.APPROVED:
                 raise ConflictError(f"Request is {request.status}, not approved")
             if request.expires_at <= now:
@@ -164,7 +164,7 @@ class CheckoutService:
             duration = duration_minutes or min(60, account.max_checkout_minutes)
             if duration > account.max_checkout_minutes:
                 raise ConflictError(
-                    f"Duration exceeds this account's limit of "
+                    f"Duration exceeds this credential's limit of "
                     f"{account.max_checkout_minutes} minutes"
                 )
             if not reason or len(reason.strip()) < 3:
@@ -175,10 +175,10 @@ class CheckoutService:
         await self._expire_checkouts(account_id=account.id)
         holders = await self._checkouts.active_for_account(account.id)
         if any(h.user_id == actor.id for h in holders):
-            raise ConflictError("You already have this account checked out")
+            raise ConflictError("You already have access to this credential")
         if account.exclusive_checkout and holders:
             raise ConflictError(
-                "Account is checked out by someone else",
+                "Somebody else is using this credential",
                 {"held_by": holders[0].user.username, "until": holders[0].expires_at.isoformat()},
             )
 
@@ -219,9 +219,9 @@ class CheckoutService:
         """The actor's own active check-out and its account."""
         co = await self.get(checkout_id)
         if co.user_id != actor.id:
-            raise ForbiddenError("Only the holder of a check-out can reveal its secret")
+            raise ForbiddenError("Only who has the access can show the password")
         if co.status != CheckoutStatus.ACTIVE or co.expires_at <= utcnow():
-            raise ConflictError("Check-out is no longer active")
+            raise ConflictError("The access has already ended")
         return co, await self._accounts.get(co.account_id)
 
     async def read_file(
@@ -286,9 +286,9 @@ class CheckoutService:
         co = await self.get(checkout_id, lock=True)
         is_holder = co.user_id == actor.id
         if not is_holder and not actor.can(ACCESS_REVOKE):
-            raise ForbiddenError("Only the holder or an administrator can close this check-out")
+            raise ForbiddenError("Only the holder or an administrator can end this access")
         if co.status != CheckoutStatus.ACTIVE:
-            raise ConflictError(f"Check-out is already {co.status}")
+            raise ConflictError(f"The access is already {co.status}")
         await self._checkouts.update(
             co.id,
             {

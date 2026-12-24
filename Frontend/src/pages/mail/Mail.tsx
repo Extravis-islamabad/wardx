@@ -24,7 +24,7 @@ export default function Mail() {
   return (
     <PageShell
       title="E-mail"
-      description="Requests to decide, answers, reports and event rules also go out by e-mail, to everyone with an address under Users. Each person chooses what they want under Security."
+      description="Requests to decide, answers, reports and automation rules also go out by e-mail, to everyone with an address under Users. Each person chooses what they want under Security."
       actions={
         data && (
           <Button variant="danger" onClick={() => setRemoving(true)}>

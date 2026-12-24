@@ -69,7 +69,7 @@ FORBIDDEN_RESPONSE = _error(
 )
 NOT_FOUND_RESPONSE = _error(404, "Resource not found", "not_found", "Account not found")
 CONFLICT_RESPONSE = _error(
-    409, "State conflict", "conflict", "Account is checked out by someone else"
+    409, "State conflict", "conflict", "Somebody else is using this credential"
 )
 VALIDATION_ERROR_RESPONSE = _error(
     422, "Validation error", "validation_error", "Request validation failed"

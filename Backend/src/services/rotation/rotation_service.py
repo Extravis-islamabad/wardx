@@ -180,9 +180,9 @@ class RotationService:
         if not self._settings.rotation_enabled:
             return "Rotation is switched off on this PAMX instance (WARDX_ROTATION_ENABLED)"
         if not target.rotation_allowed:
-            return f"Rotation is not allowed on target {target.name} (rotation_allowed is off)"
+            return f"Rotation is not allowed on asset {target.name} (rotation_allowed is off)"
         if not target.is_active:
-            return f"Target {target.name} is inactive"
+            return f"Asset {target.name} is inactive"
         why = identity_refusal(target, default_registry().for_target(target), mismatches=False)
         if why:
             return why
@@ -193,11 +193,11 @@ class RotationService:
             return why
         if reason == RECONCILE:
             if account.reconcile_account_id is None:
-                return "Link a reconcile account to this account first"
+                return "Link a reconcile account to this credential first"
         elif not account.secret_version:
-            return "No secret is stored for this account"
+            return "No secret is stored for this credential"
         if reason == VERIFY and account.sync_status == VERIFY_UNTRUSTWORTHY:
-            return "The last verify was untrustworthy: confirm or reconcile the account instead"
+            return "The last verify was untrustworthy: confirm or reconcile the credential instead"
         return None
 
     async def account_rotation(self, actor: Actor, account_id: uuid.UUID) -> AccountRotationView:

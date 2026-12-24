@@ -93,7 +93,7 @@ export function RuleFormModal({ open, onClose }: { open: boolean; onClose: () =>
           </FormField>
         )}
         {scope === RuleScope.TARGET && (
-          <FormField label="Target" htmlFor="rule-target">
+          <FormField label="Asset" htmlFor="rule-target">
             <Controller
               control={control}
               name="target_id"

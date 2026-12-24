@@ -17,7 +17,7 @@ interface CommandRulesTableProps {
 const AppliesTo = ({ rule, targetName }: { rule: CommandRule; targetName: (id: string) => string }) => {
   if (rule?.platform) return <StatusTag label={platformLabel(rule.platform)} variant={StatusVariant.OUTLINE} />;
   if (rule?.target_id) return <StatusTag label={targetName(rule.target_id)} variant={StatusVariant.INFO} />;
-  if (rule?.account_id) return <StatusTag label="one account" variant={StatusVariant.PRIMARY} />;
+  if (rule?.account_id) return <StatusTag label="one credential" variant={StatusVariant.PRIMARY} />;
   return <StatusTag label="everything" variant={StatusVariant.WARNING} />;
 };
 

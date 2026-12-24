@@ -45,11 +45,11 @@ export function RevealModal({ checkout, onClose }: { checkout: Checkout | null; 
         {error && <Alert type="error" showIcon title={error} />}
         {checkout && (
           <Descriptions column={1} size="small" className="!mb-2">
-            <Descriptions.Item label="Target">
+            <Descriptions.Item label="Asset">
               {checkout.account?.target_name} ({checkout.account?.target_address})
             </Descriptions.Item>
             <Descriptions.Item label="Username">{checkout.account?.username}</Descriptions.Item>
-            <Descriptions.Item label="Check-out ends">{fmtTime(checkout.expires_at)}</Descriptions.Item>
+            <Descriptions.Item label="Access ends">{fmtTime(checkout.expires_at)}</Descriptions.Item>
           </Descriptions>
         )}
         {secret && (
@@ -59,7 +59,7 @@ export function RevealModal({ checkout, onClose }: { checkout: Checkout | null; 
               className="!mt-3"
               type="info"
               showIcon
-              title={`This reveal was recorded in the audit trail. Hides in ${left}s.`}
+              title={`This reveal was recorded in the activity log. Hides in ${left}s.`}
             />
           </>
         )}

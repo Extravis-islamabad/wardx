@@ -32,7 +32,7 @@ export default function AppIdentities() {
 
   return (
     <PageShell kpis={<AppKpis />}
-      title="Application identities"
+      title="Applications"
       actions={
         <>
           <Input.Search

@@ -13,7 +13,7 @@ export function RotationKpis() {
     <KpiBar
       items={[
         { label: 'Jobs', value: s?.total, loading },
-        { label: 'Queued', value: n('pending', 'waiting_release'), loading, hint: 'Waiting to run, or for a check-in' },
+        { label: 'Queued', value: n('pending', 'waiting_release'), loading, hint: 'Waiting to run, or for somebody to give it back' },
         {
           label: 'In progress',
           value: n('running', 'candidate_stored', 'device_changed', 'persisted'),

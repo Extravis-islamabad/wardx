@@ -1,7 +1,7 @@
 import { Card } from 'antd';
 import { Navigate } from 'react-router-dom';
 import { PageShell, Text } from '@/components';
-import { Logo } from '@/components/layout/Logo';
+import { ThemedLogo } from '@/components/layout/ThemedLogo';
 import { ROUTES } from '@/constants/enums/routes';
 import { useAuth } from '@/context/AuthContext';
 import { rememberedPlace } from '@/lib/afterLogin';
@@ -12,11 +12,11 @@ export default function Login() {
   if (user) return <Navigate to={rememberedPlace() ?? ROUTES.HOME} replace />;
 
   return (
-    <PageShell bare className="flex min-h-screen items-center justify-center bg-(--nav-background) p-4">
-      <Card className="w-full max-w-sm">
+    <PageShell bare className="flex min-h-screen items-center justify-center p-4">
+      <Card className="wx-surface w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-2">
           <h1 className="m-0">
-            <Logo className="h-24 w-auto" />
+            <ThemedLogo className="h-24 w-auto" />
           </h1>
           <Text as="span" variant="caption">
             Privileged access management

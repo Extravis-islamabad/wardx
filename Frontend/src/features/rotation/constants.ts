@@ -41,7 +41,7 @@ export const REASON_LABEL: Record<string, string> = {
   manual: 'on demand',
   schedule: 'scheduled',
   after_use: 'after use',
-  checkin: 'after check-in',
+  checkin: 'after use',
   reconcile: 'reconcile',
   verify: 'verify',
   compromise: 'compromise',

@@ -357,7 +357,7 @@ class MfaService:
             raise ConflictError("Your role requires MFA; it cannot be turned off")
         if await self._grants.codenames(actor.id) & DIRECT_GRANT_ONLY:
             raise ConflictError(
-                "You hold break-glass access, which requires MFA. Ask another administrator "
+                "You hold emergency access, which requires MFA. Ask another administrator "
                 "to revoke it before turning MFA off."
             )
         if not await self.is_enabled(actor.id):

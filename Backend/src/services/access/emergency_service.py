@@ -75,7 +75,7 @@ class EmergencyAccessService:
     async def reveal(self, actor: Actor, account_id: uuid.UUID, reason: str) -> RevealedSecretDTO:
         reason = reason.strip()
         if not actor.can(ACCESS_EMERGENCY):
-            raise ForbiddenError("Break-glass access is not granted to you")
+            raise ForbiddenError("Emergency access is not granted to you")
         user = await self._users.get(actor.id)
         mfa = await self._mfa.get(actor.id)
         if user is None or user.auth_source != "local" or not user.is_active:
@@ -97,10 +97,10 @@ class EmergencyAccessService:
 
         account = await self._accounts.get(account_id, lock=True)
         if account.secret_version == 0:
-            raise ConflictError("No secret is stored for this account yet")
+            raise ConflictError("No secret is stored for this credential yet")
         holders = await self._checkouts.active_for_account(account.id)
         if any(h.user_id == actor.id for h in holders):
-            raise ConflictError("You already hold this account checked out; check it in first")
+            raise ConflictError("You already have access to this credential; give it back first")
         now = utcnow()
         minutes = min(EMERGENCY_MINUTES, account.max_checkout_minutes)
         checkout_id = await self._checkouts.create(
@@ -143,7 +143,7 @@ class EmergencyAccessService:
             actor,
             kind="break_glass.used",
             message=(
-                f"{actor.username} used break-glass on {account.username}@"
+                f"{actor.username} used emergency access on {account.username}@"
                 f"{account.target.name} (safe {account.safe.name})"
             ),
             object_type="account",

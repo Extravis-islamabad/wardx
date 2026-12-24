@@ -135,7 +135,7 @@ class DiscoveryService:
             await self._targets.require_site(values["site_id"])
         else:
             if values["account_id"] is None:
-                raise InvalidSource("Choose the account PAMX logs in with")
+                raise InvalidSource("Choose the credential PAMX logs in with")
             values["cidrs"], values["ports"], values["site_id"] = [], [], None
             why = await self._login_refusal(actor, values["account_id"])
             if why:
@@ -192,7 +192,7 @@ class DiscoveryService:
             account = await self._accounts.get(account_id)
             await self._access.require(actor, account.safe.id, SafePermission.MANAGE_ACCOUNTS)
         except AppError as exc:
-            return f"{exc.message} (the login account)"
+            return f"{exc.message} (the login credential)"
         target = await self._rotation_accounts.target_of(account_id)
         usable = {"password", "api_key"} if target.protocol == Protocol.API else {"password"}
         if target.platform == Platform.LINUX:
@@ -268,7 +268,7 @@ class DiscoveryService:
             try:
                 return await network_scan.scan(hosts, source.ports, source.site_id)
             except SiteOffline as exc:
-                raise ScanFailed(f"The site could not be reached: {exc}") from exc
+                raise ScanFailed(f"The remote network could not be reached: {exc}") from exc
 
         why = await self._login_refusal(owner, source.account_id)
         if why:
@@ -360,7 +360,7 @@ class DiscoveryService:
     ) -> tuple[int, list[str]]:
         found = await self._repo.findings_by_id(ids)
         if safe_id is None and any(f.kind == "account" for f in found):
-            raise InvalidSource("Choose the folder the accounts go into")
+            raise InvalidSource("Choose the folder the credentials go into")
         problems = [
             why for f in found if (why := await self._import(actor, f, safe_id)) is not None
         ]

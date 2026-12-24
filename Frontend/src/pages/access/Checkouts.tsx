@@ -47,7 +47,8 @@ export default function Checkouts() {
 
   return (
     <PageShell kpis={<CheckoutKpis />}
-      title="Check-outs"
+      title="In use now"
+      description="Credentials people hold at the moment. Show the password of yours, or give it back when you are done."
       actions={
         <Segmented
           options={scopes}
@@ -71,14 +72,14 @@ export default function Checkouts() {
       <ConfirmModal
         open={checkingIn !== null}
         danger={!checkingInMine}
-        title={checkingInMine ? 'Check this credential back in?' : 'Revoke this check-out?'}
-        confirmLabel={checkingInMine ? 'Check in' : 'Revoke'}
+        title={checkingInMine ? 'Check this credential back in?' : 'End this person\'s access?'}
+        confirmLabel={checkingInMine ? 'Give back' : 'Revoke'}
         onCancel={() => setCheckingIn(null)}
         onConfirm={async () => {
           if (!checkingIn) return;
           try {
             await checkin(checkingIn.id);
-            notify.success('Checked in');
+            notify.success('Given back');
             setCheckingIn(null);
           } catch {
             // apiClient's interceptor already toasted the failure.

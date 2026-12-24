@@ -19,11 +19,11 @@ export function RuleKpis() {
           label: 'Everywhere',
           value: active.filter((r) => !r.account_id && !r.target_id && !r.platform).length,
           loading,
-          hint: 'Active rules with no account, target or platform scope',
+          hint: 'Active rules with no credential, asset or platform scope',
         },
         { label: 'Per platform', value: active.filter((r) => r.platform).length, loading },
-        { label: 'Per target', value: active.filter((r) => r.target_id).length, loading },
-        { label: 'Per account', value: active.filter((r) => r.account_id).length, loading },
+        { label: 'Per asset', value: active.filter((r) => r.target_id).length, loading },
+        { label: 'Per credential', value: active.filter((r) => r.account_id).length, loading },
       ]}
     />
   );

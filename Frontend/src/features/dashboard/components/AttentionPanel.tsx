@@ -24,7 +24,7 @@ export function AttentionPanel() {
         <Alert
           type="error"
           showIcon
-          title="The directory is unreachable: directory-group access is suspended (fail closed)."
+          title="Active Directory does not answer: access through its groups is suspended."
           description={
             <>
               <div>
@@ -33,8 +33,8 @@ export function AttentionPanel() {
               </div>
               {directory.affected_safes.length ? (
                 <div>
-                  Safes nobody can reach until it is back ({directory.affected_safes.length}):{' '}
-                  <Typography.Text strong>{safeNames(directory.affected_safes)}</Typography.Text>. Only break-glass
+                  Folders nobody can reach until it is back ({directory.affected_safes.length}):{' '}
+                  <Typography.Text strong>{safeNames(directory.affected_safes)}</Typography.Text>. Only emergency access
                   reaches them.
                 </div>
               ) : (
@@ -48,12 +48,12 @@ export function AttentionPanel() {
         <Alert
           type="warning"
           showIcon
-          title={`Break-glass coverage: ${coverage.eligible_holders} of at least ${coverage.minimum} eligible holders`}
+          title={`Emergency access: ${coverage.eligible_holders} of at least ${coverage.minimum} eligible holders`}
           description={coverage.message}
         />
       )}
       {safes.length > 0 && (
-        <SectionCard title={`Safes needing attention (${safes.length})`}>
+        <SectionCard title={`Folders needing attention (${safes.length})`}>
           <List
             size="small"
             dataSource={safes}
