@@ -11,6 +11,9 @@ One Compose file runs the whole product:
 | `browser` | Browser/Dockerfile | Chromium for the web launcher; receives passwords, so never publish it | internal only |
 | `web`     | `Frontend/`      | nginx serving the console, proxying `/api/` to `api`      | `3741`           |
 
+People's own RDP clients connect to the gateway on `WARDX_RDP_PORT` (3390): open it in the
+firewall beside the SSH port.
+
 `gateway` and `guacd` share the `desktop-files` volume (`/transfers`): files of open remote desktop
 sessions only, so it needs no backup. Both run as user 10001 for that.
 

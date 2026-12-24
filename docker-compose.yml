@@ -19,6 +19,9 @@ x-backend: &backend
     WARDX_RECORDING_DIR: /data/recordings
     WARDX_GUACD_HOST: guacd
     WARDX_DESKTOP_FILES_DIR: /transfers
+    # People's own RDP clients: listened to on 3389, published as WARDX_RDP_PORT.
+    WARDX_RDP_PORT: 3389
+    WARDX_RDP_PUBLIC_PORT: ${WARDX_RDP_PORT:-3390}
     WARDX_BROWSER_HOST: browser
     WARDX_RELAY_HOST: gateway
   volumes:
@@ -68,6 +71,7 @@ services:
       - "8743"
     ports:
       - "${WARDX_GATEWAY_PORT:-2222}:2222"
+      - "${WARDX_RDP_PORT:-3390}:3389"
     networks: [default, browsers]
     depends_on:
       api:

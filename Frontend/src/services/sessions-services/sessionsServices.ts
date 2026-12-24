@@ -76,6 +76,15 @@ export interface GatewayInfo {
   desktop: boolean;
   /** Web sites can be opened, signed in, in a browser on the server. */
   web: boolean;
+  /** Remote desktops can be opened in an RDP client of one's own. */
+  rdp_client: boolean;
+}
+
+/** What an RDP client connects with; the user name works once, within two minutes. */
+export interface RdpClient {
+  host: string;
+  port: number;
+  username: string;
 }
 
 export interface SessionRecording {
@@ -118,6 +127,11 @@ export const sessionsService = {
     const { data } = await apiClient.post<ApiResponse<DesktopTicket>>(`accounts/${accountId}/desktop`, undefined, {
       skipErrorNotify: true,
     });
+    return data.data;
+  },
+
+  async rdpClient(accountId: string): Promise<RdpClient> {
+    const { data } = await apiClient.post<ApiResponse<RdpClient>>(`accounts/${accountId}/desktop/client`);
     return data.data;
   },
 

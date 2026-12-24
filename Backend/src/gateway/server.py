@@ -24,6 +24,7 @@ from src.gateway.desktop import DesktopSession
 from src.gateway.desktop_listener import DesktopListener
 from src.gateway.engines import Admitted, EngineGate, is_engine
 from src.gateway.naming import GatewayLogin, parse_login
+from src.gateway.rdp.listener import RdpListener
 from src.gateway.recording_writer import RecordingWriter, upload_leftover_spools
 from src.gateway.relay import Relay
 from src.gateway.shared_folder import clear_leftovers
@@ -180,6 +181,7 @@ class Gateway:
         self.engines = EngineGate(self.broker.tenant)
         self.relay = Relay(settings) if settings.relay_host else None
         self.desktop = DesktopListener(self) if settings.guacd_host else None
+        self.rdp = RdpListener(self.desktop) if self.desktop and settings.rdp_door else None
         self.server: asyncssh.SSHAcceptor | None = None
         self._watcher: asyncio.Task | None = None
         self._heartbeat: asyncio.Task | None = None
@@ -250,6 +252,8 @@ class Gateway:
         )
         if self.desktop:
             await self.desktop.start()
+        if self.rdp:
+            await self.rdp.start()
         if self.relay:
             await self.relay.start()
         self._watcher = asyncio.create_task(self._watch())
@@ -269,6 +273,8 @@ class Gateway:
         for task in (self._watcher, self._heartbeat):
             if task:
                 task.cancel()
+        if self.rdp:
+            await self.rdp.stop()
         if self.desktop:
             await self.desktop.stop()
         if self.relay:

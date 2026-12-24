@@ -85,6 +85,11 @@ class Settings(BaseSettings):
     # The gateway's WebSocket listener; the web server forwards browsers to it.
     desktop_port: int = 8742
     desktop_max_sessions: int = 15
+    # RDP clients of people's own (docs/phase1/REMOTE_DESKTOP.md). 0: off. Users connect to it.
+    rdp_port: int = 0
+    rdp_public_port: int = 0  # the port users reach it on, if another
+    # PEM with the certificate and its key; without one, a self-signed one is made.
+    rdp_cert_file: str = ""
     # A session ends when its recording reaches this size: replays are read into memory.
     desktop_recording_max_mb: int = 256
     # Files to and from a desktop pass through here, one folder per session, removed after it.
@@ -161,6 +166,11 @@ class Settings(BaseSettings):
         if not self.guacd_host:
             return frozenset()
         return frozenset({Protocol.RDP, Protocol.HTTPS} if self.browser_host else {Protocol.RDP})
+
+    @property
+    def rdp_door(self) -> int:
+        """The port people's own RDP clients connect to; 0 while that is off."""
+        return (self.rdp_public_port or self.rdp_port) if self.guacd_host else 0
 
     @property
     def desktop_transfers(self) -> frozenset[str]:

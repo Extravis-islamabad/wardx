@@ -136,6 +136,7 @@ def build_desktop_ticket_service(session: AsyncSession) -> DesktopTicketService:
         actor_for,
         available=get_settings().screen_protocols,
         transfers_of=build_safe_desktop_service(session).allowed,
+        trusted_proxies=get_settings().trusted_proxies,
     )
 
 

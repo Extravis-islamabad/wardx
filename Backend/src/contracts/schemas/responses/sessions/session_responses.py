@@ -66,6 +66,8 @@ class GatewayInfoResponse(BaseModel):
     desktop: bool
     # Web sites can be opened, signed in, in a browser on the server.
     web: bool
+    # Remote desktops can be opened in an RDP client of one's own.
+    rdp_client: bool
 
 
 class DesktopTicketResponse(BaseModel):
@@ -73,6 +75,14 @@ class DesktopTicketResponse(BaseModel):
     # What may cross this desktop: paste, copy, upload, download.
     transfers: list[str]
     file_max_bytes: int
+
+
+class RdpClientResponse(BaseModel):
+    """What goes into an .rdp file. The user name works once, within two minutes."""
+
+    host: str
+    port: int
+    username: str
 
 
 class HostKeyProbeResponse(BaseModel):

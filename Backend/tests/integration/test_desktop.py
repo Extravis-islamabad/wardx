@@ -21,6 +21,7 @@ from tests.tls_support import make_cert
 
 pytestmark = pytest.mark.asyncio(loop_scope="session")
 
+RDP_DOOR = 3390
 PASSWORD = "Desk-Top-Secret-9"  # gitleaks:allow
 
 
@@ -44,6 +45,7 @@ def _reset(guacd):
 async def desk(gateway, guacd):
     """A second gateway node with remote desktop on; the API is told it is available."""
     get_settings().guacd_host = "127.0.0.1"
+    get_settings().rdp_public_port = RDP_DOOR
     node = Gateway(
         gateway.settings.model_copy(
             update={
@@ -51,6 +53,7 @@ async def desk(gateway, guacd):
                 "guacd_host": "127.0.0.1",
                 "guacd_port": guacd.port,
                 "desktop_port": 0,
+                "rdp_public_port": RDP_DOOR,  # it listens on any free one
             }
         )
     )
@@ -58,6 +61,7 @@ async def desk(gateway, guacd):
     yield node
     await node.stop()
     get_settings().guacd_host = ""
+    get_settings().rdp_public_port = 0
 
 
 class Desk:

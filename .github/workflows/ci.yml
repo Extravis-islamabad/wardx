@@ -72,7 +72,7 @@ jobs:
           DESKTOP_PASSWORD: Ci-Only-Desk-1 # gitleaks:allow
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xrdp xorgxrdp xterm xclip fuse3 xvfb freerdp3-shadow-x11 winpr3-utils >/dev/null
+          sudo apt-get install -y -qq xrdp xorgxrdp xterm xclip fuse3 xvfb xdotool imagemagick freerdp3-x11 freerdp3-shadow-x11 winpr3-utils >/dev/null
           sudo useradd -m -s /bin/bash pamxdesk
           echo "pamxdesk:$DESKTOP_PASSWORD" | sudo chpasswd
           sudo -u pamxdesk tee /home/pamxdesk/.xsession < tests/desktop/xsession.sh >/dev/null
@@ -91,6 +91,7 @@ jobs:
           echo "WARDX_TEST_GUACD=127.0.0.1:4822" >> "$GITHUB_ENV"
           echo "WARDX_TEST_RDP=tls=127.0.0.1:3389,nla=127.0.0.1:3390" >> "$GITHUB_ENV"
           echo "WARDX_TEST_DESKTOP_DIR=/tmp/pamx" >> "$GITHUB_ENV"
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
           echo "WARDX_TEST_RDP_PASSWORD=$DESKTOP_PASSWORD" >> "$GITHUB_ENV"
       # The web launcher's own browser, with the limits it has in docker-compose.yml.
       - if: matrix.name == 'integration'

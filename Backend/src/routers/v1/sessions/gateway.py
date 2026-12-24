@@ -2,6 +2,7 @@
 
 GET  /gateway/info                         — gateway host, port and login format
 POST /accounts/{account_id}/desktop        — a one-use ticket to open a remote desktop
+POST /accounts/{account_id}/desktop/client — the same for an RDP client of one's own
 POST /targets/{target_id}/host-key/reset   — clear a target's pinned SSH host key
 POST /targets/{target_id}/host-key/probe   — read the key a target presents now (no login)
 POST /targets/{target_id}/host-key/accept  — pin it after comparing the fingerprint
@@ -28,6 +29,7 @@ from src.contracts.schemas.responses.sessions.session_responses import (
     DesktopTicketResponse,
     GatewayInfoResponse,
     HostKeyProbeResponse,
+    RdpClientResponse,
 )
 from src.core.config import get_settings
 from src.core.enums import Protocol
@@ -35,6 +37,7 @@ from src.core.permissions import ACCESS_USE, INVENTORY_MANAGE
 from src.dependencies.auth import ActorDep, require_permission
 from src.dependencies.sessions import DesktopTicketServiceDep, HostKeyServiceDep
 from src.dependencies.tenant import TenantDep
+from src.errors.exceptions import ConflictError
 from src.gateway.naming import COMPANY_SEPARATOR, SEPARATOR
 from src.routers.v1.inventory.targets import target_response
 
@@ -56,6 +59,7 @@ async def gateway_info(tenant: TenantDep) -> APIResponse[GatewayInfoResponse]:
             host=s.gateway_public_host,
             desktop=Protocol.RDP in s.screen_protocols,
             web=Protocol.HTTPS in s.screen_protocols,
+            rdp_client=bool(s.rdp_door),
             port=s.gateway_port,
             login_format=f"{prefix}<you>{SEPARATOR}<account>{SEPARATOR}<target>",
         )
@@ -84,6 +88,32 @@ async def desktop_ticket(
             ticket=ticket,
             transfers=sorted(transfers & settings.desktop_transfers),
             file_max_bytes=settings.desktop_file_max_mb * 1_000_000,
+        )
+    )
+
+
+@router.post(
+    "/accounts/{account_id}/desktop/client",
+    response_model=APIResponse[RdpClientResponse],
+    dependencies=[Depends(require_permission(ACCESS_USE))],
+    summary="Where and as whom an RDP client opens this account's remote desktop, once",
+    responses={
+        **UNAUTHORIZED_RESPONSE,
+        **FORBIDDEN_RESPONSE,
+        **NOT_FOUND_RESPONSE,
+        **CONFLICT_RESPONSE,
+    },
+)
+async def rdp_client(
+    account_id: uuid.UUID, service: DesktopTicketServiceDep, actor: ActorDep
+) -> APIResponse[RdpClientResponse]:
+    settings = get_settings()
+    if not settings.rdp_door:
+        raise ConflictError("Opening desktops in an RDP client is not set up on this server")
+    username = await service.issue_for_client(actor, account_id)
+    return ok(
+        RdpClientResponse(
+            host=settings.gateway_public_host, port=settings.rdp_door, username=username
         )
     )
 

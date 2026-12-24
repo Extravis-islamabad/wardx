@@ -11,6 +11,8 @@ type Handler = (_account: Account) => void;
 export interface AccountActionHandlers {
   onAccess: Handler;
   onConnect: Handler;
+  /** Opens a remote desktop in the person's own RDP client. */
+  onRdpClient?: Handler;
   onRotation: Handler;
   onSetSecret?: Handler;
   onDetails?: Handler;
@@ -32,6 +34,7 @@ export function AccountActions({
   permissions,
   onAccess,
   onConnect,
+  onRdpClient,
   onRotation,
   onSetSecret,
   onDetails,
@@ -44,10 +47,17 @@ export function AccountActions({
   const holds = (...any: SafePermission[]) => !permissions || any.some((p) => permissions.includes(p));
   const screen = !!account.target && !account.personal && SCREEN_PROTOCOLS.includes(account.target.protocol);
   const managed = holds(SafePermission.MANAGE_ACCOUNTS);
+  const opens = account.has_secret && holds(SafePermission.USE, SafePermission.RETRIEVE);
   const extra: { key: string; label: string; run?: Handler; danger?: boolean; disabled?: boolean }[] = [
     ...(account.personal
       ? [{ key: 'personal', label: 'Edit', run: managed ? onEditPersonal : undefined }]
       : [
+          {
+            key: 'rdp',
+            label: 'Open in Remote Desktop app',
+            run: account.target?.protocol === Protocol.RDP ? onRdpClient : undefined,
+            disabled: !opens,
+          },
           { key: 'rotation', label: 'Rotation and verify', run: onRotation },
           { key: 'secret', label: 'Set secret', run: managed ? onSetSecret : undefined },
           { key: 'details', label: 'Template and details', run: managed ? onDetails : undefined },
@@ -73,7 +83,7 @@ export function AccountActions({
           <Button
             variant="primary"
             size="small"
-            disabled={!account.has_secret || !holds(SafePermission.USE, SafePermission.RETRIEVE)}
+            disabled={!opens}
             onClick={() => onConnect(account)}
           >
             Open session

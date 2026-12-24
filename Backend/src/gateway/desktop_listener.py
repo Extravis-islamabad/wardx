@@ -20,6 +20,7 @@ from src.core.client_ip import source_ip
 from src.core.enums import Protocol
 from src.gateway.broker import Broker, GatewayDenied
 from src.gateway.desktop import DENIED, DesktopSession, say_goodbye
+from src.gateway.rdp.screen import RdpScreen
 from src.gateway.web import WebSession
 from src.services.platform.tenant_registry import registry
 from src.services.sessions.desktop_ticket_service import ticket_tenant
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
 
 PATH = "/api/v1/sessions/desktop"
 _SUBPROTOCOL = "guacamole"
+Size = tuple[int, int, int]  # width, height, dots per inch
 _STALE = "This link has expired. Open the session again from PAMX."
 
 
@@ -47,7 +49,7 @@ def _number(ws: WebSocket, name: str, default: int, low: int, high: int) -> int:
 class DesktopListener:
     def __init__(self, gateway: Gateway) -> None:
         self._gateway = gateway
-        self._settings = gateway.settings
+        self.settings = self._settings = gateway.settings
         self._live = 0
         self._task: asyncio.Task | None = None
         self._server = _Server(
@@ -88,19 +90,34 @@ class DesktopListener:
 
     async def _handle(self, ws: WebSocket) -> None:
         await ws.accept(subprotocol=_SUBPROTOCOL)
+        await self.serve(
+            ws,
+            ws.query_params.get("ticket", ""),
+            source_ip(ws, self._settings.trusted_proxies),
+            (
+                _number(ws, "width", 1280, 640, 3840),
+                _number(ws, "height", 800, 480, 2160),
+                _number(ws, "dpi", 96, 72, 300),
+            ),
+        )
+
+    async def serve(
+        self, ws: WebSocket | RdpScreen, ticket: str, address: str | None, size: Size
+    ) -> None:
+        """One session on a screen, whichever way it came in."""
         if self._live >= self._settings.desktop_max_sessions:
             await say_goodbye(ws, "Too many remote desktops are open. Try again later.", DENIED)
             return
         self._live += 1
         try:
-            await self._open(ws)
+            await self._open(ws, ticket, address, size)
         finally:
             self._live -= 1
 
-    async def _open(self, ws: WebSocket) -> None:
-        ticket = ws.query_params.get("ticket", "")
+    async def _open(
+        self, ws: WebSocket | RdpScreen, ticket: str, address: str | None, size: Size
+    ) -> None:
         broker = await self._broker(ticket)
-        address = source_ip(ws, self._settings.trusted_proxies)
         taken = await broker.take_desktop_ticket(ticket, address) if broker else None
         if taken is None:
             await say_goodbye(ws, _STALE, DENIED)
@@ -110,6 +127,8 @@ class DesktopListener:
         except GatewayDenied as exc:
             await say_goodbye(ws, str(exc), DENIED)
             return
+        if isinstance(ws, RdpScreen):
+            ws.transfers = grant.transfers
         kind = WebSession if grant.target.protocol == Protocol.HTTPS else DesktopSession
         session = kind(
             grant,
@@ -117,11 +136,7 @@ class DesktopListener:
             broker,
             open_recording=functools.partial(self._gateway.open_recording, broker=broker),
             settings=self._settings,
-            size=(
-                _number(ws, "width", 1280, 640, 3840),
-                _number(ws, "height", 800, 480, 2160),
-                _number(ws, "dpi", 96, 72, 300),
-            ),
+            size=size,
         )
         self._gateway.bridges.add(session)
         try:

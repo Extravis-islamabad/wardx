@@ -9,6 +9,9 @@ import { AccountFieldsModal, AccountFormModal, PersonalEntryModal, SetSecretModa
 import { useDeleteAccount, useDeletePersonalEntry } from '@/features/inventory/hooks';
 import { AccountRotationDrawer } from '@/features/rotation/components';
 import { ConnectModal } from '@/features/sessions/components';
+import { useGatewayInfo } from '@/features/sessions/hooks';
+import { saveRdpFile } from '@/features/sessions/rdpFile';
+import { sessionsService } from '@/services/sessions-services';
 import type { Checkout } from '@/services/access-services';
 import type { Account } from '@/services/inventory-services';
 import { notify } from '@/utils/notify';
@@ -36,6 +39,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
   const [deleting, setDeleting] = useState<Account | null>(null);
   const [rotationOf, setRotationOf] = useState<Account | null>(null);
   const [personal, setPersonal] = useState<{ account: Account | null } | null>(null);
+  const gateway = useGatewayInfo(canAccess({ permission: PERMISSIONS.ACCESS_USE }));
   const { mutateAsync: removeAccount } = useDeleteAccount();
   const { mutateAsync: removePersonal } = useDeletePersonalEntry();
 
@@ -101,6 +105,16 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
         if (a.target && SCREEN_PROTOCOLS.includes(a.target.protocol)) window.open(desktopPath(a.id), '_blank', 'noopener');
         else setConnecting(a);
       },
+      onRdpClient: gateway.data?.rdp_client
+        ? async (a: Account) => {
+            try {
+              saveRdpFile(await sessionsService.rdpClient(a.id), `${a.username}-${a.target?.name}`);
+              notify.success('Open the downloaded file within two minutes. It works once.');
+            } catch {
+              // apiClient's interceptor already toasted the failure.
+            }
+          }
+        : undefined,
       onRotation: setRotationOf,
       onSetSecret: canManage ? setSettingSecret : undefined,
       onDetails: canManage ? setDetailing : undefined,

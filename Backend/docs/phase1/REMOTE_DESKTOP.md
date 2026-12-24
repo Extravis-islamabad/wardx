@@ -61,6 +61,28 @@ afterwards.
 The gateway and guacd share the volume `desktop-files` at the same path and run as the same user
 (10001). It belongs to one gateway: with several, each has its own guacd and its own volume.
 
+## In your own RDP client
+
+An account's menu, "Open in Remote Desktop app", downloads an `.rdp` file for mstsc or another
+client. It opens one desktop, once, within two minutes, from the address it was downloaded at.
+
+- The user name in the file is the ticket. The port asks for no password and looks at none:
+  signing in, MFA and approvals stay in the console, and the vaulted password never reaches the
+  person's computer. Forwarding the file is of little use, but treat it as a key until opened.
+- The gateway is the RDP server (`src/gateway/rdp/`): it redraws what guacd shows. Recording,
+  kill, limits, the certificate pin and the folder's clipboard rules are the same code as in the
+  browser. A session that is refused or ended says why on the client's screen.
+- Clipboard: texts, as each folder allows; fetched from the computer only on Ctrl + V or
+  Shift + Insert. **Files, sound, printers and drives do not cross**: use the browser for files.
+- The window keeps the size it was opened with. Keys go through as on a US keyboard, so the
+  target's own keyboard layout decides, as in a direct connection.
+- TLS only, without network level authentication (there is no password to prove). The certificate
+  is self-signed, made on first start as `rdp_tls.pem` beside the SSH host key, so clients warn.
+  `WARDX_RDP_CERT_FILE` (PEM, certificate and key) takes a trusted one. Windows also warns about
+  the publisher of an unsigned file.
+- Open `WARDX_RDP_PORT` (3390) in the firewall for users. The file names
+  `WARDX_GATEWAY_PUBLIC_HOST`, or the console's own address while that is `localhost`.
+
 ## Recording
 
 Everything drawn is recorded, with the pointer, encrypted like SSH recordings, and replays under
@@ -75,6 +97,9 @@ recording, no session. A session ends when its recording reaches
 | `WARDX_GUACD_HOST` | empty: off | Compose sets `guacd` |
 | `WARDX_GUACD_PORT` | 4822 | |
 | `WARDX_DESKTOP_PORT` | 8742 | Private: only the web server connects |
+| `WARDX_RDP_PORT` | 0: off | For people's RDP clients; Compose publishes it on 3390 |
+| `WARDX_RDP_PUBLIC_PORT` | same | If users reach it on another port |
+| `WARDX_RDP_CERT_FILE` | self-signed | PEM with certificate and key |
 | `WARDX_DESKTOP_MAX_SESSIONS` | 15 | Per gateway |
 | `WARDX_DESKTOP_FILES_DIR` | empty: no files | Compose sets `/transfers` |
 | `WARDX_DESKTOP_FILE_MAX_MB` | 200 | One upload |
@@ -89,10 +114,11 @@ its port.
 CI opens real desktops through a real guacd: xrdp (TLS) and FreeRDP's server with network level
 authentication, with a wrong password and a wrong certificate too; clipboard and drive in both
 directions on xrdp. Sessions to a real Windows server have worked; **clipboard and files have not
-been tried on Windows yet.**
+been tried on Windows yet.** The door for RDP clients is tested with FreeRDP's client, **not yet
+with Microsoft's (mstsc)**.
 
 ## Not there yet
 
 VNC; clipboard and files for web sessions; pictures and files on the clipboard; signing in to one
 machine with an account stored on another (a domain account works only on a target of its own);
-opening the desktop in an installed RDP client.
+in an RDP client of one's own: files, sound and resizing the window.

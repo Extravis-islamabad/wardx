@@ -21,7 +21,7 @@ was planned then.
 | IP address restrictions | Sign-in networks: roles, custom roles or people limited to addresses, on the console, the API and the SSH gateway (`032_sign_in_networks.sql`); `wardx networks clear` on the server is the way back in | ✅ |
 | Heartbeat and remote password changing | Verify and rotation: Linux, local Windows accounts (over OpenSSH), MikroTik, PostgreSQL, MySQL, MariaDB, SQL Server and Active Directory; Cisco IOS/IOS-XE and NX-OS, Huawei VRP, H3C Comware, Juniper Junos, Fortinet FortiOS and Palo Alto PAN-OS (these and SQL Server tested on simulators only); for any other system over SSH, a password changer the administrator writes, with eight to start from (`043_password_changers.sql`, `Backend/docs/phase1/ROTATION.md` §19); no Oracle, SAP, AWS or Azure yet | 🟡 |
 | Dependency changers | Windows services, scheduled tasks and IIS application pools get the new password of the local or domain account they run as (`040_account_dependencies.sql`, `Backend/docs/phase1/ROTATION.md` §18) | ✅ |
-| Launchers: SSH, RDP, web | SSH gateway with recording and command rules; remote desktops in the browser, recorded, with clipboard and files where the folder allows them (`035_desktop_sessions.sql`, `046_desktop_transfers.sql`, `Backend/docs/phase1/REMOTE_DESKTOP.md`), clipboard and files not yet tried on real Windows, no own RDP client yet; web sites opened already signed in, in a browser on the server (`038_web_launcher.sql`, `Backend/docs/phase1/WEB_LAUNCHER.md`) | ✅ |
+| Launchers: SSH, RDP, web | SSH gateway with recording and command rules; remote desktops in the browser, recorded, with clipboard and files where the folder allows them (`035_desktop_sessions.sql`, `046_desktop_transfers.sql`, `Backend/docs/phase1/REMOTE_DESKTOP.md`), also in an RDP client of one's own (tested with FreeRDP, not yet with mstsc); clipboard and files not yet tried on real Windows; web sites opened already signed in, in a browser on the server (`038_web_launcher.sql`, `Backend/docs/phase1/WEB_LAUNCHER.md`) | ✅ |
 | Discovery, import rules | Setup → Discovery: network scans, accounts on Linux, Windows, PostgreSQL, MySQL, MariaDB, SQL Server, network devices and Active Directory (with its computers), and on any system whose written password changer lists them; users and computers in AWS and Google Cloud (tested on stand-ins only); schedules, import and ignore rules (`034_discovery.sql`, `Backend/docs/phase1/DISCOVERY.md`) | ✅ |
 | Reports, schedules, user audit report | Every action, view and refusal in the audit trail, with filters and CSV export; four reports made daily, weekly or monthly, as CSV (`036_report_schedules.sql`, `Backend/docs/phase1/REPORTS.md`); no e-mail | ✅ |
 | Event subscriptions, pipelines, inbox rules | Notifications and alerts; event rules that tell people, call a web address or change the password (`037_event_rules.sql`, `Backend/docs/phase1/EVENT_RULES.md`); no e-mail | ✅ |
@@ -134,7 +134,7 @@ deployed for a customer.
   searchable index of commands and window titles.
 - **Live control:** live monitoring (shadowing), suspend and resume, terminate.
 - **Native clients:** SSH with your own client (✅ today), and RDP with your own client via an
-  RDP proxy.
+  RDP proxy (✅ today).
 - **Command policy:** allow and deny lists (✅ deny today), per platform, safe and role.
 
 ## Phase 3: Discovery, onboarding, JIT and Zero Standing Privilege (MVP)

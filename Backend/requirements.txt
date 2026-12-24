@@ -15,4 +15,6 @@ ldap3>=2.9
 pymysql==1.1.2  # MySQL and MariaDB password changes; pinned: the driver extends its login
 python-tds==1.17.1  # SQL Server password changes; pinned: the driver replaces its TLS trust
 pyopenssl>=26.0  # TLS for python-tds
+pillow>=12  # guacd's pictures, redrawn for RDP clients
+numpy>=2.1
 minio==7.2.20  # S3-compatible recording store (MinIO, S3); pinned
