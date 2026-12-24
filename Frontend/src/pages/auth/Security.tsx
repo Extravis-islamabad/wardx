@@ -18,6 +18,7 @@ export default function Security() {
   const { mutateAsync: regenerateCodes } = useRegenerateRecoveryCodes();
   const enabled = !!status.data?.enabled;
   const app = !!status.data?.app;
+  const provider = status.data?.provider;
 
   return (
     <PageShell kpis={<SecurityKpis />} title="Security">
@@ -63,6 +64,7 @@ export default function Security() {
             <Typography.Paragraph>
               Add a second step to sign-in, after your password: a code from an authenticator app on your phone, or a
               security key. A key cannot be tricked by a page that only looks like PAMX.
+              {provider && ` Until then ${provider} is asked when you sign in; one of your own also works when it is down.`}
             </Typography.Paragraph>
           </>
         )}

@@ -48,6 +48,8 @@ export enum ROUTES {
   DIRECTORY = '/directory',
   /** Identity providers people sign in through. */
   SSO = '/single-sign-on',
+  /** The company's RADIUS server or Duo. */
+  SECOND_STEP = '/second-step',
   /** Application identities: the credential provider's clients (MonetX collectors). */
   APPS = '/apps',
 

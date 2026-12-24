@@ -43,6 +43,7 @@ const Roles = lazy(() => import('@/pages/identity/Roles'));
 const EncryptionKeys = lazy(() => import('@/pages/identity/EncryptionKeys'));
 const Sites = lazy(() => import('@/pages/inventory/Sites'));
 const Discovery = lazy(() => import('@/pages/discovery/Discovery'));
+const SecondStep = lazy(() => import('@/pages/identity/SecondStep'));
 const SingleSignOn = lazy(() => import('@/pages/identity/SingleSignOn'));
 const SignInNetworks = lazy(() => import('@/pages/identity/SignInNetworks'));
 const Directory = lazy(() => import('@/pages/identity/Directory'));
@@ -104,6 +105,7 @@ const routes = createBrowserRouter([
       { path: ROUTES.ROLES, element: guard(ROUTES.ROLES, <Roles />) },
       { path: ROUTES.SITES, element: guard(ROUTES.SITES, <Sites />) },
       { path: ROUTES.DISCOVERY, element: guard(ROUTES.DISCOVERY, <Discovery />) },
+      { path: ROUTES.SECOND_STEP, element: guard(ROUTES.SECOND_STEP, <SecondStep />) },
       { path: ROUTES.SSO, element: guard(ROUTES.SSO, <SingleSignOn />) },
       { path: ROUTES.NETWORKS, element: guard(ROUTES.NETWORKS, <SignInNetworks />) },
       { path: ROUTES.DIRECTORY, element: guard(ROUTES.DIRECTORY, <Directory />) },

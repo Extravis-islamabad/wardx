@@ -22,6 +22,7 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.contracts.dto.access.checkout_dto import CheckoutDTO
+from src.contracts.dto.identity.second_step_dto import MoreDTO
 from src.contracts.dto.inventory.account_dto import AccountDTO
 from src.contracts.dto.inventory.target_dto import TargetDTO
 from src.contracts.dto.sessions.command_rule_dto import RuleScopeDTO
@@ -47,6 +48,7 @@ from src.dependencies.sessions import (
 from src.dependencies.sso import build_gateway_password_service
 from src.dependencies.vault import build_vault_service
 from src.errors.exceptions import AppError
+from src.gateway import second_step
 from src.gateway.policy import CommandPolicy
 from src.gateway.transfers import Crossed
 from src.models import utcnow
@@ -132,24 +134,17 @@ class Broker:
             )
             return Actor.of(user, source_ip)
 
-    async def mfa_enabled(self, actor: Actor) -> bool:
-        if actor.sign_in.mfa_proven:
-            return False
+    async def second_step(self, actor: Actor) -> str | None:
+        """What to ask for after the password; None when nothing is."""
         async with self._session() as session:
-            return await build_mfa_service(session).is_enabled(actor.id)
+            return await second_step.prompt(session, actor)
 
-    async def verify_mfa(self, actor: Actor, code: str) -> bool:
+    async def answer_step(
+        self, actor: Actor, said: str, state: str | None
+    ) -> Actor | MoreDTO | None:
+        """The actor when they passed, what is asked next, or None."""
         async with self._session() as session:
-            try:
-                await build_mfa_service(session).verify_login_code(
-                    user_id=actor.id,
-                    code=code,
-                    source_ip=actor.source_ip,
-                    channel="ssh_gateway",
-                )
-            except AppError:
-                return False
-            return True
+            return await second_step.answer(session, actor, said, state)
 
     # ── Opening a session ──
 

@@ -22,6 +22,7 @@ from src.dependencies.vault import build_vault_service
 from src.repositories.identity.group_cache_repository import GroupCacheRepository
 from src.repositories.identity.mfa_repository import MfaRepository
 from src.repositories.identity.role_repository import RoleRepository
+from src.repositories.identity.second_step_repository import SecondStepRepository
 from src.repositories.identity.security_key_repository import SecurityKeyRepository
 from src.repositories.identity.sign_in_network_repository import SignInNetworkRepository
 from src.repositories.identity.user_permission_repository import UserPermissionRepository
@@ -30,6 +31,7 @@ from src.repositories.security.alert_repository import AlertRepository
 from src.services.identity.auth_service import AuthService
 from src.services.identity.mfa_service import MfaService
 from src.services.identity.role_service import RoleService
+from src.services.identity.second_step_service import SecondStepService
 from src.services.identity.security_key_service import SecurityKeyService
 from src.services.identity.sign_in_network_service import SignInNetworkService
 from src.services.identity.user_grant_service import UserGrantService
@@ -64,6 +66,16 @@ def build_user_grant_service(session: AsyncSession) -> UserGrantService:
     )
 
 
+def build_second_step_service(session: AsyncSession) -> SecondStepService:
+    return SecondStepService(
+        SecondStepRepository(session),
+        UserRepository(session),
+        MfaRepository(session),
+        build_vault_service(session),
+        build_audit_service(session),
+    )
+
+
 def build_mfa_service(session: AsyncSession) -> MfaService:
     return MfaService(
         MfaRepository(session),
@@ -73,6 +85,7 @@ def build_mfa_service(session: AsyncSession) -> MfaService:
         get_settings(),
         build_user_grant_service(session),
         SecurityKeyService(SecurityKeyRepository(session)),
+        build_second_step_service(session),
     )
 
 
@@ -154,3 +167,10 @@ async def get_security_key_service(session: SQLSessionDep) -> SecurityKeyService
 
 
 SecurityKeyServiceDep = Annotated[SecurityKeyService, Depends(get_security_key_service)]
+
+
+async def get_second_step_service(session: SQLSessionDep) -> SecondStepService:
+    return build_second_step_service(session)
+
+
+SecondStepServiceDep = Annotated[SecondStepService, Depends(get_second_step_service)]

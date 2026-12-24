@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { LoginForm, MfaCodeStep } from '@/features/auth/components';
 
 export default function Login() {
-  const { user, awaitingCode } = useAuth();
+  const { user, secondStep } = useAuth();
   if (user) return <Navigate to={ROUTES.HOME} replace />;
 
   return (
@@ -21,7 +21,7 @@ export default function Login() {
             Privileged access management
           </Text>
         </div>
-        {awaitingCode ? <MfaCodeStep /> : <LoginForm />}
+        {secondStep ? <MfaCodeStep ask={secondStep} /> : <LoginForm />}
       </Card>
     </PageShell>
   );

@@ -4,6 +4,7 @@ export { RolesTable } from './roles/RolesTable';
 export { RoleFormModal } from './roles/RoleFormModal';
 export { NetworksTable } from './networks/NetworksTable';
 export { NetworkFormModal } from './networks/NetworkFormModal';
+export { SecondStepForm } from './SecondStepForm';
 export { SsoProvidersTable } from './sso/SsoProvidersTable';
 export { SsoProviderFormModal } from './sso/SsoProviderFormModal';
 export { DirectoryConfigForm } from './directory/DirectoryConfigForm';

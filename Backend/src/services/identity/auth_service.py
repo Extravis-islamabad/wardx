@@ -16,6 +16,7 @@ from dataclasses import replace
 from datetime import timedelta
 
 from src.contracts.dto.identity.mfa_dto import KeyAskDTO
+from src.contracts.dto.identity.second_step_dto import MoreDTO
 from src.contracts.dto.identity.token_dto import LoginResultDTO, TokenPairDTO
 from src.contracts.dto.identity.user_dto import UserDTO
 from src.core.config import Settings, resolve_jwt_secret
@@ -196,7 +197,10 @@ class AuthService:
             await _fail("address_not_allowed")
             raise UnauthorizedError(_BAD_LOGIN)
 
-        success: dict = {"failed_logins": 0, "locked_until": None, "last_login_at": now}
+        success: dict = {"last_login_at": now}
+        if not (await self._ways(user))[0]:
+            # Else wrong codes would be forgotten with every new try of the right password.
+            success |= {"failed_logins": 0, "locked_until": None}
         if user.auth_source == "local" and needs_rehash(user.password_hash):
             success["password_hash"] = await hash_password(password)
         user = await self._users.update(user.id, success)
@@ -264,7 +268,11 @@ class AuthService:
                     {"locked_until": user.locked_until.isoformat()},
                 )
             raise UnauthorizedError("Your account cannot be used from this address")
-        user = await self._users.update(user.id, {"failed_logins": 0, "last_login_at": now})
+        signed_in = SignIn(mfa_proven=mfa_done, ends=now + lasts)
+        success: dict = {"last_login_at": now}
+        if not (await self._ways(replace(user, sign_in=signed_in)))[0]:
+            success["failed_logins"] = 0
+        user = await self._users.update(user.id, success)
         await self._audit.record(
             actor,
             "auth.login",
@@ -273,31 +281,41 @@ class AuthService:
             details={"channel": "web", "source": "sso", "provider": provider},
         )
         await self._users.commit()
-        signed_in = SignIn(mfa_proven=mfa_done, ends=now + lasts)
         return await self._second_step(replace(user, sign_in=signed_in))
 
     async def _second_step(self, user: UserDTO) -> LoginResultDTO:
-        if not user.sign_in.mfa_proven and await self._mfa.is_enabled(user.id):
-            token = create_token(
-                secret=resolve_jwt_secret(self._settings),
-                user_id=user.id,
-                token_version=user.token_version,
-                token_type="mfa",
-                tenant_id=current_tenant().tenant_id,
-                ttl=timedelta(minutes=self._settings.mfa_token_minutes),
-                sign_in=user.sign_in,
+        methods, provider = await self._ways(user)
+        if methods:
+            return LoginResultDTO(
+                mfa_required=True,
+                mfa_token=self._half_way(user),
+                mfa_methods=methods,
+                mfa_provider=provider,
             )
-            methods = tuple(await self._mfa.methods(user.id))
-            return LoginResultDTO(mfa_required=True, mfa_token=token, mfa_methods=methods)
         return LoginResultDTO(
             tokens=self.issue_tokens(user),
             mfa_enrollment_required=self._mfa.is_required(user),
         )
 
+    async def _ways(self, user: UserDTO) -> tuple[tuple[str, ...], str | None]:
+        return ((), None) if user.sign_in.mfa_proven else await self._mfa.methods(user)
+
+    def _half_way(self, user: UserDTO, more: str | None = None) -> str:
+        return create_token(
+            secret=resolve_jwt_secret(self._settings),
+            user_id=user.id,
+            token_version=user.token_version,
+            token_type="mfa",
+            tenant_id=current_tenant().tenant_id,
+            ttl=timedelta(minutes=self._settings.mfa_token_minutes),
+            sign_in=user.sign_in,
+            more=more,
+        )
+
     async def _after_password(
         self, mfa_token: str, source_ip: str | None
-    ) -> tuple[uuid.UUID, SignIn]:
-        """Whose second step this is."""
+    ) -> tuple[UserDTO, str | None]:
+        """Whose second step this is, and where a RADIUS challenge is at."""
         claims = decode_token(
             mfa_token, secret=resolve_jwt_secret(self._settings), expected_type="mfa"
         )
@@ -309,26 +327,29 @@ class AuthService:
         if current is None or current.token_version != claims["tv"]:
             raise UnauthorizedError("Sign in again")
         await self._check_address(current, source_ip)
-        return user_id, sign_in_of(claims)
+        return replace(current, sign_in=sign_in_of(claims)), claims.get("more")
 
     async def begin_key(
         self, *, mfa_token: str, origin: str | None, source_ip: str | None
     ) -> KeyAskDTO:
-        user_id, _ = await self._after_password(mfa_token, source_ip)
-        return await self._security_keys.begin(user_id, SIGN_IN, origin)
+        user, _ = await self._after_password(mfa_token, source_ip)
+        return await self._security_keys.begin(user.id, SIGN_IN, origin)
 
     async def complete_mfa(
         self, *, mfa_token: str, proof: Proof, source_ip: str | None
     ) -> LoginResultDTO:
-        user_id, sign_in = await self._after_password(mfa_token, source_ip)
-        if proof.key is not None:
-            user = await self._mfa.verify_login_key(
-                user_id=user_id, answer=proof.key, source_ip=source_ip
+        half, state = await self._after_password(mfa_token, source_ip)
+        user = await self._mfa.answer(
+            half.id, proof, source_ip=source_ip, channel="web", state=state
+        )
+        if isinstance(user, MoreDTO):
+            return LoginResultDTO(
+                mfa_required=True,
+                mfa_token=self._half_way(half, user.state),
+                mfa_methods=("passcode",),
+                mfa_prompt=user.prompt,
             )
-        else:
-            user = await self._mfa.verify_login_code(
-                user_id=user_id, code=proof.code or "", source_ip=source_ip, channel="web"
-            )
+        sign_in = replace(half.sign_in, mfa_proven=user.sign_in.mfa_proven)
         return LoginResultDTO(tokens=self.issue_tokens(replace(user, sign_in=sign_in)))
 
     async def refresh(self, refresh_token: str, source_ip: str | None) -> TokenPairDTO:

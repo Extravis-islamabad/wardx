@@ -10,5 +10,6 @@ export const identityKeys = {
   networks: () => ['identity', 'networks'] as const,
   encryptionKeys: () => ['identity', 'encryption-keys'] as const,
   sso: () => ['identity', 'sso'] as const,
+  secondStep: () => ['identity', 'second-step'] as const,
   directory: () => ['identity', 'directory'] as const,
 };

@@ -75,6 +75,8 @@ const LABEL: Record<string, string> = {
   'event_rule.delete': 'Removed an event rule',
   'event_rule.task_failed': 'Event rule did not work',
   'sso.link': 'Linked their company account',
+  'second_step.save': 'Changed the system for the second sign-in step',
+  'second_step.delete': 'Removed the system for the second sign-in step',
   'sso_provider.create': 'Added an identity provider',
   'sso_provider.update': 'Changed an identity provider',
   'sso_provider.delete': 'Removed an identity provider',

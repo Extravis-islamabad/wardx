@@ -8,6 +8,9 @@ Rules:
 - Security keys (security_key_service.py) stand beside the app or in its place.
 - Whoever already has a second step proves it before they add another or remove one, so a
   stolen session cannot make itself at home.
+- The company's own system (second_step_service.py), if there is one, can be asked instead at
+  sign-in. That is charged as a failure before it is asked and taken back afterwards, so that
+  codes tried all at once count too, and nothing is locked while it takes its time.
 - Failed codes count toward the same lockout as failed passwords, and the
   failure audit commits before the error is raised.
 - Roles in ``mfa_required_roles`` cannot turn MFA off, and neither can a holder
@@ -19,18 +22,20 @@ Rules:
 from __future__ import annotations
 
 import uuid
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
+from typing import Any
 
 from src.contracts.dto.identity.mfa_dto import KeyAskDTO, MfaStatusDTO, UserMfaDTO
+from src.contracts.dto.identity.second_step_dto import MoreDTO, SecondStepProviderDTO
 from src.contracts.dto.identity.user_dto import UserDTO
 from src.core import totp
 from src.core.config import Settings
-from src.core.context import Actor
+from src.core.context import Actor, SignIn
 from src.core.permissions import DIRECT_GRANT_ONLY
 from src.errors.exceptions import (
     AccountLockedError,
+    AppError,
     ConflictError,
     NotFoundError,
     UnauthorizedError,
@@ -40,6 +45,7 @@ from src.repositories.identity.mfa_repository import MfaRepository
 from src.repositories.identity.user_repository import UserRepository
 from src.services.audit.audit_service import AuditService
 from src.services.identity.role_guard import ensure_may_manage
+from src.services.identity.second_step_service import SecondStepService
 from src.services.identity.security_key_service import (
     CONFIRM,
     SIGN_IN,
@@ -48,6 +54,7 @@ from src.services.identity.security_key_service import (
 )
 from src.services.identity.user_grant_service import UserGrantService
 from src.services.vault.vault_service import VaultService
+from src.transport.second_step import Refused, Unavailable
 
 MFA_SECRET = "mfa_totp"
 _NOT_PROVEN = "That code or key is not valid"
@@ -59,6 +66,13 @@ class Proof:
 
     code: str | None = None
     key: KeyAnswer | None = None
+    # At sign-in: have the company's own system ask the person's phone.
+    push: bool = False
+
+
+class SecondStepDown(AppError):
+    status_code = 503
+    code = "second_step_unavailable"
 
 
 class MfaService:
@@ -71,6 +85,7 @@ class MfaService:
         settings: Settings,
         grants: UserGrantService,
         keys: SecurityKeyService,
+        company: SecondStepService,
     ) -> None:
         self._mfa = mfa
         self._users = users
@@ -79,6 +94,7 @@ class MfaService:
         self._settings = settings
         self._grants = grants
         self._security_keys = keys
+        self._company = company
 
     def is_required(self, who: UserDTO | Actor) -> bool:
         if who.sign_in.mfa_proven:
@@ -91,23 +107,30 @@ class MfaService:
 
     async def status(self, user: UserDTO) -> MfaStatusDTO:
         row = await self._mfa.get(user.id)
+        company = await self._company.covering(user)
         return MfaStatusDTO(
             enabled=bool(row and row.enabled),
             app=bool(row and row.totp_on),
             pending=bool(row and row.secret_version and not row.totp_on),
             required=self.is_required(user),
+            provider=company.name if company else None,
             recovery_codes_left=await self._mfa.unused_code_count(user.id),
         )
 
     # ── Enrolment ──
 
-    async def methods(self, user_id: uuid.UUID) -> list[str]:
-        """What the user can answer the second step with, beside recovery codes."""
-        row = await self._mfa.get(user_id)
-        if row is None or not row.enabled:
-            return []
-        keys = await self._security_keys.keys(user_id)
-        return [*(["app"] if row.totp_on else []), *(["key"] if keys else [])]
+    async def methods(self, user: UserDTO) -> tuple[tuple[str, ...], str | None]:
+        """What the user is asked for after the password: ways to answer, beside recovery codes,
+        and the name of the company's system if it is one of them. No ways: nothing is asked."""
+        found, row = [], await self._mfa.get(user.id)
+        if row is not None and row.enabled:
+            found += ["app"] if row.totp_on else []
+            found += ["key"] if await self._security_keys.keys(user.id) else []
+            found = found or ["app"]  # never waved through for want of a way to ask
+        provider = await self._company.covering(user)
+        if provider is not None:
+            found += ["push", "passcode"] if provider.pushes else ["passcode"]
+        return tuple(found), provider.name if provider else None
 
     async def start_enrolment(self, actor: Actor, proof: Proof) -> tuple[str, str]:
         """New seed for the user's authenticator; active only after confirm_enrolment."""
@@ -235,59 +258,96 @@ class MfaService:
 
     # ── Verification ──
 
-    async def verify_login_code(
-        self, *, user_id: uuid.UUID, code: str, source_ip: str | None, channel: str
-    ) -> UserDTO:
-        """Second login step, with the same lockout as passwords. Commits."""
-
-        async def check() -> str | None:
-            return await self._check_code(user_id, code)
-
-        return await self._second_step(user_id, check, source_ip, channel)
-
-    async def verify_login_key(
-        self, *, user_id: uuid.UUID, answer: KeyAnswer, source_ip: str | None
-    ) -> UserDTO:
-        async def check() -> str | None:
-            return "key" if await self._security_keys.check(user_id, SIGN_IN, answer) else None
-
-        return await self._second_step(user_id, check, source_ip, "web")
-
-    async def _second_step(
+    async def answer(
         self,
         user_id: uuid.UUID,
-        check: Callable[[], Awaitable[str | None]],
+        proof: Proof,
+        *,
         source_ip: str | None,
         channel: str,
-    ) -> UserDTO:
+        state: str | None = None,
+    ) -> UserDTO | MoreDTO:
+        """Second login step, with the same lockout as passwords. Commits. ``state``: this
+        answers what the company's system asked further."""
+        user = await self._signing_in(user_id)
+        self._refuse_locked(user)
+        kind = None
+        if proof.key is not None:
+            if await self._security_keys.check(user_id, SIGN_IN, proof.key):
+                kind = "key"
+        elif proof.code and state is None:
+            kind = await self._check_code(user_id, proof.code)
+        if kind is None and proof.key is None:
+            provider = await self._company.covering(user)
+            if provider is not None:
+                return await self._ask_company(provider, user, proof, state, source_ip, channel)
+        details: dict[str, Any] = {"channel": channel}
+        if kind is None:
+            await self._failed(user)
+            await self._record_step(user, source_ip, "failure", details)
+            raise UnauthorizedError("That code or key was not accepted")
+        return await self._passed(user, source_ip, {**details, "method": kind})
+
+    async def _ask_company(
+        self,
+        provider: SecondStepProviderDTO,
+        user: UserDTO,
+        proof: Proof,
+        state: str | None,
+        source_ip: str | None,
+        channel: str,
+    ) -> UserDTO | MoreDTO:
+        details: dict[str, Any] = {"channel": channel, "provider": provider.name}
+        await self._failed(user)
+        await self._mfa.commit()
+        try:
+            passed = await self._company.ask(
+                provider, user, code=proof.code or "", state=state, source_ip=source_ip
+            )
+        except Refused as exc:
+            await self._record_step(user, source_ip, "failure", {**details, "reason": str(exc)})
+            raise UnauthorizedError(str(exc)) from exc
+        except Unavailable as exc:
+            await self._take_back(user.id)
+            await self._company.answered(provider, str(exc))
+            await self._record_step(user, source_ip, "failure", {**details, "reason": str(exc)})
+            raise SecondStepDown(
+                f"{provider.name} cannot be asked at the moment. Use an app, key or recovery code "
+                "of your own, or try again later."
+            ) from exc
+        await self._company.answered(provider, None)
+        if isinstance(passed, MoreDTO):
+            await self._mfa.commit()  # still counted: the person has not passed yet
+            return passed
+        user = await self._signing_in(user.id)
+        user = await self._passed(user, source_ip, {**details, "method": passed})
+        return replace(user, sign_in=SignIn(mfa_proven=True))
+
+    async def _signing_in(self, user_id: uuid.UUID) -> UserDTO:
         user = await self._users.get(user_id, lock=True)
         if user is None or not user.is_active:
             raise UnauthorizedError("Session is no longer valid")
-        actor = Actor.of(user, source_ip)
-        self._refuse_locked(user)
-        kind = await check()
-        if kind is None:
-            await self._failed(user)
-            await self._audit.record(
-                actor,
-                "auth.mfa",
-                object_type="user",
-                object_id=user.id,
-                outcome="failure",
-                details={"channel": channel},
-            )
-            await self._users.commit()
-            raise UnauthorizedError("That code or key was not accepted")
-        user = await self._users.update(user.id, {"failed_logins": 0, "last_login_at": utcnow()})
+        return user
+
+    async def _passed(self, user: UserDTO, source_ip: str | None, details: dict) -> UserDTO:
+        user = await self._users.update(
+            user.id, {"failed_logins": 0, "locked_until": None, "last_login_at": utcnow()}
+        )
+        await self._record_step(user, source_ip, "success", details)
+        return user
+
+    async def _record_step(
+        self, user: UserDTO, source_ip: str | None, outcome: str, details: dict
+    ) -> None:
         await self._audit.record(
-            actor,
+            Actor.of(user, source_ip),
             "auth.mfa",
             object_type="user",
             object_id=user.id,
-            details={"channel": channel, "method": kind},
+            outcome=outcome,
+            details=details,
         )
         await self._users.commit()
-        return user
 
     # ── Turning it off ──
 
@@ -345,6 +405,15 @@ class MfaService:
                 "locked_until": utcnow() + timedelta(minutes=self._settings.login_lockout_minutes),
             }
         await self._users.update(user.id, changes)
+
+    async def _take_back(self, user_id: uuid.UUID) -> None:
+        """Undoes one _failed: nothing was wrong with the answer."""
+        user = await self._signing_in(user_id)
+        if user.failed_logins:
+            await self._users.update(user_id, {"failed_logins": user.failed_logins - 1})
+        elif user.locked_until:
+            before = self._settings.login_max_failures - 1
+            await self._users.update(user_id, {"failed_logins": before, "locked_until": None})
 
     async def _seed(self, row: UserMfaDTO) -> str:
         return await self._vault.read(

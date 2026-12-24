@@ -16,3 +16,4 @@ export {
   useReadSsoMetadata,
 } from './useSso';
 export { useEncryptionKeys, useRotateKey } from './useKeys';
+export { useSecondStep, useSaveSecondStep, useRemoveSecondStep, useTestSecondStep } from './useSecondStep';

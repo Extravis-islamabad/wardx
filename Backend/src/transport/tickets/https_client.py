@@ -46,15 +46,21 @@ class HttpsClient:
             raise TicketSystemError("The certificate authority is not a valid PEM") from exc
 
     async def call(
-        self, method: str, path: str, headers: dict[str, str], body: bytes | None = None
+        self,
+        method: str,
+        path: str,
+        headers: dict[str, str],
+        body: bytes | None = None,
+        *,
+        patience: float = TIMEOUT,
     ) -> tuple[int, bytes]:
         port = self._parts.port or 443
         context = self.context()
         try:
-            async with asyncio.timeout(TIMEOUT):
+            async with asyncio.timeout(patience):
                 address = await webhook.resolve(self.host, port)
                 return await asyncio.to_thread(
-                    self._send, address, port, context, method, path, headers, body
+                    self._send, address, port, context, method, path, headers, body, patience
                 )
         except webhook.WebhookError as exc:
             raise TicketSystemError(str(exc)) from exc
@@ -67,7 +73,9 @@ class HttpsClient:
                 f"{self.host} could not be reached ({type(exc).__name__})"
             ) from exc
 
-    def _send(self, address, port, context, method, path, headers, body) -> tuple[int, bytes]:
+    def _send(
+        self, address, port, context, method, path, headers, body, patience
+    ) -> tuple[int, bytes]:
         with urllib3.HTTPSConnectionPool(
             address,
             port,
@@ -80,7 +88,7 @@ class HttpsClient:
                 self._parts.path.rstrip("/") + path,
                 headers={"Host": self._parts.netloc, "User-Agent": "PAMX", **headers},
                 body=body,
-                timeout=urllib3.Timeout(total=TIMEOUT),
+                timeout=urllib3.Timeout(total=patience),
                 retries=False,
                 redirect=False,
                 preload_content=False,

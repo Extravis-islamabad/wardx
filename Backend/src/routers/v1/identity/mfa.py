@@ -10,6 +10,8 @@ POST /auth/mfa/disable          — turn MFA off (when your role allows)
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from fastapi import APIRouter, Depends, Request
 
 from src.contracts.schemas.requests.identity.auth_requests import (
@@ -50,7 +52,7 @@ async def mfa_verify(
 ) -> APIResponse[LoginResultResponse]:
     result = await service.complete_mfa(
         mfa_token=request.mfa_token,
-        proof=proof_of(request),
+        proof=replace(proof_of(request), push=request.push),
         source_ip=client_ip(http_request),
     )
     return ok(login_response(result))
@@ -74,6 +76,7 @@ async def mfa_status(
             pending=s.pending,
             required=s.required,
             recovery_codes_left=s.recovery_codes_left,
+            provider=s.provider,
         )
     )
 

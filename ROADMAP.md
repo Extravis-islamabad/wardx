@@ -221,7 +221,7 @@ deployed for a customer.
   requires a ticket that is open there. Jira later.
 - **Signing in:** through any OpenID Connect or SAML 2.0 provider is done
   (`Backend/docs/phase1/SINGLE_SIGN_ON.md`). Security keys and passkeys: built
-  (`Backend/docs/phase1/SECOND_STEP.md`). RADIUS and Duo next.
+  (`Backend/docs/phase1/SECOND_STEP.md`). RADIUS and Duo: built, same page.
 - **Automation:** REST API; Python SDK, `pamx` command and PowerShell module are done (`sdk/`).
   Java, .NET and Go SDKs and a Terraform provider later.
 - **AI layer:** natural-language audit queries and policy recommendations.

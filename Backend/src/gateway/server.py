@@ -14,6 +14,7 @@ from pathlib import Path
 import asyncssh
 import structlog
 
+from src.contracts.dto.identity.second_step_dto import MoreDTO
 from src.core.config import Settings, resolve_gateway_host_key_file
 from src.core.context import Actor
 from src.core.tenant import TenantContext
@@ -64,6 +65,8 @@ class _Listener(asyncssh.SSHServer):
         # Keyboard-interactive is two rounds when MFA is on: password, then code.
         self._stage = "password"
         self._pending: tuple[GatewayLogin, Actor] | None = None
+        # Where a RADIUS challenge is at.
+        self._asked: str | None = None
         self._failures = 0
         self._username = ""
         # An engine whose key was found; signed in only once the SSH layer has checked it.
@@ -138,7 +141,7 @@ class _Listener(asyncssh.SSHServer):
         checked = await self._check_password(username, password)
         if checked is None:
             return self._reject()
-        if await self.broker.mfa_enabled(checked[1]):
+        if await self.broker.second_step(checked[1]):
             # Plain password auth cannot ask for the code; the client falls back
             # to keyboard-interactive, which can.
             return False
@@ -160,14 +163,19 @@ class _Listener(asyncssh.SSHServer):
             checked = await self._check_password(username, responses[0])
             if checked is None:
                 return self._reject()
-            if not await self.broker.mfa_enabled(checked[1]):
+            prompt = await self.broker.second_step(checked[1])
+            if prompt is None:
                 return self._accept(*checked)
-            self._stage, self._pending = "code", checked
-            return ("PAMX sign-in", "", "", [("Authenticator or recovery code: ", True)])
+            self._stage, self._pending, self._asked = "code", checked, None
+            return ("PAMX sign-in", "", "", [(prompt, True)])
         if self._stage == "code" and self._pending is not None:
             login, actor = self._pending
-            if await self.broker.verify_mfa(actor, responses[0]):
-                return self._accept(login, actor)
+            passed = await self.broker.answer_step(actor, responses[0].strip(), self._asked)
+            if isinstance(passed, MoreDTO):
+                self._asked = passed.state
+                return ("PAMX sign-in", "", "", [(f"{passed.prompt}: ", True)])
+            if passed is not None:
+                return self._accept(login, passed)
         return self._reject()
 
 
@@ -249,7 +257,8 @@ class Gateway:
             x11_forwarding=False,
             allow_scp=False,
             keepalive_interval=30,
-            login_timeout=60,
+            # Long enough to find the phone and answer what a company's system asks there.
+            login_timeout=180,
         )
         if self.desktop:
             await self.desktop.start()

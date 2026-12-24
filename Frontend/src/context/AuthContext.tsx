@@ -19,21 +19,30 @@ interface AuthState {
   loading: boolean;
   /** Signed in, but the role requires MFA and it is not on yet. */
   needsMfaEnrolment: boolean;
-  /** Password accepted; waiting for the authenticator code. */
-  awaitingCode: boolean;
   login: (username: string, password: string, company?: string) => Promise<void>;
   /** Back from an identity provider. */
   finishSso: (code: string, secret: string) => Promise<void>;
-  /** What the second step can be answered with, beside a recovery code. */
-  codeMethods: MfaMethod[];
+  /** What the second step asks for. */
+  secondStep: SecondStepAsk | null;
   verifyCode: (code: string) => Promise<void>;
   verifyKey: () => Promise<void>;
+  /** Waits until the person answered on their phone. */
+  verifyPush: () => Promise<void>;
   cancelCode: () => void;
   adoptTokens: (access: string, refresh: string) => void;
   logout: () => Promise<void>;
   hasRole: (...roles: Role[]) => boolean;
   /** The one gate routes, nav and in-page actions read (see `constants/routeAccess.ts`). */
   canAccess: (check: AccessCheck) => boolean;
+}
+
+export interface SecondStepAsk {
+  token: string;
+  methods: MfaMethod[];
+  /** What the company's own system is called. */
+  provider: string | null;
+  /** What it asks for next. */
+  prompt: string | null;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -43,16 +52,16 @@ const asList = (v: string | string[] | undefined): string[] => (v === undefined 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [signedIn, setSignedIn] = useState(() => !!tokens.access());
-  const [mfaToken, setMfaToken] = useState<string | null>(null);
-  const [codeMethods, setCodeMethods] = useState<MfaMethod[]>([]);
+  const [secondStep, setSecondStep] = useState<SecondStepAsk | null>(null);
 
+  const mfaToken = secondStep?.token ?? null;
   const me = useMe(signedIn);
   const mfa = useSessionMfaStatus(signedIn);
 
   const clearSession = useCallback(() => {
     tokens.clear();
     setSignedIn(false);
-    setMfaToken(null);
+    setSecondStep(null);
     queryClient.clear();
   }, [queryClient]);
 
@@ -68,32 +77,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession, queryClient]);
 
   const finish = useCallback((result: LoginResult) => {
-    if (result.access_token && result.refresh_token) {
+    if (result.mfa_required && result.mfa_token) {
+      setSecondStep({
+        token: result.mfa_token,
+        methods: result.mfa_methods,
+        provider: result.mfa_provider,
+        prompt: result.mfa_prompt,
+      });
+    } else if (result.access_token && result.refresh_token) {
       tokens.set({ access_token: result.access_token, refresh_token: result.refresh_token });
-      setMfaToken(null);
+      setSecondStep(null);
       setSignedIn(true);
     }
   }, []);
 
-  const passwordAccepted = useCallback(
-    (result: LoginResult) => {
-      if (result.mfa_required && result.mfa_token) {
-        setMfaToken(result.mfa_token);
-        setCodeMethods(result.mfa_methods);
-      } else finish(result);
-    },
+  const login = useCallback(
+    async (username: string, password: string, company?: string) =>
+      finish((await authService.login(username, password, company)).data),
     [finish],
   );
 
-  const login = useCallback(
-    async (username: string, password: string, company?: string) =>
-      passwordAccepted((await authService.login(username, password, company)).data),
-    [passwordAccepted],
-  );
-
   const finishSso = useCallback(
-    async (code: string, secret: string) => passwordAccepted((await authService.ssoFinish(code, secret)).data),
-    [passwordAccepted],
+    async (code: string, secret: string) => finish((await authService.ssoFinish(code, secret)).data),
+    [finish],
   );
 
   const verifyCode = useCallback(
@@ -108,6 +114,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!mfaToken) throw new Error('Sign in again');
     const key = await signWithKey((await authService.mfaBeginKey(mfaToken)).data);
     finish((await authService.mfaVerify(mfaToken, { key })).data);
+  }, [mfaToken, finish]);
+
+  const verifyPush = useCallback(async () => {
+    if (!mfaToken) throw new Error('Sign in again');
+    finish((await authService.mfaVerify(mfaToken, { push: true })).data);
   }, [mfaToken, finish]);
 
   const adoptTokens = useCallback(
@@ -145,19 +156,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading: signedIn && (me.isLoading || mfa.isLoading),
       needsMfaEnrolment: !!mfa.data && mfa.data.required && !mfa.data.enabled,
-      awaitingCode: !!mfaToken,
       login,
       finishSso,
-      codeMethods,
+      secondStep,
       verifyCode,
       verifyKey,
-      cancelCode: () => setMfaToken(null),
+      verifyPush,
+      cancelCode: () => setSecondStep(null),
       adoptTokens,
       logout,
       hasRole: (...roles) => !!user && roles.includes(user.role),
       canAccess,
     }),
-    [user, signedIn, me.isLoading, mfa.isLoading, mfa.data, mfaToken, login, finishSso, codeMethods, verifyCode, verifyKey, adoptTokens, logout, canAccess],
+    [user, signedIn, me.isLoading, mfa.isLoading, mfa.data, mfaToken, login, finishSso, secondStep, verifyCode, verifyKey, verifyPush, adoptTokens, logout, canAccess],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

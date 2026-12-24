@@ -36,7 +36,8 @@ export interface User {
   company_name?: string;
 }
 
-export type MfaMethod = 'app' | 'key';
+/** `push` and `passcode` are those of the company's own system. */
+export type MfaMethod = 'app' | 'key' | 'push' | 'passcode';
 
 /** What a security key is asked to sign: WebAuthn's options as JSON. */
 export interface KeyAsk {
@@ -69,6 +70,9 @@ export interface LoginResult {
   mfa_token: string | null;
   /** What the person can answer with, beside a recovery code. */
   mfa_methods: MfaMethod[];
+  /** What the company's own system for this is called, and what it asks for next. */
+  mfa_provider: string | null;
+  mfa_prompt: string | null;
   mfa_enrollment_required: boolean;
 }
 
@@ -89,6 +93,8 @@ export interface MfaStatus {
   pending: boolean;
   required: boolean;
   recovery_codes_left: number;
+  /** The company's own system, if it is there for this person. */
+  provider: string | null;
 }
 
 export interface MfaSetup {
@@ -159,7 +165,7 @@ export const authService = {
     return (await apiClient.post<ApiResponse<GatewayPassword>>(`${BASE}/gateway-password`)).data;
   },
 
-  async mfaVerify(mfa_token: string, proof: MfaProof): Promise<ApiResponse<LoginResult>> {
+  async mfaVerify(mfa_token: string, proof: MfaProof | { push: true }): Promise<ApiResponse<LoginResult>> {
     const { data } = await apiClient.post<ApiResponse<LoginResult>>(
       `${BASE}/mfa/verify`,
       { mfa_token, ...proof },

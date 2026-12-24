@@ -12,3 +12,5 @@ export * from './keysServices';
 export { default as keysService } from './keysServices';
 export * from './ssoServices';
 export { default as ssoService } from './ssoServices';
+export * from './secondStepServices';
+export { default as secondStepService } from './secondStepServices';

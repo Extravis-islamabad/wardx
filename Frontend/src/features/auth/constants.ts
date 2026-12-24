@@ -6,7 +6,7 @@ export enum MfaPromptMode {
 
 export const MFA_CODE_LENGTH = 6;
 
-/** Long enough for a recovery code as well as a 6-digit TOTP. */
-export const MFA_CODE_MAX_LENGTH = 20;
+/** What a RADIUS server asks for can be longer. */
+export const MFA_ANSWER_MAX_LENGTH = 128;
 
 export const RECOVERY_CODES_COPIED = 'Copied';

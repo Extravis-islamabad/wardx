@@ -27,6 +27,8 @@ class MfaStatusDTO:
     pending: bool
     required: bool
     recovery_codes_left: int
+    # The company's own system, if it is there for this person.
+    provider: str | None
 
 
 @dataclass(frozen=True)

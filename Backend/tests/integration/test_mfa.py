@@ -75,6 +75,7 @@ async def test_enrol_then_login_needs_a_fresh_code(client, make_user):
         "pending": False,
         "required": False,
         "recovery_codes_left": 9,
+        "provider": None,
     }
 
 

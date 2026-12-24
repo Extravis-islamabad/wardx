@@ -50,8 +50,20 @@ class MfaProof(MfaProofBody):
         return self
 
 
-class MfaVerifyRequest(MfaProof):
+class MfaVerifyRequest(BaseModel):
+    """One of the three. ``push``: have the company's system ask the person's phone."""
+
     mfa_token: str
+    # Answers to what a RADIUS server asks need not look like a code.
+    code: str | None = Field(None, min_length=1, max_length=128)
+    key: KeyAnswerBody | None = None
+    push: bool = False
+
+    @model_validator(mode="after")
+    def _one(self) -> Self:
+        if (self.code is not None) + (self.key is not None) + self.push != 1:
+            raise ValueError("Give a code, a security key's answer or push")
+        return self
 
 
 class MfaToken(BaseModel):

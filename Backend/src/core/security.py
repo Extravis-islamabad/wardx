@@ -17,7 +17,8 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from src.core.context import SignIn
 from src.errors.exceptions import UnauthorizedError
 
-# "mfa": proves the password step only; exchanged for real tokens with a valid code.
+# "mfa": proves the password step only; exchanged for real tokens with a valid code. Its "more"
+# is where a RADIUS challenge is at.
 TokenType = Literal["access", "refresh", "mfa"]
 _ALGORITHM = "HS256"
 _ISSUER = "wardx"
@@ -67,6 +68,7 @@ def create_token(
     ttl: timedelta,
     tenant_id: uuid.UUID | None = None,
     sign_in: SignIn = SignIn(),
+    more: str | None = None,
 ) -> str:
     now = datetime.now(UTC)
     payload = {
@@ -82,6 +84,8 @@ def create_token(
         payload["tid"] = str(tenant_id)
     if sign_in.mfa_proven:
         payload["mfa"] = True
+    if more is not None:
+        payload["more"] = more
     if sign_in.ends:
         payload["end"] = int(sign_in.ends.timestamp())
     return jwt.encode(payload, secret, algorithm=_ALGORITHM)
