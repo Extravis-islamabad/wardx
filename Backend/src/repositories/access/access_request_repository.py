@@ -58,6 +58,7 @@ def _to_dto(
         requester=user_brief(row.requester),
         reason=row.reason,
         ticket_ref=row.ticket_ref,
+        ticket_system_id=row.ticket_system_id,
         duration_minutes=row.duration_minutes,
         status=row.status,
         decided_by=user_brief(row.decider) if row.decider else None,

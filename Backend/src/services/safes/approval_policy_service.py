@@ -20,6 +20,7 @@ from src.core.enums import ApproverType, PrincipalType, SafePermission, TicketMo
 from src.core.permissions import SAFES_MANAGE
 from src.directory.ldap_client import normalise_dn
 from src.errors.exceptions import AppError, NotFoundError
+from src.repositories.access.ticket_system_repository import TicketSystemRepository
 from src.repositories.safes.approval_policy_repository import ApprovalPolicyRepository
 from src.repositories.safes.safe_member_repository import SafeMemberRepository
 from src.services.access.ticket_validator import check_pattern
@@ -43,12 +44,14 @@ class ApprovalPolicyService:
         access: SafeAccessService,
         audit: AuditService,
         inheritance: PolicyInheritance,
+        ticket_systems: TicketSystemRepository,
     ) -> None:
         self._policies = policies
         self._members = members
         self._access = access
         self._audit = audit
         self._inheritance = inheritance
+        self._ticket_systems = ticket_systems
 
     async def policy(self, safe_id: uuid.UUID) -> ApprovalPolicyDTO:
         found = await self._policies.get(safe_id)
@@ -111,6 +114,9 @@ class ApprovalPolicyService:
         pattern = (values.get("ticket_pattern") or "").strip() or None
         if pattern:
             check_pattern(pattern)
+        system_id = values.get("ticket_system_id")
+        if system_id and await self._ticket_systems.system(system_id) is None:
+            raise InvalidPolicy("That ticket system does not exist")
         holders = await self._policies.approve_holders(safe_id)
         checked = [
             await self._check_level(safe_id, i, lv, holders) for i, lv in enumerate(levels, 1)

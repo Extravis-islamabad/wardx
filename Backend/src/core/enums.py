@@ -166,6 +166,11 @@ class TicketMode(StrEnum):
     REQUIRED = "required"
 
 
+class TicketSystemKind(StrEnum):
+    SERVICENOW = "servicenow"
+    REMEDY = "remedy"
+
+
 class ApproverType(StrEnum):
     # Every safe member holding 'approve'.
     SAFE_APPROVERS = "safe_approvers"

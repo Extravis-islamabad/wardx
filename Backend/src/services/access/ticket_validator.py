@@ -5,30 +5,24 @@ must compile, and constructs that can backtrack catastrophically (nested quantif
 backreferences) are refused. Tickets themselves are capped at 100 characters by the
 request schema, which bounds matching time further.
 
-Seam for SupportX: ``TicketValidator`` is the interface; ``RegexTicketValidator`` checks
-format only. A SupportX validator (does the ticket exist, is it open, is it assigned to
-the requester) implements the same ``validate`` and is wired in
-``src/dependencies/access.py`` without touching the request service.
+Where the folder names a ticket system (ticket_system_service.py), a ticket of the right
+format is then looked up there.
 """
 
 from __future__ import annotations
 
 import re
-from typing import Protocol
 
 from src.contracts.dto.safes.approval_policy_dto import ApprovalPolicyDTO
+from src.core.context import Actor
 from src.core.enums import TicketMode
 from src.errors.exceptions import AppError
+from src.services.access.ticket_system_service import InvalidTicket, TicketSystemService
 
 MAX_PATTERN_LENGTH = 200
 # A quantified group that itself contains a quantifier, e.g. (a+)+ or (\w*)*{2,}.
 _NESTED_QUANTIFIER = re.compile(r"\((?:[^()\\]|\\.)*[+*}](?:[^()\\]|\\.)*\)\s*[+*{]")
 _BACKREFERENCE = re.compile(r"\\[1-9]|\(\?P=")
-
-
-class InvalidTicket(AppError):
-    status_code = 422
-    code = "invalid_ticket"
 
 
 class InvalidTicketPattern(AppError):
@@ -54,13 +48,14 @@ def check_pattern(pattern: str) -> str:
     return pattern
 
 
-class TicketValidator(Protocol):
-    async def validate(self, policy: ApprovalPolicyDTO, ticket: str | None) -> str | None:
+class TicketValidator:
+    def __init__(self, systems: TicketSystemService) -> None:
+        self._systems = systems
+
+    async def validate(
+        self, actor: Actor, policy: ApprovalPolicyDTO, ticket: str | None
+    ) -> str | None:
         """The ticket to store (normalised), or InvalidTicket."""
-
-
-class RegexTicketValidator:
-    async def validate(self, policy: ApprovalPolicyDTO, ticket: str | None) -> str | None:
         ticket = (ticket or "").strip() or None
         mode = TicketMode(policy.ticket_mode)
         if mode == TicketMode.OFF:
@@ -73,4 +68,6 @@ class RegexTicketValidator:
             raise InvalidTicket(
                 f"Ticket '{ticket}' does not match this safe's format ({policy.ticket_pattern})"
             )
+        if policy.ticket_system_id:
+            return await self._systems.check(actor, policy.ticket_system_id, ticket)
         return ticket

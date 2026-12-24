@@ -133,6 +133,7 @@ class ApprovalPolicyResponse(BaseModel):
     levels: list[ApprovalLevelResponse]
     ticket_mode: str
     ticket_pattern: str | None
+    ticket_system_id: uuid.UUID | None
     approval_window_minutes: int
     approval_multi_use: bool
     level_timeout_hours: int

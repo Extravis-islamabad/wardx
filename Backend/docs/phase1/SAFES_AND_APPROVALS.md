@@ -259,6 +259,7 @@ data: migrations only add, backfill and move.
 | approval levels | none (see below) |
 | `ticket_mode` | off / optional / **required** (default off) |
 | `ticket_pattern` | regex, optional |
+| `ticket_system_id` | none: only the format is checked ([TICKET_SYSTEMS.md](TICKET_SYSTEMS.md)) |
 | `approval_window_minutes` | 120 |
 | `approval_multi_use` | false (single use) |
 | `level_timeout_hours` | 24 |
@@ -337,8 +338,8 @@ data: migrations only add, backfill and move.
   - A pattern is refused when it is over 200 characters, doesn't compile, uses nested
     quantifiers or uses backreferences.
   - Tickets are capped at 100 characters.
-  - SupportX seam: `TicketValidator` in `services/access/ticket_validator.py`, wired in
-    `build_ticket_validator()`.
+  - With a ticket system chosen, the ticket is also looked up there: `TicketValidator` in
+    `services/access/ticket_validator.py`, then `TicketSystemService.check`.
 - **Notifications:**
   - Approver recipients come from current memberships and the group cache. A directory
     group's members are notified only if their groups are cached.

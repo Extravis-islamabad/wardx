@@ -17,6 +17,7 @@ from src.dependencies.identity import build_alert_service
 from src.dependencies.inventory import build_account_service
 from src.dependencies.rotation import build_rotation_guard
 from src.dependencies.safes import build_approval_policy_service, build_safe_access_service
+from src.dependencies.tickets import build_ticket_system_service
 from src.dependencies.vault import build_vault_service
 from src.repositories.access.access_request_repository import AccessRequestRepository
 from src.repositories.access.checkout_repository import CheckoutRepository
@@ -29,7 +30,7 @@ from src.services.access.access_request_service import AccessRequestService
 from src.services.access.approver_service import ApproverService
 from src.services.access.checkout_service import CheckoutService
 from src.services.access.emergency_service import EmergencyAccessService
-from src.services.access.ticket_validator import RegexTicketValidator, TicketValidator
+from src.services.access.ticket_validator import TicketValidator
 from src.services.notify.notification_service import NotificationService
 
 
@@ -37,13 +38,9 @@ def build_notification_service(session: AsyncSession) -> NotificationService:
     return NotificationService(NotificationRepository(session))
 
 
-def build_ticket_validator() -> TicketValidator:
-    """Format-only today; a SupportX-backed validator plugs in here."""
-    return RegexTicketValidator()
-
-
 def build_access_request_service(session: AsyncSession) -> AccessRequestService:
     access = build_safe_access_service(session)
+    tickets = build_ticket_system_service(session)
     return AccessRequestService(
         AccessRequestRepository(session),
         AccountRepository(session),
@@ -52,7 +49,8 @@ def build_access_request_service(session: AsyncSession) -> AccessRequestService:
         build_approval_policy_service(session),
         ApproverService(access, ApprovalPolicyRepository(session)),
         build_notification_service(session),
-        build_ticket_validator(),
+        TicketValidator(tickets),
+        tickets,
     )
 
 

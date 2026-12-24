@@ -38,6 +38,7 @@ export const ROUTE_ACCESS: Partial<Record<string, RouteAccessConfig>> = {
   [ROUTES.AUDIT]: { module: MODULES.AUDIT, permission: PERMISSIONS.AUDIT_VIEW },
   // The API wants audit.view as well; whoever sets policy normally has it.
   [ROUTES.EVENT_RULES]: { module: MODULES.AUDIT, permission: PERMISSIONS.COMMAND_POLICY_MANAGE },
+  [ROUTES.TICKET_SYSTEMS]: { module: MODULES.ACCESS, permission: PERMISSIONS.COMMAND_POLICY_MANAGE },
   [ROUTES.REPORTS]: { module: MODULES.AUDIT, permission: PERMISSIONS.AUDIT_VIEW },
 
   [ROUTES.USERS]: { module: MODULES.IDENTITY, permission: PERMISSIONS.USERS_MANAGE },

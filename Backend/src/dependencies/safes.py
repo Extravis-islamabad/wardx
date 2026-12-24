@@ -17,6 +17,7 @@ from src.dependencies.audit import build_audit_service
 from src.dependencies.database import SQLSessionDep
 from src.dependencies.directory import build_directory_service
 from src.dependencies.identity import build_user_grant_service
+from src.repositories.access.ticket_system_repository import TicketSystemRepository
 from src.repositories.directory.directory_config_repository import DirectoryConfigRepository
 from src.repositories.identity.group_cache_repository import GroupCacheRepository
 from src.repositories.identity.user_repository import UserRepository
@@ -80,6 +81,7 @@ def build_approval_policy_service(session: AsyncSession) -> ApprovalPolicyServic
         build_safe_access_service(session),
         build_audit_service(session),
         build_policy_inheritance(session),
+        TicketSystemRepository(session),
     )
 
 

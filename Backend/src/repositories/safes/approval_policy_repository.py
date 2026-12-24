@@ -18,6 +18,7 @@ POLICY_FIELDS = (
     "approval_required",
     "ticket_mode",
     "ticket_pattern",
+    "ticket_system_id",
     "approval_window_minutes",
     "approval_multi_use",
     "level_timeout_hours",

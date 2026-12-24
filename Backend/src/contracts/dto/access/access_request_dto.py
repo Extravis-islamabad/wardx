@@ -51,6 +51,7 @@ class AccessRequestDTO:
     created_at: datetime
     current_level: int = 1
     level_started_at: datetime | None = None
+    ticket_system_id: uuid.UUID | None = None
     policy: dict[str, Any] | None = None
     approved_at: datetime | None = None
     uses: int = 0

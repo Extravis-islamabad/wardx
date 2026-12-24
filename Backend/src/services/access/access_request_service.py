@@ -25,7 +25,7 @@ from src.contracts.dto.access.access_request_dto import AccessRequestDTO, Access
 from src.contracts.dto.dashboard.stats_dto import RequestStatsDTO
 from src.contracts.dto.safes.approval_policy_dto import RequestPolicyDTO
 from src.core.context import SYSTEM_ACTOR, Actor
-from src.core.enums import RequestStatus, SafePermission
+from src.core.enums import RequestStatus, SafePermission, TicketMode
 from src.core.permissions import ACCESS_VIEW_ALL
 from src.errors.exceptions import ConflictError, ForbiddenError, NotFoundError
 from src.models import utcnow
@@ -35,6 +35,7 @@ from src.repositories.access.access_request_repository import (
 )
 from src.repositories.inventory.account_repository import AccountRepository
 from src.services.access.approver_service import ApproverService
+from src.services.access.ticket_system_service import TicketSystemService
 from src.services.access.ticket_validator import TicketValidator
 from src.services.audit.audit_service import AuditService
 from src.services.notify.notification_service import NotificationService
@@ -57,6 +58,7 @@ class AccessRequestService:
         approvers: ApproverService,
         notifications: NotificationService,
         tickets: TicketValidator,
+        ticket_systems: TicketSystemService,
     ) -> None:
         self._requests = requests
         self._accounts = accounts
@@ -66,6 +68,7 @@ class AccessRequestService:
         self._approvers = approvers
         self._notify = notifications
         self._tickets = tickets
+        self._ticket_systems = ticket_systems
 
     async def list(
         self,
@@ -166,7 +169,8 @@ class AccessRequestService:
             raise ConflictError(
                 f"Duration exceeds this account's limit of {account.max_checkout_minutes} minutes"
             )
-        ticket = await self._tickets.validate(policy, ticket_ref)
+        ticket = await self._tickets.validate(actor, policy, ticket_ref)
+        looked_up = policy.ticket_system_id if policy.ticket_mode != TicketMode.OFF else None
         now = utcnow()
         request_id = await self._requests.create(
             {
@@ -174,6 +178,7 @@ class AccessRequestService:
                 "requester_id": actor.id,
                 "reason": reason,
                 "ticket_ref": ticket,
+                "ticket_system_id": looked_up if ticket else None,
                 "duration_minutes": duration_minutes,
                 "status": RequestStatus.PENDING,
                 "policy": policy.snapshot(),
@@ -204,6 +209,11 @@ class AccessRequestService:
             body=f"Level 1 of {len(policy.levels)}. Reason: {reason}",
             object_type="request",
             object_id=request_id,
+        )
+        await self._ticket_systems.note(
+            req.ticket_system_id,
+            ticket,
+            f"{actor.username} asked for access to {_label(req)} for {duration_minutes} minutes",
         )
         await self._requests.commit()
         return req
@@ -309,6 +319,13 @@ class AccessRequestService:
                 body=note,
                 object_type="request",
                 object_id=req.id,
+            )
+        if updated.status in (RequestStatus.APPROVED, RequestStatus.DENIED):
+            await self._ticket_systems.note(
+                req.ticket_system_id,
+                req.ticket_ref,
+                f"{actor.username} {updated.status} access of {req.requester.username} "
+                f"to {_label(req)}",
             )
         if "advanced_to" in details:
             await self._notify.notify(

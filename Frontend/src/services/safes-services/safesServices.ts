@@ -118,6 +118,8 @@ export interface ApprovalPolicy {
   levels: ApprovalLevel[];
   ticket_mode: TicketMode;
   ticket_pattern: string | null;
+  /** Where tickets are looked up; null: only their format is checked. */
+  ticket_system_id: string | null;
   approval_window_minutes: number;
   approval_multi_use: boolean;
   level_timeout_hours: number;

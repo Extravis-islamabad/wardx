@@ -6,15 +6,19 @@ import { Button, FormField, ModalFooter } from '@/components';
 import { TICKET_MODE_OPTIONS, TicketMode } from '@/constants/enums/safes';
 import { useSafeMembers, useSafePolicy, useSaveSafePolicy } from '@/features/safes/hooks';
 import { policyFormSchema, policyFormValuesFrom, type PolicyFormValues } from '@/features/safes/schemas/policySchema';
+import { useTicketSystemOptions } from '@/features/ticket-systems/hooks';
 import type { Safe } from '@/services/safes-services';
 import { notify } from '@/utils/notify';
 import { ApprovalLevelsField } from './ApprovalLevelsField';
+
+const NO_SYSTEM = '';
 
 /** The safe's approval policy. Editable with safes.manage; read-only otherwise. */
 export function ApprovalPolicyTab({ safe, canEdit }: { safe: Safe; canEdit: boolean }) {
   const policy = useSafePolicy(safe.id);
   // Named approvers are picked from the members; only editors (safes.manage) load them.
   const members = useSafeMembers(canEdit ? safe.id : undefined);
+  const systems = useTicketSystemOptions(canEdit);
   const { mutateAsync: save, isPending } = useSaveSafePolicy(safe.id);
   const {
     control,
@@ -146,6 +150,34 @@ export function ApprovalPolicyTab({ safe, canEdit }: { safe: Safe; canEdit: bool
               </div>
             )}
           </div>
+          {ticketMode !== TicketMode.OFF && (
+            <FormField
+              label="Look tickets up in"
+              htmlFor="policy-ticket-system"
+              hint="The ticket has to be there and open. Systems are added under Setup, Ticket systems."
+            >
+              <Controller
+                control={control}
+                name="ticket_system_id"
+                render={({ field }) => (
+                  <Select
+                    id="policy-ticket-system"
+                    value={field.value ?? NO_SYSTEM}
+                    onChange={(value) => field.onChange(value === NO_SYSTEM ? null : value)}
+                    loading={systems.isFetching}
+                    disabled={readOnly}
+                    options={[
+                      { value: NO_SYSTEM, label: 'Nowhere, check the format only' },
+                      ...(systems.data ?? []).map((s) => ({ value: s.id, label: s.enabled ? s.name : `${s.name} (off)` })),
+                      ...(field.value && !systems.data?.some((s) => s.id === field.value)
+                        ? [{ value: field.value, label: 'A ticket system' }]
+                        : []),
+                    ]}
+                  />
+                )}
+              />
+            </FormField>
+          )}
         </>
       )}
       {canEdit && (

@@ -42,7 +42,7 @@ def refused(address: str) -> bool:
     return ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified
 
 
-async def _resolve(host: str, port: int) -> str:
+async def resolve(host: str, port: int) -> str:
     try:
         found = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
     except OSError as exc:
@@ -63,7 +63,7 @@ async def post(url: str, body: bytes) -> None:
     host, port = parts.hostname, parts.port or 443
     try:
         async with asyncio.timeout(TIMEOUT):
-            address = await _resolve(host, port)
+            address = await resolve(host, port)
             status = await _send(parts, address, port, body)
     except TimeoutError as exc:
         raise WebhookError(f"{host} did not answer in time") from exc

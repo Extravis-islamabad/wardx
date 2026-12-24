@@ -32,6 +32,7 @@ const CommandPolicy = lazy(() => import('@/pages/sessions/CommandPolicy'));
 
 // Audit
 const AuditTrail = lazy(() => import('@/pages/audit/AuditTrail'));
+const TicketSystems = lazy(() => import('@/pages/ticket-systems/TicketSystems'));
 const EventRules = lazy(() => import('@/pages/event-rules/EventRules'));
 const Reports = lazy(() => import('@/pages/reports/Reports'));
 
@@ -93,6 +94,7 @@ const routes = createBrowserRouter([
       { path: ROUTES.COMMAND_POLICY, element: guard(ROUTES.COMMAND_POLICY, <CommandPolicy />) },
       { path: ROUTES.AUDIT, element: guard(ROUTES.AUDIT, <AuditTrail />) },
       { path: ROUTES.REPORTS, element: guard(ROUTES.REPORTS, <Reports />) },
+      { path: ROUTES.TICKET_SYSTEMS, element: guard(ROUTES.TICKET_SYSTEMS, <TicketSystems />) },
       { path: ROUTES.EVENT_RULES, element: guard(ROUTES.EVENT_RULES, <EventRules />) },
       { path: ROUTES.SECURITY, element: guard(ROUTES.SECURITY, <Security />) },
       { path: ROUTES.USERS, element: guard(ROUTES.USERS, <Users />) },

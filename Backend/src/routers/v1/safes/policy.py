@@ -47,6 +47,7 @@ def policy_response(dto: ApprovalPolicyDTO) -> ApprovalPolicyResponse:
         ],
         ticket_mode=dto.ticket_mode,
         ticket_pattern=dto.ticket_pattern,
+        ticket_system_id=dto.ticket_system_id,
         approval_window_minutes=dto.approval_window_minutes,
         approval_multi_use=dto.approval_multi_use,
         level_timeout_hours=dto.level_timeout_hours,

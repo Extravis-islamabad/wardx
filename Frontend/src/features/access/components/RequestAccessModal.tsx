@@ -32,6 +32,12 @@ export function RequestAccessModal({ account, onClose, onCheckedOut }: RequestAc
   const policy = useSafePolicy(needsApproval ? account?.safe?.id : undefined);
   const ticketMode = policy.data?.ticket_mode ?? TicketMode.OFF;
   const ticketPattern = policy.data?.ticket_pattern ?? null;
+  const ticketHint = [
+    ticketPattern && `Format: ${ticketPattern}.`,
+    policy.data?.ticket_system_id && 'It has to be an open ticket in your ticket system.',
+  ]
+    .filter(Boolean)
+    .join(' ');
   const { mutateAsync: createRequest, isPending: requesting } = useCreateRequest();
   const { mutateAsync: createCheckout, isPending: checkingOut } = useCreateCheckout();
   const {
@@ -117,7 +123,7 @@ export function RequestAccessModal({ account, onClose, onCheckedOut }: RequestAc
               label={`Ticket number (${ticketMode})`}
               htmlFor="access-ticket"
               required={ticketMode === TicketMode.REQUIRED}
-              hint={ticketPattern ? `Format: ${ticketPattern}` : undefined}
+              hint={ticketHint}
               error={errors.ticket_ref?.message}
             >
               <Controller

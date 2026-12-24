@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from src.routers.v1.access import checkouts, emergency, requests
+from src.routers.v1.access import checkouts, emergency, requests, ticket_systems
 from src.routers.v1.audit import audit_events
 from src.routers.v1.dashboard import dashboard
 from src.routers.v1.directory import directory
@@ -55,6 +55,7 @@ for _module in (
     notifications,
     event_rules,
     requests,
+    ticket_systems,
     checkouts,
     emergency,
     alerts,

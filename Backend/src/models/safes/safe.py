@@ -33,6 +33,7 @@ class Safe(Base):
     approval_required: Mapped[bool] = mapped_column(Boolean, default=False)
     ticket_mode: Mapped[str] = mapped_column(String(10), default="off")
     ticket_pattern: Mapped[str | None] = mapped_column(String(200))
+    ticket_system_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     approval_window_minutes: Mapped[int] = mapped_column(Integer, default=120)
     approval_multi_use: Mapped[bool] = mapped_column(Boolean, default=False)
     level_timeout_hours: Mapped[int] = mapped_column(Integer, default=24)

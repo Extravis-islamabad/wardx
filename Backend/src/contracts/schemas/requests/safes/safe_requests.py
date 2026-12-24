@@ -75,6 +75,7 @@ class ApprovalPolicyIn(BaseModel):
     ticket_mode: TicketMode = TicketMode.OFF
     # Full-match regex for ticket numbers; checked for safety when saved.
     ticket_pattern: str | None = Field(None, max_length=200)
+    ticket_system_id: uuid.UUID | None = None
     approval_window_minutes: int = Field(120, ge=1, le=10080)
     approval_multi_use: bool = False
     level_timeout_hours: int = Field(24, ge=1, le=720)

@@ -217,7 +217,8 @@ deployed for a customer.
 - **Admin:** single admin portal and unified audit across modules. Identity security
   intelligence dashboards.
 - **SIEM:** syslog (CEF/LEEF), plus Splunk, QRadar, Sentinel and Cortex XSIAM connectors.
-- **ITSM:** ServiceNow, Remedy and Jira, so access requires a valid ticket.
+- **ITSM:** ServiceNow and BMC Remedy are done (`Backend/docs/phase1/TICKET_SYSTEMS.md`): access
+  requires a ticket that is open there. Jira later.
 - **Automation:** REST API, PowerShell module, Python SDK, Terraform provider.
 - **AI layer:** natural-language audit queries and policy recommendations.
 - **AI agent identities:** controls for LLM agents that use privileged access.

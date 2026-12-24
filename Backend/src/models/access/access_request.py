@@ -26,6 +26,8 @@ class AccessRequest(Base):
     requester_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("iam.users.id"))
     reason: Mapped[str] = mapped_column(Text)
     ticket_ref: Mapped[str | None] = mapped_column(String(100))
+    # Where the ticket was looked up; None if only its format was checked.
+    ticket_system_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     duration_minutes: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20), default="pending")
     decided_by: Mapped[uuid.UUID | None] = mapped_column(

@@ -33,6 +33,7 @@ export const policyFormSchema = z
           return false;
         }
       }, 'Not a valid regular expression'),
+    ticket_system_id: z.string().nullable(),
     approval_window_minutes: z.number().int().min(1).max(10080),
     approval_multi_use: z.boolean(),
     level_timeout_hours: z.number().int().min(1).max(720),
@@ -53,6 +54,7 @@ export const policyFormValuesFrom = (p: ApprovalPolicy | undefined): PolicyFormV
   })),
   ticket_mode: p?.ticket_mode ?? TicketMode.OFF,
   ticket_pattern: p?.ticket_pattern ?? '',
+  ticket_system_id: p?.ticket_system_id ?? null,
   approval_window_minutes: p?.approval_window_minutes ?? 120,
   approval_multi_use: p?.approval_multi_use ?? false,
   level_timeout_hours: p?.level_timeout_hours ?? 24,

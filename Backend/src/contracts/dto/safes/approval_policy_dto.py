@@ -32,6 +32,8 @@ class ApprovalPolicyDTO:
     approval_required: bool
     ticket_mode: str
     ticket_pattern: str | None
+    # Asked whether tickets are real; None: only their format is checked.
+    ticket_system_id: uuid.UUID | None
     approval_window_minutes: int
     approval_multi_use: bool
     level_timeout_hours: int
@@ -51,6 +53,7 @@ class ApprovalPolicyDTO:
             "approval_required": self.approval_required,
             "ticket_mode": self.ticket_mode,
             "ticket_pattern": self.ticket_pattern,
+            "ticket_system_id": str(self.ticket_system_id) if self.ticket_system_id else None,
             **self.snapshot(),
         }
 

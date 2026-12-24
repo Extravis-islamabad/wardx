@@ -6,6 +6,7 @@ from src.models.access.checkout import Checkout
 from src.models.access.request_decision import RequestDecision
 from src.models.access.rotation_job import RotationJob
 from src.models.access.rotation_job_step import RotationJobStep
+from src.models.access.ticket_system import TicketNote, TicketSystem
 from src.models.audit.audit_event import AuditEvent
 from src.models.base import TZ, Base, utcnow
 from src.models.discovery.discovery import DiscoveryFinding, DiscoveryRule, DiscoverySource
@@ -40,6 +41,8 @@ from src.models.sessions.session_transfer import SessionTransfer
 from src.models.vault.secret import Secret
 
 __all__ = [
+    "TicketNote",
+    "TicketSystem",
     "AccessRequest",
     "Alert",
     "Account",

@@ -28,6 +28,8 @@ export enum ROUTES {
   COMMAND_POLICY = '/policy',
   /** What PAMX does by itself when something happens. */
   EVENT_RULES = '/event-rules',
+  /** ServiceNow and BMC Remedy, asked about the tickets people give. */
+  TICKET_SYSTEMS = '/ticket-systems',
   /** A remote desktop, on its own without the console around it. */
   DESKTOP = '/desktop/:accountId',
 
