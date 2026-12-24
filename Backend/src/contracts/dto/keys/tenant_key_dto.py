@@ -21,6 +21,12 @@ class TenantKeyDTO:
 
 
 @dataclass(frozen=True)
+class MasterKeyDTO:
+    in_hsm: bool
+    problem: str | None  # why it cannot be used just now
+
+
+@dataclass(frozen=True)
 class KeyStatusDTO:
     """One of the company's keys, as the console shows it. No key material."""
 

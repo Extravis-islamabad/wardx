@@ -33,7 +33,8 @@ Same stack as MonetX so engineers move between them freely.
   sync; an admin's disable always stands.
 - **Vault:** envelope encryption — AES-256-GCM per secret version with its own data key, wrapped by
   a key-encryption key (KEK). Owner + version bound as associated data, so a ciphertext moved to
-  another account fails to open. KEK rotation via retired keys. HSM / KMS slot in behind `Keyring`.
+  another account fails to open. KEK rotation via retired keys. The master key can be in an HSM
+  (`Backend/docs/phase1/HSM.md`).
 - **Inventory:** targets (Cisco, Huawei, H3C, Juniper, MikroTik, Fortinet, Palo Alto, Linux,
   Windows, databases) and privileged accounts with per-account policy: needs approval, exclusive,
   max minutes.

@@ -15,7 +15,7 @@ from src.core.db import session_factory
 from src.core.enums import KeyPurpose
 from src.core.tenant import TenantContext
 from src.errors.exceptions import VaultError
-from src.keys.provider import KeyIntegrityError, KeyProvider, WrappedKey
+from src.keys.provider import KeyIntegrityError, KeyProvider, KeyProviderError, WrappedKey
 from src.repositories.keys.tenant_key_repository import ParentKeyRepository, TenantKeyRepository
 
 # (tenant_id, purpose, version) -> unwrapped key. Process memory only, never logged.
@@ -72,11 +72,16 @@ class TenantKeyService:
             )
         except KeyIntegrityError as exc:
             raise VaultError(f"The {row.purpose} key failed authentication") from exc
+        except KeyProviderError as exc:
+            raise VaultError(f"The {row.purpose} key cannot be opened: {exc}") from exc
         _cache[ck] = key
         return key
 
     async def _create_first(self, purpose: KeyPurpose) -> None:
-        _, wrapped = await self._provider.generate(key_aad(self._tenant.tenant_id, purpose, 1))
+        try:
+            _, wrapped = await self._provider.generate(key_aad(self._tenant.tenant_id, purpose, 1))
+        except KeyProviderError as exc:
+            raise VaultError(f"The {purpose} key cannot be made: {exc}") from exc
         # The main database holds every company's keys (its own company's included).
         async with session_factory()() as own:
             await TenantKeyRepository(own).insert_first(

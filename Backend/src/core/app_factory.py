@@ -14,7 +14,6 @@ from src.core.config import (
     get_settings,
     pin_dev_audit_legacy_max_seq,
     resolve_jwt_secret,
-    resolve_vault_kek,
 )
 from src.core.db import dispose_engine, init_engine, session_factory
 from src.core.migration_runner import run_migrations
@@ -23,7 +22,7 @@ from src.dependencies.activity import ActivityMiddleware
 from src.dependencies.identity import build_user_service
 from src.dependencies.platform import prepare_tenants
 from src.errors.handlers import register_exception_handlers
-from src.keys.file_provider import FileKeyProvider
+from src.keys.load import provider_from
 from src.keys.runtime import key_provider, set_key_provider
 from src.repositories.audit.audit_event_repository import AuditEventRepository
 from src.repositories.keys.kek_canary_repository import KekCanaryRepository
@@ -36,10 +35,8 @@ logger = structlog.get_logger(__name__)
 
 
 def load_key_provider(settings: Settings) -> None:
-    """Unseal: load the KEK (and retired KEKs) into the process's key provider."""
-    set_key_provider(
-        FileKeyProvider.from_base64(resolve_vault_kek(settings), settings.vault_kek_retired)
-    )
+    """Unseal: load the master key, or the way to it, into the process's key provider."""
+    set_key_provider(provider_from(settings))
 
 
 async def startup(settings: Settings) -> None:

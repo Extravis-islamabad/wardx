@@ -31,6 +31,14 @@ class Settings(BaseSettings):
 
     vault_kek: str = ""
     vault_kek_retired: str = ""
+    # Where the master key is: here (vault_kek), or in an HSM (docs/phase1/HSM.md). With the
+    # HSM's settings given, what either made can be read; this decides which makes new ones.
+    master_key: Literal["file", "hsm"] = "file"
+    hsm_module: str = ""  # the vendor's PKCS#11 library
+    hsm_token: str = ""
+    hsm_key: str = ""
+    hsm_pin: str = ""
+    hsm_pin_file: str = ""
     # Last audit seq allowed to be an unkeyed (pre-HMAC) legacy event. 0 = none, the
     # right value for every new install. Kept outside the database on purpose: a
     # database superuser must not be able to widen it. Development pins it once
@@ -232,6 +240,12 @@ def resolve_vault_kek(settings: Settings) -> str:
     if settings.is_production:
         raise RuntimeError("WARDX_VAULT_KEK is required in production")
     return _dev_secret_file("kek.key", 32)
+
+
+def resolve_hsm_pin(settings: Settings) -> str:
+    if settings.hsm_pin_file:
+        return Path(settings.hsm_pin_file).read_text().strip()
+    return settings.hsm_pin
 
 
 AUDIT_LEGACY_FILE = "audit-legacy-max-seq"

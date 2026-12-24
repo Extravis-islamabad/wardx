@@ -2,7 +2,7 @@ import { Skeleton } from 'antd';
 import { useState } from 'react';
 import { Button, ConfirmModal, ErrorState, PageShell, SectionCard, StatusTag, Text } from '@/components';
 import { StatusVariant } from '@/constants/enums/status';
-import { useEncryptionKeys, useRotateKey } from '@/features/identity/hooks';
+import { useEncryptionKeys, useMasterKey, useRotateKey } from '@/features/identity/hooks';
 import type { KeyPurpose, KeyStatus } from '@/services/identity-services';
 import { fmtTime } from '@/utils/format';
 import { notify } from '@/utils/notify';
@@ -35,6 +35,7 @@ const progressOf = (k: KeyStatus) => {
 /** The company's encryption keys and their versions. */
 export default function EncryptionKeys() {
   const keys = useEncryptionKeys();
+  const master = useMasterKey().data;
   const rotate = useRotateKey();
   const [asking, setAsking] = useState<KeyPurpose | null>(null);
 
@@ -78,6 +79,26 @@ export default function EncryptionKeys() {
           </SectionCard>
         ))}
       </div>
+      {master && (
+        <SectionCard
+          className="mt-4"
+          title="Master key"
+          extra={
+            <StatusTag
+              label={master.problem ? 'cannot be used' : 'working'}
+              variant={master.problem ? StatusVariant.DANGER : StatusVariant.SUCCESS}
+            />
+          }
+        >
+          <Text variant="caption">
+            Locks the keys above. It is kept{' '}
+            {master.in_hsm
+              ? 'in a hardware security module, which it never leaves.'
+              : "in the server's configuration. It can be moved into a hardware security module."}
+          </Text>
+          {master.problem && <div className="mt-2">{master.problem}</div>}
+        </SectionCard>
+      )}
       <Text variant="caption" className="mt-4">
         If a key may have leaked, a new version is not enough: change the passwords themselves too.
       </Text>

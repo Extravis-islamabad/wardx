@@ -35,7 +35,8 @@ class KekCanaryService:
             except (KeyIntegrityError, KeyProviderError) as exc:
                 raise KekMismatch(
                     "KEK canary check failed: no canary yet, and this node's KEK cannot open "
-                    f"the install's existing tenant keys (wrapped by KEK {wrapped.key_id}). "
+                    f"the install's existing tenant keys (wrapped by KEK {wrapped.key_id}): "
+                    f"{exc}. "
                     "Refusing to start."
                 ) from exc
 
@@ -57,14 +58,18 @@ class KekCanaryService:
         except (KeyIntegrityError, KeyProviderError) as exc:
             raise KekMismatch(
                 "KEK canary check failed: this node's KEK cannot open the install's canary "
-                f"(wrapped by KEK {wrapped.key_id}). Refusing to start; deploy the same "
-                "WARDX_VAULT_KEK (and retired KEKs) as the other nodes."
+                f"(wrapped by KEK {wrapped.key_id}): {exc}. Refusing to start; deploy the same "
+                "WARDX_VAULT_KEK (and retired KEKs) or HSM settings as the other nodes."
             ) from exc
         await self._repo.rollback()
         if wrapped.key_id != self._provider.active_key_id:
             # A KEK rotation: keep the canary under the active KEK while the old one is
             # still loaded as retired.
-            await self._repo.rewrap(await self._provider.wrap(value, CANARY_AAD))
+            try:
+                fresh = await self._provider.wrap(value, CANARY_AAD)
+            except KeyProviderError as exc:
+                raise KekMismatch(f"The new master key cannot be used: {exc}") from exc
+            await self._repo.rewrap(fresh)
             await self._repo.commit()
             logger.warning("kek_canary_rewrapped", kek_id=self._provider.active_key_id)
             return "rewrapped"

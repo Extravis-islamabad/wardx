@@ -6,6 +6,10 @@
 # Docker deployment secrets (see .env.docker.example).
 /.env
 
+# What only this server has: an HSM's library and PIN, and how the containers get them.
+/docker-compose.override.yml
+/hsm/
+
 # Archify diagram workspace (generated locally).
 .archify/
 __pycache__/

@@ -186,7 +186,7 @@ Every node of a role must have the **same**:
   small sealed value created at install. That catches a mismatched key before the node serves
   a single reveal.
 - **The DR site** holds the same keys, delivered by the same tooling. On-prem with an HSM
-  later: the HSM cluster spans both sites, or the DR site has its own HSM restored from the
+  (`HSM.md`): the HSM cluster spans both sites, or the DR site has its own HSM restored from the
   vendor backup (`TENANCY_KEYS.md` §8.2).
 - **Losing the KEK means losing every secret.** Hence the M-of-N escrow in
   `TENANCY_KEYS.md` §8.2, which applies to single-tenant installs too. The DR runbook checks

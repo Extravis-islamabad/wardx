@@ -16,7 +16,18 @@ export interface KeyStatus {
   master_waiting: number;
 }
 
+export interface MasterKey {
+  in_hsm: boolean;
+  /** Why it cannot be used just now. */
+  problem: string | null;
+}
+
 export const keysService = {
+  async master(): Promise<ApiResponse<MasterKey>> {
+    const { data } = await apiClient.get<ApiResponse<MasterKey>>('keys/master');
+    return data;
+  },
+
   async list(): Promise<ApiResponse<KeyStatus[]>> {
     const { data } = await apiClient.get<ApiResponse<KeyStatus[]>>('keys');
     return data;

@@ -13,7 +13,7 @@ from src.contracts.schemas.responses.common import (
     APIResponse,
     ok,
 )
-from src.contracts.schemas.responses.keys.key_responses import KeyStatusResponse
+from src.contracts.schemas.responses.keys.key_responses import KeyStatusResponse, MasterKeyResponse
 from src.core.enums import KeyPurpose
 from src.core.permissions import KEYS_MANAGE
 from src.dependencies.auth import ActorDep, require_permission
@@ -36,6 +36,16 @@ async def _status(service: KeyRotationServiceDep) -> list[KeyStatusResponse]:
 )
 async def list_keys(service: KeyRotationServiceDep) -> APIResponse[list[KeyStatusResponse]]:
     return ok(await _status(service))
+
+
+@router.get(
+    "/master",
+    response_model=APIResponse[MasterKeyResponse],
+    summary="Where the master key is, and whether it answers",
+    responses={**UNAUTHORIZED_RESPONSE, **FORBIDDEN_RESPONSE},
+)
+async def master_key(service: KeyRotationServiceDep) -> APIResponse[MasterKeyResponse]:
+    return ok(MasterKeyResponse.model_validate(await service.master()))
 
 
 @router.post(

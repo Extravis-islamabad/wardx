@@ -5,6 +5,7 @@
     wardx dr post-failover-check --since TIME [--audit-export FILE] [--dry-run]   (§6.1)
     wardx backup encrypt --name NAME [--in F] [--out G] | backup decrypt [--in G] [--out F]
     wardx restore verify [--restore-point T] [--sample N] [--json F]   (on a restored DB, §7)
+    wardx hsm create-key | hsm check                make the master key in the HSM, or try it
     wardx restore record-drill --result F                              (on production)
 
 Run as ``.venv/bin/python -m src.cli ...`` from Backend/ (the ``wardx`` wrapper does that).
@@ -60,6 +61,12 @@ def _parser() -> argparse.ArgumentParser:
     ver.add_argument("--json", dest="json_out", default=None, help="write the result here")
     rec = res.add_parser("record-drill", help="record a drill result on this database")
     rec.add_argument("--result", required=True, help="the JSON written by restore verify")
+
+    hsm = sub.add_parser("hsm", help="the master key in an HSM").add_subparsers(
+        dest="command", required=True
+    )
+    hsm.add_parser("create-key", help="make the key WARDX_HSM_KEY names, never to leave the HSM")
+    hsm.add_parser("check", help="wrap and unwrap something with it")
 
     net = sub.add_parser("networks", help="sign-in networks").add_subparsers(
         dest="command", required=True
@@ -139,6 +146,25 @@ async def _backup(args: argparse.Namespace, out: Callable[[str], None]) -> int:
     return 0
 
 
+async def _hsm(args: argparse.Namespace, out: Callable[[str], None]) -> int:
+    from src.keys.load import hsm_from
+    from src.keys.provider import KeyIntegrityError, KeyProviderError
+
+    try:
+        hsm = hsm_from(get_settings())
+        if args.command == "create-key":
+            await hsm.create_key()
+            out(f"Made {hsm.active_key_id} in token {hsm.token}. Back up the HSM before using it")
+        key, wrapped = await hsm.generate(b"wardx-hsm-check")
+        if await hsm.unwrap(wrapped, b"wardx-hsm-check") != key:
+            raise KeyIntegrityError("what it wrapped does not open")
+    except (KeyIntegrityError, KeyProviderError) as exc:
+        out(str(exc))
+        return 1
+    out(f"{hsm.active_key_id} in token {hsm.token} works")
+    return 0
+
+
 async def _restore(args: argparse.Namespace, out: Callable[[str], None]) -> int:
     import json
     from pathlib import Path
@@ -168,6 +194,8 @@ COMMANDS = {
     ("restore", "verify"): _restore,
     ("restore", "record-drill"): _restore,
     ("networks", "clear"): _networks_clear,
+    ("hsm", "create-key"): _hsm,
+    ("hsm", "check"): _hsm,
 }
 
 
@@ -185,12 +213,13 @@ async def _company(code: str) -> TenantContext:
 async def run(argv: list[str], *, init: bool = True, out: Callable[[str], None] = print) -> int:
     """``init``: start like a node (keys, migrations, canary). Tests pass False."""
     args = _parser().parse_args(argv)
-    keys_only = args.area == "backup"  # archives need the KEK, never the database
-    if init and keys_only:
+    # Archives need the master key, never the database. The HSM is tried before it is in use.
+    keys_only = args.area in ("backup", "hsm")
+    if init and args.area == "backup":
         from src.core.app_factory import load_key_provider
 
         load_key_provider(get_settings())
-    elif init:
+    elif init and not keys_only:
         from src.core.app_factory import startup
 
         await startup(get_settings())

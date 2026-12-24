@@ -15,5 +15,5 @@ export {
   useTestSsoProvider,
   useReadSsoMetadata,
 } from './useSso';
-export { useEncryptionKeys, useRotateKey } from './useKeys';
+export { useEncryptionKeys, useMasterKey, useRotateKey } from './useKeys';
 export { useSecondStep, useSaveSecondStep, useRemoveSecondStep, useTestSecondStep } from './useSecondStep';

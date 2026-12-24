@@ -12,6 +12,13 @@ export function useEncryptionKeys() {
   });
 }
 
+export function useMasterKey() {
+  return useQuery({
+    queryKey: identityKeys.masterKey(),
+    queryFn: async () => (await keysService.master()).data,
+  });
+}
+
 export function useRotateKey() {
   const qc = useQueryClient();
   return useMutation({

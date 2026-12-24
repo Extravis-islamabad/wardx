@@ -7,6 +7,13 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 
 
+class MasterKeyResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    in_hsm: bool
+    problem: str | None
+
+
 class KeyStatusResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

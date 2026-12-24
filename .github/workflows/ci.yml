@@ -41,6 +41,16 @@ jobs:
           python-version: "3.12"
       - run: python -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt
       - run: .venv/bin/ruff check src tests
+      # The master key in an HSM: SoftHSM2 speaks PKCS#11 like the real ones.
+      - if: matrix.name == 'integration'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq softhsm2 >/dev/null
+          mkdir "$RUNNER_TEMP/tokens"
+          echo "directories.tokendir = $RUNNER_TEMP/tokens" > "$RUNNER_TEMP/softhsm2.conf"
+          export SOFTHSM2_CONF="$RUNNER_TEMP/softhsm2.conf"
+          softhsm2-util --init-token --free --label pamx --so-pin 87654321 --pin 12345678
+          echo "SOFTHSM2_CONF=$SOFTHSM2_CONF" >> "$GITHUB_ENV"
+          echo "WARDX_TEST_HSM=$(dpkg -L libsofthsm2 | grep 'libsofthsm2.so$' | head -1)" >> "$GITHUB_ENV"
       # Real servers for the MySQL and MariaDB password changer (throwaway password).
       - if: matrix.name == 'rotation'
         run: |

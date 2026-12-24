@@ -33,7 +33,8 @@ Open `http://<host>:3741` and sign in as `admin`. Prefer to fill secrets yoursel
 `WARDX_VAULT_KEK` and `WARDX_BOOTSTRAP_ADMIN_PASSWORD`. Containers run with
 `WARDX_ENVIRONMENT=production`, so the API refuses to start without them.
 
-**Back up `WARDX_VAULT_KEK` offline.** Without it no vaulted secret can be decrypted.
+**Back up `WARDX_VAULT_KEK` offline.** Without it no vaulted secret can be decrypted. It can also be
+kept in an HSM: `Backend/docs/phase1/HSM.md`.
 
 ## Before going live
 

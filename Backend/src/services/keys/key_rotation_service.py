@@ -5,7 +5,7 @@
 - ``rewrap`` puts the data keys of the vault's secrets under the current vault key. Also how the
   main company's secrets leave the master key, which wrapped them before there were companies.
 - ``rewrap_master`` puts every company's keys under the current master key after
-  WARDX_VAULT_KEK was replaced (the old one stays in WARDX_VAULT_KEK_RETIRED until then).
+  it was replaced, or moved into an HSM (the old one stays configured until then).
 
 Each step leaves everything readable, so a run may stop anywhere; the next one goes on. This is
 housekeeping, not an answer to a leaked key: secrets themselves are not encrypted again.
@@ -18,11 +18,12 @@ import uuid
 import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from src.contracts.dto.keys.tenant_key_dto import KeyStatusDTO
+from src.contracts.dto.keys.tenant_key_dto import KeyStatusDTO, MasterKeyDTO
 from src.core.context import SYSTEM_ACTOR, Actor
 from src.core.enums import KeyPurpose
 from src.core.tenant import TenantContext
-from src.errors.exceptions import ConflictError
+from src.errors.exceptions import ConflictError, VaultError
+from src.keys.hsm_provider import PREFIX
 from src.keys.provider import KeyIntegrityError, KeyProvider, KeyProviderError, WrappedKey
 from src.repositories.keys.tenant_key_repository import TenantKeyRepository
 from src.repositories.vault.secret_repository import SecretRepository
@@ -83,6 +84,14 @@ class KeyRotationService:
             )
         return out
 
+    async def master(self) -> MasterKeyDTO:
+        try:
+            await self._provider.health()
+            problem = None
+        except KeyProviderError as exc:
+            problem = str(exc)
+        return MasterKeyDTO(self._provider.active_key_id.startswith(PREFIX), problem)
+
     async def rotate(self, actor: Actor, purpose: KeyPurpose) -> None:
         tenant_id = self._tenant.tenant_id
         await self._tenant_keys.active(purpose)  # makes version 1 if there is none yet
@@ -93,7 +102,10 @@ class KeyRotationService:
             old = await repo.retire_active(tenant_id, purpose)
             if old is None:
                 raise ConflictError("Someone else just started a new version of this key")
-            _, wrapped = await self._provider.generate(key_aad(tenant_id, purpose, old + 1))
+            try:
+                _, wrapped = await self._provider.generate(key_aad(tenant_id, purpose, old + 1))
+            except KeyProviderError as exc:
+                raise VaultError(f"The {purpose} key cannot be made: {exc}") from exc
             await repo.add_active(tenant_id, purpose, old + 1, wrapped)
             await self._audit.record(
                 actor,
