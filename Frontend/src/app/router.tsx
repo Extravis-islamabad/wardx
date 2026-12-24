@@ -5,6 +5,7 @@ import { routeAccessOf } from '@/constants/routeAccess';
 import { BaseLayout } from '@/components/layout/BaseLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import SuspenseBoundary from '@/components/SuspenseBoundary';
+import PageError from './PageError';
 
 // Login sits outside the layout's Suspense, so it carries its own boundary.
 const Login = lazy(() => import('@/pages/Login'));
@@ -57,6 +58,7 @@ function guard(path: ROUTES, element: ReactElement) {
 const routes = createBrowserRouter([
   {
     path: ROUTES.LOGIN,
+    errorElement: <PageError />,
     element: (
       <SuspenseBoundary>
         <Login />
@@ -65,9 +67,11 @@ const routes = createBrowserRouter([
   },
   {
     path: ROUTES.DESKTOP,
+    errorElement: <PageError />,
     element: <SuspenseBoundary>{guard(ROUTES.DESKTOP, <RemoteDesktop />)}</SuspenseBoundary>,
   },
   {
+    errorElement: <PageError />,
     element: (
       <ProtectedRoute>
         <BaseLayout />
