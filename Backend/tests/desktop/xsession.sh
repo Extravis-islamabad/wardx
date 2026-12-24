@@ -8,6 +8,8 @@ while sleep 0.5; do
     cp "$shared/say" ~/said
     xclip -i -selection clipboard < ~/said
   fi
+  # For a look after a failure.
+  timeout 2 ls -laR ~/thinclient_drives > "$shared/drives.log" 2>&1
   for drive in ~/thinclient_drives/*; do
     if [ -f "$drive/in.txt" ] && [ ! -f "$drive/out.txt" ]; then
       cat "$drive/in.txt" > "$shared/drive"

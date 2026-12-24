@@ -105,6 +105,10 @@ jobs:
       - run: .venv/bin/python -m pytest -q -p no:cacheprovider ${{ matrix.paths }}
       - if: failure() && matrix.name == 'integration'
         run: docker logs guacd 2>&1 | tail -60; docker logs browser 2>&1 | tail -30; tail -40 "$RUNNER_TEMP/shadow.log"
+      - if: failure() && matrix.name == 'integration'
+        run: |
+          ls -la /tmp/pamx; cat /tmp/pamx/drives.log
+          sudo sh -c 'tail -n 40 /home/pamxdesk/.local/share/xrdp/*chansrv*.log /home/pamxdesk/.xsession-errors; ps -ef | grep pamxdesk; dmesg | grep -iE "fuse|apparmor" | tail -5'
 
   # The password changer for local Windows accounts, on a real Windows with its own OpenSSH.
   windows:
