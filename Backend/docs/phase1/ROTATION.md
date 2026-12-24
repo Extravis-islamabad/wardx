@@ -163,6 +163,7 @@ class PasswordPolicy:
 | Cisco IOS | 24 (12–25*) | all 4 | `-_.,:+=@#%^*` | *older IOS cap; newer allow longer, set per target |
 | Huawei VRP | 20 (12–32*) | all 4 (needs 3) | `-_.,:+=@#%^*` | no username or reversed username |
 | MikroTik | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | |
+| SQL Server | 24 (12–128) | all 4 | `-_.,:+=@#%^*` | no username |
 | Cisco NX-OS | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | no username |
 | Juniper Junos | 24 (12–128) | all 4 | `-_.,:+=@#%^*` | |
 | Fortinet FortiOS | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | |

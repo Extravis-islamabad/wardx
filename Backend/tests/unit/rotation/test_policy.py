@@ -33,6 +33,11 @@ def test_platform_defaults_are_valid_and_match_the_spec(platform):
         Platform.CISCO_IOS: (24, 12, 25),
         Platform.HUAWEI_VRP: (20, 12, 32),
         Platform.MIKROTIK_ROUTEROS: (24, 12, 64),
+        Platform.CISCO_NXOS: (24, 12, 64),
+        Platform.H3C_COMWARE: (24, 12, 63),
+        Platform.FORTINET_FORTIOS: (24, 12, 64),
+        Platform.PALOALTO_PANOS: (24, 12, 63),
+        Platform.MSSQL: (24, 12, 128),
     }[platform]
     assert (policy.length, policy.min_length, policy.max_length) == expected
     assert "?" not in policy.symbols and policy.symbols == SAFE_SYMBOLS
