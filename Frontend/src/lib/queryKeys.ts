@@ -5,6 +5,7 @@ import { accessKeys } from '@/features/access/hooks/accessKeys';
 import { sessionsKeys } from '@/features/sessions/hooks/sessionsKeys';
 import { auditKeys } from '@/features/audit/hooks/auditKeys';
 import { identityKeys } from '@/features/identity/hooks/identityKeys';
+import { extraLocksKeys } from '@/features/extra-locks/hooks/extraLocksKeys';
 import { discoveryKeys } from '@/features/discovery/hooks/discoveryKeys';
 import { reportsKeys } from '@/features/reports/hooks/reportsKeys';
 import { eventRulesKeys } from '@/features/event-rules/hooks/eventRulesKeys';
@@ -48,6 +49,7 @@ export const queryKeys = {
   audit: auditKeys,
   identity: identityKeys,
   discovery: discoveryKeys,
+  extraLocks: extraLocksKeys,
   safes: safesKeys,
   notify: notifyKeys,
   provider: providerKeys,

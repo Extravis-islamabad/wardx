@@ -37,7 +37,7 @@ class RestoreService:
         for account_id, version in await self._repo.sample_accounts(sample):
             try:
                 await self._vault.read(
-                    owner_type=ACCOUNT_SECRET, owner_id=account_id, version=version
+                    owner_type=ACCOUNT_SECRET, owner_id=account_id, version=version, locked=True
                 )
                 decrypted += 1
             except AppError:

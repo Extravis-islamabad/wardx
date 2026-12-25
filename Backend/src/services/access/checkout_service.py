@@ -48,6 +48,7 @@ from src.services.inventory.account_file_service import AccountFileService
 from src.services.inventory.account_service import ACCOUNT_SECRET, AccountService
 from src.services.notify.notification_service import NotificationService
 from src.services.rotation.rotation_guard import RotationGuard
+from src.services.vault.extra_lock_service import ExtraLockService
 from src.services.vault.vault_service import VaultService
 
 EXPIRY_LOCK_KEY = 0x5741_5244_00E1
@@ -64,7 +65,9 @@ class CheckoutService:
         notifications: NotificationService,
         rotation: RotationGuard,
         files: AccountFileService,
+        locks: ExtraLockService,
     ) -> None:
+        self._locks = locks
         self._files = files
         self._checkouts = checkouts
         self._rotation = rotation
@@ -124,6 +127,11 @@ class CheckoutService:
             else (SafePermission.RETRIEVE,)
         )
         await self._accounts.authorise(actor, account, *needed)
+        if for_session and account.extra_lock:
+            raise ConflictError(
+                "This credential has an extra lock: open it with your lock password and sign in "
+                "yourself. PAMX cannot connect with it"
+            )
         if account.secret_version == 0:
             raise ConflictError("No secret is stored for this credential yet")
         await self._rotation.ensure_normal_access(account.id)
@@ -248,16 +256,21 @@ class CheckoutService:
         await self._checkouts.commit()
         return found, content
 
-    async def reveal(self, actor: Actor, checkout_id: uuid.UUID) -> RevealedSecretDTO:
+    async def reveal(
+        self, actor: Actor, checkout_id: uuid.UUID, lock_password: str | None = None
+    ) -> RevealedSecretDTO:
         co, account = await self._held(actor, checkout_id)
         # Membership can change mid check-out, and a session check-out (``use``) never
         # entitles its holder to see the secret.
         await self._accounts.authorise(actor, account, SafePermission.RETRIEVE)
         # The current version: if an admin replaced the secret mid check-out, the
         # holder needs the new one.
-        value = await self._vault.read(
-            owner_type=ACCOUNT_SECRET, owner_id=account.id, version=account.secret_version
-        )
+        if account.extra_lock:
+            value = await self._locks.open(actor, account, lock_password)
+        else:
+            value = await self._vault.read(
+                owner_type=ACCOUNT_SECRET, owner_id=account.id, version=account.secret_version
+            )
         fields = await self._accounts.reveal_fields(account)
         await self._audit.record(
             actor,
@@ -269,6 +282,7 @@ class CheckoutService:
                 "account_id": str(account.id),
                 "version": account.secret_version,
                 "fields": [f.key for f in fields],
+                **({"extra_lock": account.extra_lock.name} if account.extra_lock else {}),
             },
         )
         await self._checkouts.commit()

@@ -5,6 +5,7 @@ import { desktopPath } from '@/constants/enums/routes';
 import { PERMISSIONS } from '@/constants/enums/permissions';
 import { useAuth } from '@/context/AuthContext';
 import { EmergencyRevealModal, RequestAccessModal, RevealModal } from '@/features/access/components';
+import { AccountLockModal } from '@/features/extra-locks/components';
 import { AccountFieldsModal, AccountFilesModal, AccountFormModal, PersonalEntryModal, SetSecretModal } from '@/features/inventory/components';
 import { useDeleteAccount, useDeletePersonalEntry } from '@/features/inventory/hooks';
 import { AccountRotationDrawer } from '@/features/rotation/components';
@@ -33,6 +34,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
   const [form, setForm] = useState<{ account: Account | null } | null>(null);
   const [settingSecret, setSettingSecret] = useState<Account | null>(null);
   const [detailing, setDetailing] = useState<Account | null>(null);
+  const [locking, setLocking] = useState<Account | null>(null);
   const [accessing, setAccessing] = useState<Account | null>(null);
   const [revealing, setRevealing] = useState<Checkout | null>(null);
   const [connecting, setConnecting] = useState<Account | null>(null);
@@ -62,6 +64,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
       <PersonalEntryModal open={personal !== null} account={personal?.account} onClose={() => setPersonal(null)} />
       <SetSecretModal account={settingSecret} onClose={() => setSettingSecret(null)} />
       <AccountFieldsModal account={detailing} onClose={() => setDetailing(null)} />
+      <AccountLockModal account={locking} onClose={() => setLocking(null)} />
       {filesOf && <AccountFilesModal {...filesOf} onClose={() => setFilesOf(null)} />}
       <RequestAccessModal account={accessing} onClose={() => setAccessing(null)} onCheckedOut={setRevealing} />
       <RevealModal checkout={revealing} onClose={() => setRevealing(null)} />
@@ -121,6 +124,7 @@ export function useAccountDialogs({ accounts, folderId, onDeleted }: Options = {
       onFiles: (account: Account, manage: boolean) => setFilesOf({ account, canManage: manage }),
       onSetSecret: canManage ? setSettingSecret : undefined,
       onDetails: canManage ? setDetailing : undefined,
+      onExtraLock: canManage ? setLocking : undefined,
       onEdit: canManage ? (a: Account) => setForm({ account: a }) : undefined,
       onDelete: canManage ? setDeleting : undefined,
       onEditPersonal: (a: Account) => setPersonal({ account: a }),

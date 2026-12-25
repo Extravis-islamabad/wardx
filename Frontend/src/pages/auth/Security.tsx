@@ -7,6 +7,7 @@ import { CodePromptModal, ConnectedApps, MfaEnrol, RecoveryCodesModal, SecurityK
 import { MfaPromptMode } from '@/features/auth/constants';
 import { useDisableMfa, useMfaStatus, useRegenerateRecoveryCodes } from '@/features/auth/hooks';
 import { MailPreferences } from '@/features/mail/components';
+import { LockPasswordCard } from '@/features/extra-locks/components';
 import { OnYourPhone } from '@/features/notify/components';
 import { notify } from '@/utils/notify';
 import SecurityKpis from '@/features/auth/components/security/SecurityKpis';
@@ -82,6 +83,7 @@ export default function Security() {
       </SectionCard>
       <ConnectedApps />
       <OnYourPhone />
+      <LockPasswordCard />
       <MailPreferences />
       <RecoveryCodesModal codes={codes} onDone={() => setCodes(null)} />
       <CodePromptModal

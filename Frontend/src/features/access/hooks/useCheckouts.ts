@@ -44,7 +44,8 @@ export function useCheckin() {
 /** Each reveal is audited server-side, so it is a mutation, never a cached query. */
 export function useRevealCheckout() {
   return useMutation({
-    mutationFn: async (id: string) => (await checkoutsService.reveal(id)).data,
+    mutationFn: async ({ id, lockPassword }: { id: string; lockPassword?: string }) =>
+      (await checkoutsService.reveal(id, lockPassword)).data,
   });
 }
 

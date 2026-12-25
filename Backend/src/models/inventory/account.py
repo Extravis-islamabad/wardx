@@ -13,6 +13,7 @@ from src.models.base import TZ, Base, utcnow
 from src.models.inventory.secret_template import SecretTemplate
 from src.models.inventory.target import Target
 from src.models.safes.safe import Safe
+from src.models.vault.extra_lock import ExtraLock
 
 
 class Account(Base):
@@ -59,9 +60,14 @@ class Account(Base):
     field_values: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)
     secret_fields: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list)
     fields_version: Mapped[int] = mapped_column(Integer, default=0)
+    # Its secret opens only with a lock password (services/vault/extra_lock_service.py).
+    extra_lock_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vault.extra_locks.id", ondelete="RESTRICT")
+    )
     created_at: Mapped[datetime] = mapped_column(TZ, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(TZ, default=utcnow, onupdate=utcnow)
 
     target: Mapped[Target] = relationship(lazy="joined", innerjoin=True)
     safe: Mapped[Safe] = relationship(lazy="joined", innerjoin=True)
     template: Mapped[SecretTemplate | None] = relationship(lazy="joined")
+    extra_lock: Mapped[ExtraLock | None] = relationship(lazy="joined")

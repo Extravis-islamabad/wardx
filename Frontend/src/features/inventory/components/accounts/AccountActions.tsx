@@ -17,6 +17,7 @@ export interface AccountActionHandlers {
   onFiles: (_account: Account, _canManage: boolean) => void;
   onSetSecret?: Handler;
   onDetails?: Handler;
+  onExtraLock?: Handler;
   onEdit?: Handler;
   onDelete?: Handler;
   onEmergency?: Handler;
@@ -40,6 +41,7 @@ export function AccountActions({
   onFiles,
   onSetSecret,
   onDetails,
+  onExtraLock,
   onEdit,
   onDelete,
   onEmergency,
@@ -49,7 +51,10 @@ export function AccountActions({
   const holds = (...any: SafePermission[]) => !permissions || any.some((p) => permissions.includes(p));
   const screen = !!account.target && !account.personal && SCREEN_PROTOCOLS.includes(account.target.protocol);
   const managed = holds(SafePermission.MANAGE_ACCOUNTS);
-  const opens = account.has_secret && holds(SafePermission.USE, SafePermission.RETRIEVE);
+  const opens = account.has_secret && !account.extra_lock && holds(SafePermission.USE, SafePermission.RETRIEVE);
+  let connectHint = 'Connect through the gateway; the password is never shown';
+  if (screen) connectHint = 'Opens in a new tab, already signed in; the password is never shown';
+  if (account.extra_lock) connectHint = 'PAMX cannot connect with an extra lock. Get access and sign in yourself';
   const extra: { key: string; label: string; run?: Handler; danger?: boolean; disabled?: boolean }[] = [
     ...(account.personal
       ? [{ key: 'personal', label: 'Edit', run: managed ? onEditPersonal : undefined }]
@@ -63,10 +68,16 @@ export function AccountActions({
           { key: 'rotation', label: 'Rotation and verify', run: onRotation },
           { key: 'secret', label: 'Store password or key', run: managed ? onSetSecret : undefined },
           { key: 'details', label: 'Template and details', run: managed ? onDetails : undefined },
+          {
+            key: 'extra-lock',
+            label: account.extra_lock ? 'Take the extra lock off' : 'Put an extra lock on',
+            run: managed ? onExtraLock : undefined,
+            disabled: !account.has_secret,
+          },
           { key: 'edit', label: 'Edit or move', run: managed ? onEdit : undefined },
         ]),
     { key: 'files', label: 'Files', run: (a) => onFiles(a, account.personal || (managed && !!onDetails)) },
-    { key: 'emergency', label: 'Emergency access', run: onEmergency, danger: true, disabled: !account.has_secret },
+    { key: 'emergency', label: 'Emergency access', run: onEmergency, danger: true, disabled: !account.has_secret || !!account.extra_lock },
     { key: 'delete', label: 'Delete', run: managed ? (account.personal ? onDeletePersonal : onDelete) : undefined, danger: true },
   ];
   const items: MenuProps['items'] = extra
@@ -77,11 +88,7 @@ export function AccountActions({
     <Space size={4}>
       {account.target && (account.target.protocol === Protocol.SSH || screen) && (
         <Tooltip
-          title={
-            screen
-              ? 'Opens in a new tab, already signed in; the password is never shown'
-              : 'Connect through the gateway; the password is never shown'
-          }
+          title={connectHint}
         >
           <Button
             variant="primary"

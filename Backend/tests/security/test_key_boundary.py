@@ -22,7 +22,7 @@ ALLOWED = {
 
 def _python_files():
     for path in SRC.rglob("*.py"):
-        yield path.relative_to(SRC).as_posix(), path.read_text()
+        yield path.relative_to(SRC).as_posix(), path.read_text(encoding="utf-8")
 
 
 def test_only_the_provider_and_envelope_use_cipher_primitives():

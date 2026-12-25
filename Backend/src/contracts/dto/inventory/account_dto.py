@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from src.contracts.dto.inventory.template_dto import SecretTemplateDTO
+from src.contracts.dto.vault.extra_lock_dto import AccountLockDTO
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,7 @@ class AccountDTO:
     field_values: Mapping[str, str] = field(default_factory=dict)
     secret_fields: tuple[str, ...] = ()
     fields_version: int = 0
+    extra_lock: AccountLockDTO | None = None
 
     @property
     def target_id(self) -> uuid.UUID:

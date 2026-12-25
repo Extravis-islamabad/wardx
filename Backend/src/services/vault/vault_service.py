@@ -10,10 +10,17 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 
-from src.errors.exceptions import NotFoundError, VaultError
+from src.errors.exceptions import ConflictError, NotFoundError, VaultError
 from src.keys.provider import KeyProvider
 from src.repositories.vault.secret_repository import SecretRepository
+from src.vault import extra_lock
 from src.vault.envelope import VaultIntegrityError, VaultKeyError, open_sealed, seal, secret_aad
+
+
+class ExtraLocked(ConflictError):
+    """Raised for everybody who reads a secret, so that no way around the lock is forgotten."""
+
+    code = "extra_lock"
 
 
 class VaultService:
@@ -56,7 +63,10 @@ class VaultService:
     async def labels(self, owner_type: str, owner_id: uuid.UUID) -> dict[int, str | None]:
         return await self._repo.statuses(owner_type, owner_id)
 
-    async def read(self, *, owner_type: str, owner_id: uuid.UUID, version: int) -> str:
+    async def read(
+        self, *, owner_type: str, owner_id: uuid.UUID, version: int, locked: bool = False
+    ) -> str:
+        """``locked``: also what is under an extra lock, as it is sealed for that."""
         sealed = await self._repo.get(owner_type, owner_id, version)
         if sealed is None:
             raise NotFoundError("Secret version not found")
@@ -64,9 +74,15 @@ class VaultService:
             plaintext = await open_sealed(
                 self._provider, sealed, secret_aad(owner_type, owner_id, version)
             )
-            return plaintext.decode()
         except (VaultKeyError, VaultIntegrityError) as exc:
             raise VaultError("Secret could not be decrypted", {"reason": str(exc)}) from exc
+        text = plaintext.decode()
+        if extra_lock.is_locked(text) and not locked:
+            raise ExtraLocked(
+                "This credential has an extra lock: only its people can open it, with their "
+                "lock password, and PAMX itself cannot use it"
+            )
+        return text
 
     async def next_version(self, owner_type: str, owner_id: uuid.UUID) -> int:
         return await self._repo.max_version(owner_type, owner_id) + 1

@@ -104,6 +104,7 @@ def _rotatable():
     return and_(
         Target.rotation_allowed,
         Target.is_active,
+        Account.extra_lock_id.is_(None),
         Target.protocol != Protocol.TELNET,
         Account.secret_version > 0,
         or_(
@@ -261,6 +262,7 @@ class RotationAccountRepository(BaseRepository):
             select(Account)
             .where(
                 Account.secret_type == "password",
+                Account.extra_lock_id.is_(None),
                 Account.secret_version > 0,
                 Account.risk_checked_version != Account.secret_version,
             )

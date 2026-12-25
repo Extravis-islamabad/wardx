@@ -21,6 +21,7 @@ from src.contracts.dto.rotation.rotation_dto import (
     OUT_OF_SYNC,
     VERIFY_UNTRUSTWORTHY,
 )
+from src.contracts.dto.vault.extra_lock_dto import AccountLockDTO
 from src.core.enums import AccountShelf, CheckoutStatus
 from src.errors.exceptions import ConflictError
 from src.models import Account, AccountFile, AccountOpen, AccountStar, Checkout, Safe, Target
@@ -33,7 +34,7 @@ SHELF_SIZE = 15
 
 
 def _to_dto(row: Account, active_checkouts: int = 0) -> AccountDTO:
-    t = row.target
+    t, lock = row.target, row.extra_lock
     return AccountDTO(
         id=row.id,
         target=TargetBriefDTO(
@@ -72,6 +73,7 @@ def _to_dto(row: Account, active_checkouts: int = 0) -> AccountDTO:
         field_values=row.field_values,
         secret_fields=tuple(row.secret_fields),
         fields_version=row.fields_version,
+        extra_lock=AccountLockDTO(lock.id, lock.name, lock.public_key) if lock else None,
     )
 
 

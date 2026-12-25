@@ -13,6 +13,8 @@ export enum ROUTES {
   /** Networks PAMX reaches through an engine there. */
   SITES = '/sites',
   TEMPLATES = '/templates',
+  /** Locks that open only with somebody's own lock password. */
+  EXTRA_LOCKS = '/extra-locks',
   /** Systems and accounts PAMX does not manage yet. */
   DISCOVERY = '/discovery',
   ROTATION = '/rotation',

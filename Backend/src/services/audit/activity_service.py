@@ -45,6 +45,7 @@ _BACKGROUND_READS = frozenset(
         "/mail-preferences",
         "/push/key",
         "/push/devices",
+        "/lock-password",
         "/sessions/{session_id}/live",
     }
 )

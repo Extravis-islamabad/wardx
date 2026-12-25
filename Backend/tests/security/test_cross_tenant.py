@@ -34,6 +34,8 @@ RESOURCES = [
     ("DELETE", "/targets/{target_id}"),
     ("GET", "/accounts/{account_id}"),
     ("PUT", "/accounts/{account_id}/secret"),
+    ("PUT", "/accounts/{account_id}/extra-lock"),
+    ("POST", "/accounts/{account_id}/extra-lock/remove"),
     ("POST", "/checkouts/{checkout_id}/reveal"),
     ("POST", "/checkouts/{checkout_id}/checkin"),
     ("POST", "/requests/{request_id}/decision"),
@@ -43,6 +45,11 @@ RESOURCES = [
 ]
 
 BODIES = {
+    "/accounts/{account_id}/extra-lock": {
+        "lock_id": "00000000-0000-0000-0000-000000000001",
+        "password": "whatever it is",
+    },
+    "/accounts/{account_id}/extra-lock/remove": {"discard": True},
     "/accounts/{account_id}/secret": {"secret": "Another-Secret-1"},
     "/requests/{request_id}/decision": {"approve": True},
     "/sessions/{session_id}/terminate": {"reason": "not yours"},

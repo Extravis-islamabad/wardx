@@ -77,6 +77,7 @@ def account_response(dto: AccountDTO, starred: bool = False) -> AccountResponse:
         exclusive_checkout=dto.exclusive_checkout,
         max_checkout_minutes=dto.max_checkout_minutes,
         active_checkouts=dto.active_checkouts,
+        extra_lock=dto.extra_lock.name if dto.extra_lock else None,
         created_at=dto.created_at,
         rotation_interval_days=dto.rotation_interval_days,
         rotate_after_use=dto.rotate_after_use,

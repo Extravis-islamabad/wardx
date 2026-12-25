@@ -40,6 +40,7 @@ const Reports = lazy(() => import('@/pages/reports/Reports'));
 // Identity
 const Users = lazy(() => import('@/pages/identity/Users'));
 const Roles = lazy(() => import('@/pages/identity/Roles'));
+const ExtraLocks = lazy(() => import('@/pages/inventory/ExtraLocks'));
 const EncryptionKeys = lazy(() => import('@/pages/identity/EncryptionKeys'));
 const Sites = lazy(() => import('@/pages/inventory/Sites'));
 const Discovery = lazy(() => import('@/pages/discovery/Discovery'));
@@ -96,6 +97,7 @@ const routes = createBrowserRouter([
       { path: ROUTES.ACCOUNT_DETAIL, element: guard(ROUTES.ACCOUNT_DETAIL, <AccountDetail />) },
       { path: ROUTES.SAFES, element: guard(ROUTES.SAFES, <Safes />) },
       { path: ROUTES.TEMPLATES, element: guard(ROUTES.TEMPLATES, <Templates />) },
+      { path: ROUTES.EXTRA_LOCKS, element: guard(ROUTES.EXTRA_LOCKS, <ExtraLocks />) },
       { path: ROUTES.CHANGERS, element: guard(ROUTES.CHANGERS, <PasswordChangers />) },
       { path: ROUTES.ROTATION, element: guard(ROUTES.ROTATION, <RotationJobs />) },
       { path: ROUTES.CHECKOUTS, element: guard(ROUTES.CHECKOUTS, <Checkouts />) },

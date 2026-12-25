@@ -98,6 +98,16 @@ class EmergencyAccessService:
         account = await self._accounts.get(account_id, lock=True)
         if account.secret_version == 0:
             raise ConflictError("No secret is stored for this credential yet")
+        if account.extra_lock:
+            await self._refuse(
+                actor,
+                account_id,
+                "extra_lock",
+                ConflictError(
+                    "This credential has an extra lock: not even emergency access opens it. "
+                    f"Ask the people of “{account.extra_lock.name}”"
+                ),
+            )
         holders = await self._checkouts.active_for_account(account.id)
         if any(h.user_id == actor.id for h in holders):
             raise ConflictError("You already have access to this credential; give it back first")

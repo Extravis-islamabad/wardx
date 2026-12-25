@@ -76,6 +76,8 @@ class AccountFileService:
         self, actor: Actor, account_id: uuid.UUID, name: str, content: bytes
     ) -> AccountFileDTO:
         account = await self._manageable(actor, account_id)
+        if account.extra_lock:
+            raise ConflictError("The extra lock covers the password only, not files")
         name = clean_name(name)
         if not content:
             raise InvalidFile("The file is empty")

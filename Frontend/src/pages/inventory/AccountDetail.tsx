@@ -80,6 +80,7 @@ export default function AccountDetail() {
             <Descriptions.Item label="Shared use">
               {account.exclusive_checkout ? 'One person at a time' : 'Several people at once'}
             </Descriptions.Item>
+            <Descriptions.Item label="Extra lock">{account.extra_lock ?? 'No'}</Descriptions.Item>
             <Descriptions.Item label="Longest use">{account.max_checkout_minutes} minutes</Descriptions.Item>
             <Descriptions.Item label="In use now">{account.active_checkouts || 'No'}</Descriptions.Item>
           </Descriptions>

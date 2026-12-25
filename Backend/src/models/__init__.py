@@ -47,6 +47,7 @@ from src.models.sessions.gateway_session import GatewaySession
 from src.models.sessions.live_session import SessionMessage, SessionWatch
 from src.models.sessions.session_command import SessionCommand
 from src.models.sessions.session_transfer import SessionTransfer
+from src.models.vault.extra_lock import ExtraLock, ExtraLockMember, LockKey
 from src.models.vault.secret import Secret
 
 __all__ = [
@@ -87,6 +88,9 @@ __all__ = [
     "GatewaySession",
     "MfaRecoveryCode",
     "LogReceiver",
+    "ExtraLock",
+    "ExtraLockMember",
+    "LockKey",
     "MailPreference",
     "MailServer",
     "PushDevice",

@@ -34,6 +34,7 @@ from src.services.inventory.account_fields import AccountFields
 from src.services.inventory.snmp_secrets import InvalidSnmpSecret, is_snmp, snmp_document
 from src.services.safes.safe_access_service import SafeAccessService
 from src.services.vault.vault_service import VaultService
+from src.vault.extra_lock import lock_text
 
 # vault.secrets owner_type for account credentials.
 ACCOUNT_SECRET = "account"
@@ -241,6 +242,10 @@ class AccountService:
             changes.pop("safe_id")
         if changes.get("reconcile_account_id") is not None:
             await self._check_reconcile(account, changes["reconcile_account_id"])
+        if account.extra_lock and (
+            changes.get("rotation_interval_days") or changes.get("rotate_after_use")
+        ):
+            raise ConflictError("PAMX cannot change a password under an extra lock")
         await self._accounts.update(account_id, changes)
         details = {k: str(v) if isinstance(v, uuid.UUID) else v for k, v in changes.items()}
         details.update(also or {})
@@ -342,6 +347,9 @@ class AccountService:
         """Store the next secret version. The caller holds the account row lock."""
         if account.secret_type == "password" and not value.strip():
             raise EmptySecretRefused("A password credential cannot store an empty password")
+        if account.extra_lock:
+            # Sealed for the lock's public key: storing needs no lock password.
+            value = lock_text(account.extra_lock.public_key, value, str(account.id).encode())
         # Rotation keeps abandoned candidates as versions too: never reuse a number.
         version = await self._vault.next_version(ACCOUNT_SECRET, account.id)
         await self._vault.store(

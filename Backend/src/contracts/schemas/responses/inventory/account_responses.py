@@ -50,6 +50,8 @@ class AccountResponse(BaseModel):
     exclusive_checkout: bool
     max_checkout_minutes: int
     active_checkouts: int = 0
+    # The name of its extra lock: it opens only with a lock password, for people to read.
+    extra_lock: str | None = None
     created_at: datetime
     # Rotation (docs/phase1/ROTATION.md).
     rotation_interval_days: int | None = None

@@ -53,8 +53,9 @@ export const checkoutsService = {
   },
 
   // The reveal modal words its own failure in place of the secret.
-  async reveal(id: string): Promise<ApiResponse<RevealedSecret>> {
-    const { data } = await apiClient.post<ApiResponse<RevealedSecret>>(`${BASE}/${id}/reveal`, undefined, {
+  async reveal(id: string, lockPassword?: string): Promise<ApiResponse<RevealedSecret>> {
+    const body = lockPassword === undefined ? undefined : { lock_password: lockPassword };
+    const { data } = await apiClient.post<ApiResponse<RevealedSecret>>(`${BASE}/${id}/reveal`, body, {
       skipErrorNotify: true,
     });
     return data;

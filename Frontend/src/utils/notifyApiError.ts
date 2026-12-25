@@ -21,4 +21,8 @@ export function errorMessage(error: unknown): string {
 export const apiErrorStatus = (error: unknown): number | undefined =>
   axios.isAxiosError(error) ? error.response?.status : undefined;
 
+/** The API's name for the failure, for the few that need more than its words. */
+export const apiErrorCode = (error: unknown): string | undefined =>
+  axios.isAxiosError(error) ? (error.response?.data as ApiErrorBody | undefined)?.error?.code : undefined;
+
 export const notifyApiError = (error: unknown) => notify.error(errorMessage(error));

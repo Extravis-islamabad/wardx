@@ -21,6 +21,8 @@ export interface Account {
   max_checkout_minutes: number;
   active_checkouts: number;
   created_at: string;
+  /** The extra lock it is under: only its people can open it, and PAMX cannot use it. */
+  extra_lock: string | null;
   // Rotation (Backend/docs/phase1/ROTATION.md); overrides can only make the safe's policy stricter.
   rotation_interval_days: number | null;
   rotate_after_use: boolean;

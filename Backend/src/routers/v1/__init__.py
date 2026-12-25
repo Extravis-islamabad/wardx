@@ -31,6 +31,7 @@ from src.routers.v1.safes import app_fetch, desktop, members, policy, safes
 from src.routers.v1.safes import audit as safe_audit
 from src.routers.v1.security import alerts
 from src.routers.v1.sessions import command_rules, gateway, live, sessions, tls_cert
+from src.routers.v1.vault import extra_locks
 
 api_router = APIRouter()
 
@@ -54,6 +55,7 @@ for _module in (
     accounts,
     account_files,
     personal,
+    extra_locks,
     discovery,
     account_rotation,
     changers,

@@ -137,6 +137,8 @@ class AccountFields:
         if not sealed:
             await self._vault.shred(ACCOUNT_FIELDS, [account.id])
             return 0
+        if account.extra_lock:
+            raise ConflictError("The extra lock covers the password only; leave these empty")
         version = await self._vault.next_version(ACCOUNT_FIELDS, account.id)
         await self._vault.store(
             owner_type=ACCOUNT_FIELDS,

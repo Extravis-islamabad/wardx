@@ -109,6 +109,10 @@ def account_lock_key(account_id: uuid.UUID) -> int:
 
 class RotationJobRepository(BaseRepository):
     async def create(self, values: dict[str, Any]) -> uuid.UUID:
+        if await self._session.scalar(
+            select(Account.extra_lock_id).where(Account.id == values["account_id"])
+        ):
+            raise ConflictError("PAMX cannot use a password under an extra lock")
         row = RotationJob(**values)
         self._session.add(row)
         try:

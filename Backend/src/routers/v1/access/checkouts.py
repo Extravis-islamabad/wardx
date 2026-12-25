@@ -17,7 +17,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Response, status
 
 from src.contracts.dto.access.checkout_dto import CheckoutDTO
-from src.contracts.schemas.requests.access.checkout_requests import CheckoutCreate
+from src.contracts.schemas.requests.access.checkout_requests import CheckoutCreate, SecretReveal
 from src.contracts.schemas.requests.common import PageParams
 from src.contracts.schemas.responses.access.checkout_responses import (
     CheckoutResponse,
@@ -125,11 +125,16 @@ async def create_checkout(
     },
 )
 async def reveal(
-    checkout_id: uuid.UUID, service: CheckoutServiceDep, actor: ActorDep, response: Response
+    checkout_id: uuid.UUID,
+    service: CheckoutServiceDep,
+    actor: ActorDep,
+    response: Response,
+    request: SecretReveal | None = None,
 ) -> APIResponse[RevealedSecretResponse]:
     # POST, not GET: a reveal is an audited action, and must never be cached or prefetched.
     response.headers["Cache-Control"] = "no-store"
-    secret = await service.reveal(actor, checkout_id)
+    given = request.lock_password if request else None
+    secret = await service.reveal(actor, checkout_id, given.get_secret_value() if given else None)
     return ok(
         RevealedSecretResponse(
             checkout_id=secret.checkout_id,
