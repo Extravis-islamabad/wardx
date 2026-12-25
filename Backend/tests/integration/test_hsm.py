@@ -8,6 +8,7 @@ import uuid
 
 import pytest
 
+from src.core import fips
 from src.core.config import get_settings
 from src.core.db import session_factory
 from src.keys.hsm_provider import HsmKeyProvider, HsmSettings
@@ -108,7 +109,7 @@ async def test_everything_moves_into_the_hsm_and_back(client, admin, monkeypatch
     async def master() -> dict:
         return (await client.get("/keys/master", headers=admin)).json()["data"]
 
-    assert await master() == {"in_hsm": False, "problem": None}
+    assert await master() == {"in_hsm": False, "problem": None, "fips": fips.enabled()}
     try:
         # Both: the old key opens what it made until everything is moved.
         set_key_provider(provider_from(in_hsm))
@@ -121,7 +122,7 @@ async def test_everything_moves_into_the_hsm_and_back(client, admin, monkeypatch
         set_key_provider(provider_from(in_hsm.model_copy(update={"vault_kek": ""})))
         assert await canary() == "ok"
         assert (await _read(owner), await _read(old)) == ("safe", "safe too")
-        assert await master() == {"in_hsm": True, "problem": None}
+        assert await master() == {"in_hsm": True, "problem": None, "fips": fips.enabled()}
         await client.post("/keys/vault/rotate", headers=admin)
         await _chain_is_whole(client, admin)
 
