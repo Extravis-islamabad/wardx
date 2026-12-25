@@ -30,6 +30,8 @@ MARK = "\x00pamx-extra-lock-1:"
 _ENCAPSULATED = 1568
 _NONCE = 12
 _SALT = 16
+# In front of what a password seals: how its key was made.
+_ARGON2ID = b"\x01"
 _INFO = b"pamx-extra-lock-1|"
 
 
@@ -73,12 +75,15 @@ def _from_password(password: str, salt: bytes) -> bytes:
 def seal_with_password(password: str, data: bytes, aad: bytes) -> bytes:
     """Slow on purpose; not for the event loop."""
     salt, nonce = os.urandom(_SALT), os.urandom(_NONCE)
-    return salt + nonce + aead_seal(_from_password(password, salt), nonce, data, _INFO + aad)
+    key = _from_password(password, salt)
+    return _ARGON2ID + salt + nonce + aead_seal(key, nonce, data, _INFO + aad)
 
 
 def open_with_password(password: str, sealed: bytes, aad: bytes) -> bytes:
     """Raises VaultIntegrityError for a wrong password."""
-    salt, rest = sealed[:_SALT], sealed[_SALT:]
+    if sealed[:1] != _ARGON2ID:
+        raise VaultIntegrityError("what the lock password seals is damaged")
+    salt, rest = sealed[1 : 1 + _SALT], sealed[1 + _SALT :]
     key = _from_password(password, salt)
     return aead_open(key, rest[:_NONCE], rest[_NONCE:], _INFO + aad)
 
