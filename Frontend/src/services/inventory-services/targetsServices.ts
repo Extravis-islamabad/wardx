@@ -54,7 +54,7 @@ export interface Target {
   api_port?: number | null;
   /** False: the device offers only the cleartext API, so it is never rotated. */
   api_tls?: boolean;
-  /** Oracle: the service name. */
+  /** Oracle: the service name. SAP: the client. */
   database?: string | null;
   /** Pinned API-SSL certificate (SHA-256 over DER); a mismatch blocks rotation and verify. */
   tls_cert_fingerprint?: string | null;

@@ -7,6 +7,7 @@ import {
   API_SSL_DEFAULT_PORT,
   CLOUDS,
   ORACLE,
+  SAP,
   PLATFORMS,
   Protocol,
   changesOverSsh,
@@ -152,6 +153,20 @@ export function TargetFormModal({ open, target, onClose }: TargetFormModalProps)
             />
           </FormField>
         </div>
+        {platform === SAP && (
+          <FormField
+            label="Client"
+            htmlFor="target-client"
+            hint="Three digits, like 100. PAMX uses the service /sap/bc/soap/rfc, which has to be active (transaction SICF)."
+            error={errors.database?.message}
+          >
+            <Controller
+              control={control}
+              name="database"
+              render={({ field }) => <Input {...field} id="target-client" maxLength={3} />}
+            />
+          </FormField>
+        )}
         {platform === ORACLE && (
           <FormField
             label="Service name"

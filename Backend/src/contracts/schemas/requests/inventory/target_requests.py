@@ -64,7 +64,7 @@ class TargetCreate(BaseModel):
     # offers only the cleartext API, which is never used for rotation.
     api_port: int | None = Field(None, ge=1, le=65535)
     api_tls: bool = True
-    # Oracle: the service name, e.g. orclpdb1.example.com.
+    # Oracle: the service name, e.g. orclpdb1.example.com. SAP: the client, e.g. 100.
     database: DatabaseName | None = None
     web_login: WebLogin = Field(default_factory=WebLogin)
     # The network it is on, reached through an engine there; None: PAMX reaches it directly.

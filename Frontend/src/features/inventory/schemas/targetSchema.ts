@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_PLATFORM, ORACLE, OTHER, Protocol } from '@/constants/enums/inventory';
+import { DEFAULT_PLATFORM, ORACLE, OTHER, Protocol, SAP } from '@/constants/enums/inventory';
 import type { Target } from '@/services/inventory-services';
 
 const HOST = /^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
@@ -33,7 +33,7 @@ export const targetFormSchema = z.object({
   // MikroTik: the API-SSL port (null = 8729) and whether the device's API is TLS at all.
   api_port: z.number().int().min(1).max(65535).nullable(),
   api_tls: z.boolean(),
-  /** Oracle: the service name. */
+  /** Oracle: the service name. SAP: the client. */
   database: z.string().trim().max(128).regex(/^[A-Za-z0-9_$#.-]*$/, 'Letters, digits and _ $ # . - only'),
   web_login: webLoginSchema,
   site_id: z.string().nullable(),
@@ -104,7 +104,7 @@ export const targetPayloadFrom = (values: TargetFormValues, target?: Target | nu
   return {
     ...rest,
     port: values.port ?? undefined,
-    database: values.platform === ORACLE && values.database ? values.database : null,
+    database: [ORACLE, SAP].includes(values.platform) && values.database ? values.database : null,
     changer_id: usesWrittenChanger(values) ? values.changer_id : null,
     policy_overrides: overrides,
     web_login: {

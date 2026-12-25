@@ -106,6 +106,7 @@ def default_registry() -> DriverRegistry:
         from src.rotation.drivers.gcp import GcpDriver
         from src.rotation.drivers.h3c_comware import H3cComwareDriver
         from src.rotation.drivers.huawei_vrp import HuaweiVrpDriver
+        from src.rotation.drivers.ibm_zos import IbmZosDriver
         from src.rotation.drivers.juniper_junos import JuniperJunosDriver
         from src.rotation.drivers.linux import LinuxDriver
         from src.rotation.drivers.mikrotik import MikroTikDriver
@@ -114,7 +115,9 @@ def default_registry() -> DriverRegistry:
         from src.rotation.drivers.oracle import OracleDriver
         from src.rotation.drivers.paloalto_panos import PaloaltoPanosDriver
         from src.rotation.drivers.postgresql import PostgresqlDriver
+        from src.rotation.drivers.sap import SapDriver
         from src.rotation.drivers.vmware_esxi import VmwareEsxiDriver
+        from src.rotation.drivers.vmware_vcenter import VmwareVcenterDriver
         from src.rotation.drivers.windows import WindowsDriver
 
         _default = DriverRegistry()
@@ -133,6 +136,9 @@ def default_registry() -> DriverRegistry:
         _default.register(MysqlDriver())
         _default.register(OracleDriver())
         _default.register(VmwareEsxiDriver())
+        _default.register(VmwareVcenterDriver())
+        _default.register(SapDriver())
+        _default.register(IbmZosDriver())
         _default.register(ActiveDirectoryDriver())
         _default.register(AwsDriver())
         _default.register(GcpDriver())

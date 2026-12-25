@@ -51,7 +51,7 @@ class Target(Base):
     # TLS; a cleartext-only API is never used for rotation.
     api_port: Mapped[int | None] = mapped_column(Integer)
     api_tls: Mapped[bool] = mapped_column(Boolean, default=True)
-    # Oracle: the service name.
+    # Oracle: the service name. SAP: the client.
     database: Mapped[str | None] = mapped_column(String(128))
     # The pinned API-SSL certificate and its SHA-256 (DER) fingerprint, and a recorded
     # mismatch, which blocks rotation and verify until a certificate is accepted again.

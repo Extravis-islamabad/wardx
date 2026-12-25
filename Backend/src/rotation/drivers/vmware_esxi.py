@@ -1,12 +1,11 @@
 """Local users of a VMware ESXi host over its web services, certificate pinned (ROTATION.md).
 
 An account changes itself with ChangePassword (ESXi 6.7 Update 2 and later); a reconcile account
-needs the privilege Host.Local.ManageUserGroups. A vCenter keeps its users elsewhere: refused.
+needs the privilege Host.Local.ManageUserGroups. For a vCenter, see vmware_vcenter.py.
 """
 
 from __future__ import annotations
 
-import ssl
 from dataclasses import dataclass
 
 from src.core.enums import Platform, Protocol
@@ -22,6 +21,7 @@ from src.rotation.drivers.base import (
 )
 from src.rotation.drivers.pinned_tls import PinnedTlsDriver
 from src.transport.esxi_api import EsxiApi, Fault, Lost
+from src.transport.pinned_http import certificate_problem
 from src.transport.routeros_api import pinned_context
 
 _ROOT = ("ServiceInstance", "ServiceInstance")
@@ -42,14 +42,6 @@ class EsxiSession:
         except (Fault, Lost):
             pass  # a session nobody uses ends by itself
         await self.api.close()
-
-
-def _certificate_problem(exc: BaseException | None) -> str | None:
-    while exc is not None:
-        if isinstance(exc, ssl.SSLCertVerificationError):
-            return exc.verify_message
-        exc = exc.__cause__ or exc.__context__
-    return None
 
 
 class VmwareEsxiDriver(PinnedTlsDriver):
@@ -96,13 +88,13 @@ class VmwareEsxiDriver(PinnedTlsDriver):
             if "accountManager" not in found or "sessionManager" not in found:
                 raise no(
                     Outcome.REFUSED,
-                    f"{target.name} is a vCenter, or no ESXi host; PAMX changes the local users "
-                    "of ESXi hosts",
+                    f"{target.name} is no ESXi host. A vCenter is a platform of its own: "
+                    "VMware vCenter",
                 )
             who = [("userName", login.username), ("password", login.secret)]
             await api.call("Login", found["sessionManager"], who)
         except Lost as exc:
-            why = _certificate_problem(exc)
+            why = certificate_problem(exc)
             if why:
                 raise await self.certificate_refused(target, ctx, why) from exc
             raise no(Outcome.UNREACHABLE, f"{target.name}: {exc}") from exc

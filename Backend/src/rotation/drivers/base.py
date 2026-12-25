@@ -105,7 +105,7 @@ class TargetRef:
     api_tls: bool = True
     # The network it is on; None: reached directly.
     site_id: Any = None
-    # Oracle: the service name.
+    # Oracle: the service name. SAP: the client.
     database: str | None = None
 
 

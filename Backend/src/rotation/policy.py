@@ -115,6 +115,16 @@ PLATFORM_DEFAULTS: dict[str, PasswordPolicy] = {
     # The people of an Entra ID tenant.
     Platform.AZURE: replace(_BASE, min_length=14, min_classes=3, forbid_username_substring=True),
     Platform.VMWARE_ESXI: replace(_BASE, max_length=40, forbid_username_substring=True),
+    # What vCenter Single Sign-On allows until its policy is changed.
+    Platform.VMWARE_VCENTER: replace(
+        _BASE, length=20, max_length=20, forbid_username_substring=True
+    ),
+    # Never three equal characters at the start.
+    Platform.SAP: replace(_BASE, max_length=40, max_repeat=2, forbid_username_substring=True),
+    # RACF pass phrases.
+    Platform.IBM_ZOS: replace(
+        _BASE, min_length=14, max_length=100, max_repeat=2, forbid_username_substring=True
+    ),
     # Oracle took at most 30 characters until 23ai.
     Platform.ORACLE: replace(_BASE, max_length=30, forbid_username_substring=True),
     Platform.CISCO_IOS: replace(_BASE, max_length=25),

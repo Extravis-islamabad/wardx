@@ -119,12 +119,41 @@ Device notes the drivers must handle:
   password function may ask for more; its message is in the job. python-oracledb signs in without
   an Oracle client. To try a real one: `WARDX_TEST_ORACLE=host:port/service` and
   `WARDX_TEST_ORACLE_SYSTEM`, with a user PAMX_ROT, for `test_oracle.py`.
+- **SAP (built 2026-12-25, `drivers/sap.py`, tested on a stand-in only):** users of ABAP systems
+  (NetWeaver, S/4HANA), over HTTPS with the pinned certificate. SAP's library for this may not be
+  passed on, so PAMX calls the function modules through the ICF service `/sap/bc/soap/rfc`. SAP
+  advises to keep that service off when nobody needs it: switch it on in SICF, let only PAMX's
+  address reach it (web dispatcher or `icm/HTTP/auth`), and give the accounts S_RFC for just the
+  functions below. The target needs its *client*, like 100; each client is a target of its own.
+  An account changes itself (SUSR_USER_CHANGE_PASSWORD_RFC) once a day at most, which is SAP's
+  default (`login/password_change_waittime`). A reconcile account (BAPI_USER_GET_DETAIL and
+  BAPI_USER_CHANGE, S_USER_GRP activity 05) has no such limit. It can set only an initial password,
+  so PAMX sets a random one and changes it at once in the user's name. System and service users get
+  the new one directly, and need a reconcile account always. If the second half fails, the job says
+  so and needs another reconcile. SAP HANA database users are not changed.
+- **IBM z/OS (built 2026-12-25, `drivers/ibm_zos.py`, tested on a stand-in only):** RACF users through
+  z/OSMF's REST services, over HTTPS with the pinned certificate; z/OS 2.4 with APAR PH34912 or
+  later. PAMX makes pass phrases (14 to 100 characters), not passwords: 8 characters are too weak.
+  The account must have a phrase already. A reconcile account issues ALTUSER ... PHRASE() NOEXPIRED
+  RESUME as a TSO command (APAR PH35244); it needs UPDATE on IRR.PASSWORD.RESET in class FACILITY,
+  or SPECIAL, and access to z/OSMF's TSO logon procedure. Turn on "Display error details when login
+  fails" in z/OSMF: otherwise expired and revoked users look like wrong passwords. ACF2 and Top
+  Secret are not supported.
 - **VMware ESXi (built 2026-12-25, `drivers/vmware_esxi.py`, tested on a stand-in only):** local
   users of a host over its web services, on the same port and with the same pinned certificate as
   its web page. An account changes itself from 6.7 Update 2 on; a reconcile account needs the
   privilege Host.Local.ManageUserGroups. Hosts in strict lockdown let nobody in. A host locks a
   user after some wrong passwords, and then answers as if the password were wrong. A vCenter is
-  refused: its users (`@vsphere.local`) are not changed yet.
+  a platform of its own.
+- **VMware vCenter (built 2026-12-25, `drivers/vmware_vcenter.py`, tested on a stand-in only):** the
+  users of vCenter Single Sign-On, like administrator@vsphere.local, over the services on its web
+  port with the pinned certificate; the same calls VMware's own govmomi makes. Write the credential's
+  user name with its domain; without one `vsphere.local` is meant. An account changes itself; a
+  reconcile account must be a member of the group Administrators in the same domain. Passwords have
+  20 characters, the most Single Sign-On takes until its policy is changed. The clocks of PAMX and
+  vCenter may not be more than a few minutes apart. Whatever else signs in as that user (backup,
+  Aria, scripts) needs the new password too. Active Directory users of a vCenter belong to the
+  directory, and `root` of the appliance is a Linux login over SSH.
 - **Windows (built 2026-12-24, `drivers/windows.py` and `windows_script.ps1`):** over OpenSSH
   instead of the WinRM first planned: it is part of Windows, its host key is pinned with the
   existing screen, and an ordinary user's password can be checked by logging in.
@@ -195,6 +224,9 @@ class PasswordPolicy:
 | SQL Server | 24 (12–128) | all 4 | `-_.,:+=@#%^*` | no username |
 | Oracle | 24 (12–30) | all 4 | `-_.,:+=@#%^*` | no username |
 | VMware ESXi | 24 (12–40) | all 4 | `-_.,:+=@#%^*` | no username |
+| VMware vCenter | 20 (12–20) | all 4 | `-_.,:+=@#%^*` | no username |
+| SAP | 24 (12–40) | all 4 | `-_.,:+=@#%^*` | no username, at most 2 the same in a row |
+| IBM z/OS | 24 (14–100) | all 4 | `-_.,:+=@#%^*` | no username, at most 2 the same in a row |
 | Cisco NX-OS | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | no username |
 | Juniper Junos | 24 (12–128) | all 4 | `-_.,:+=@#%^*` | |
 | Fortinet FortiOS | 24 (12–64) | all 4 | `-_.,:+=@#%^*` | |

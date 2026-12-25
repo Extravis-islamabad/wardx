@@ -41,6 +41,9 @@ def test_platform_defaults_are_valid_and_match_the_spec(platform):
         Platform.AZURE: (24, 14, 128),
         Platform.ORACLE: (24, 12, 30),
         Platform.VMWARE_ESXI: (24, 12, 40),
+        Platform.VMWARE_VCENTER: (20, 12, 20),
+        Platform.SAP: (24, 12, 40),
+        Platform.IBM_ZOS: (24, 14, 100),
     }[platform]
     assert (policy.length, policy.min_length, policy.max_length) == expected
     assert "?" not in policy.symbols and policy.symbols == SAFE_SYMBOLS
