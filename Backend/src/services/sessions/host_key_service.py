@@ -29,6 +29,7 @@ from src.contracts.dto.inventory.target_dto import TargetDTO
 from src.contracts.dto.sessions.host_key_dto import HostKeyProbeDTO
 from src.core.config import get_settings
 from src.core.context import Actor
+from src.core.fips import ssh_kex
 from src.errors.exceptions import ConflictError
 from src.models import utcnow
 from src.rotation.drivers.registry import ssh_port
@@ -48,7 +49,7 @@ class HostKeyService(TargetIdentityService):
         try:
             async with reached(target) as near:
                 key = await asyncio.wait_for(
-                    asyncssh.get_server_host_key(near.address, ssh_port(near)), timeout
+                    asyncssh.get_server_host_key(near.address, ssh_port(near), **ssh_kex()), timeout
                 )
         except (OSError, asyncssh.Error, TimeoutError) as exc:
             raise ConflictError(f"Could not read the host key of {target.name}: {exc}") from exc

@@ -1,9 +1,10 @@
-"""Password hashing (argon2id) and JWT access / refresh tokens."""
+"""Password hashing (argon2id; PBKDF2 in FIPS mode) and JWT access / refresh tokens."""
 
 from __future__ import annotations
 
 import hashlib
 import hmac
+import os
 import uuid
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
@@ -14,6 +15,7 @@ from anyio import to_thread
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
+from src.core import fips
 from src.core.context import SignIn
 from src.errors.exceptions import UnauthorizedError
 
@@ -24,14 +26,32 @@ _ALGORITHM = "HS256"
 _ISSUER = "wardx"
 
 _hasher = PasswordHasher()
+_PBKDF2 = "$pbkdf2-sha256$"
+_ROUNDS = 600_000
+
+
+def _pbkdf2(password: str, salt: bytes, rounds: int) -> str:
+    key = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, rounds)
+    return f"{_PBKDF2}{rounds}${salt.hex()}${key.hex()}"
+
+
+def _hash(password: str) -> str:
+    if fips.enabled():
+        return _pbkdf2(password, os.urandom(16), _ROUNDS)
+    return _hasher.hash(password)
 
 
 async def hash_password(password: str) -> str:
-    # argon2 is deliberately slow; keep it off the event loop.
-    return await to_thread.run_sync(_hasher.hash, password)
+    # Deliberately slow; keep it off the event loop.
+    return await to_thread.run_sync(_hash, password)
 
 
 def _verify(password_hash: str, password: str) -> bool:
+    """Both kinds, whatever the mode: a hash of the other is replaced at the next sign-in."""
+    if password_hash.startswith(_PBKDF2):
+        rounds, salt, _ = password_hash.removeprefix(_PBKDF2).split("$")
+        again = _pbkdf2(password, bytes.fromhex(salt), int(rounds))
+        return hmac.compare_digest(again, password_hash)
     try:
         return _hasher.verify(password_hash, password)
     except (VerificationError, InvalidHashError):
@@ -44,7 +64,7 @@ async def verify_password(password_hash: str, password: str) -> bool:
 
 @lru_cache
 def _dummy_hash() -> str:
-    return _hasher.hash(uuid.uuid4().hex)
+    return _hash(uuid.uuid4().hex)
 
 
 async def burn_password_check(password: str) -> None:
@@ -53,6 +73,8 @@ async def burn_password_check(password: str) -> None:
 
 
 def needs_rehash(password_hash: str) -> bool:
+    if fips.enabled():
+        return not password_hash.startswith(f"{_PBKDF2}{_ROUNDS}$")
     try:
         return _hasher.check_needs_rehash(password_hash)
     except InvalidHashError:

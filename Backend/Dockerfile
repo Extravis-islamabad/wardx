@@ -1,6 +1,39 @@
 # PAMX backend: API, scheduler and SSH session gateway share this image;
 # WARDX_APP_ROLE picks which one a container runs (see docker-compose.yml).
-FROM python:3.12-slim AS base
+#
+# With --build-arg FIPS=1 all cryptography is done by OpenSSL's FIPS 140-3 validated module
+# (docs/phase1/FIPS.md).
+ARG FIPS=0
+
+FROM python:3.12-slim AS python-0
+
+# The module must be built from exactly the validated source: 3.5.9, certificate 5586. The rest
+# of OpenSSL stays Debian's, which gets security updates.
+FROM python:3.12-slim AS fips-build
+ADD --checksum=sha256:603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a \
+    https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz /src/
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential perl pkg-config libssl-dev libffi-dev rustc cargo
+RUN cd /src && tar xf openssl-3.5.9.tar.gz && cd openssl-3.5.9 \
+ && ./Configure enable-fips && make -j"$(nproc)" && make DESTDIR=/fips install_fips \
+ && find /fips -name fips.so -exec cp {} /fips.so \;
+# The wheels of PyPI carry an OpenSSL of their own, without the module.
+COPY requirements.txt /src/
+RUN pip wheel --no-cache-dir --no-deps --no-binary cryptography --wheel-dir /wheels \
+      "$(grep '^cryptography' /src/requirements.txt | cut -d' ' -f1)"
+
+FROM python:3.12-slim AS python-1
+COPY --from=fips-build /fips.so /tmp/fips.so
+COPY --from=fips-build /wheels /tmp/wheels
+RUN modules="$(openssl version -m | cut -d'"' -f2)" \
+ && mv /tmp/fips.so "$modules/fips.so" \
+ && openssl fipsinstall -module "$modules/fips.so" -out /etc/ssl/fipsmodule.cnf \
+ && pip install --no-cache-dir /tmp/wheels/*.whl && rm -r /tmp/wheels
+COPY docker/fips/openssl.cnf /etc/ssl/openssl.cnf
+ENV WARDX_FIPS_MODE=true \
+    CRYPTOGRAPHY_OPENSSL_NO_LEGACY=1
+
+FROM python-${FIPS} AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

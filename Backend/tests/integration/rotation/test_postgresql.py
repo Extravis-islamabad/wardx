@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from src.core import fips
 from src.core.config import get_settings
 from src.rotation.drivers.postgresql import scram_verifier
 from tests.integration.rotation.rotation_support import START, one, tag
@@ -159,6 +160,8 @@ async def test_the_stored_form_is_the_standard_one():
 
 @pytest.mark.parametrize("hashing", ["scram-sha-256", "md5"])
 async def test_a_role_changes_its_own_password(pg, server, hashing):
+    if hashing == "md5" and fips.enabled():
+        pytest.skip("not allowed in FIPS mode")
     box = await pg.server()
     name = await pg.role()
     await pg.psql(f"ALTER SYSTEM SET password_encryption = '{hashing}'")

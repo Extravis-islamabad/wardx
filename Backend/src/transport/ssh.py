@@ -14,6 +14,8 @@ from dataclasses import dataclass
 
 import asyncssh
 
+from src.core.fips import ssh_algorithms, ssh_kex
+
 
 class TargetError(Exception):
     """Connecting to or logging in on the target failed; the message is user-facing."""
@@ -71,7 +73,9 @@ async def open_ssh(
         raise TargetError("SNMP credentials cannot open an SSH session")
     try:
         if target.pinned_key is None:
-            key = await asyncio.wait_for(asyncssh.get_server_host_key(host, port), timeout)
+            key = await asyncio.wait_for(
+                asyncssh.get_server_host_key(host, port, **ssh_kex()), timeout
+            )
             if key is None:
                 raise TargetError("Target did not present a host key")
             if not await trust.learn(openssh_public(key), key.get_fingerprint("sha256")):
@@ -98,6 +102,7 @@ async def open_ssh(
                 server_host_key_algs=host_key_algs(trusted) if target.pinned_key else (),
                 agent_path=None,
                 config=None,
+                **ssh_algorithms(),
                 **credentials,
             ),
             timeout,
@@ -105,7 +110,9 @@ async def open_ssh(
     except asyncssh.HostKeyNotVerifiable as exc:
         presented = None
         try:
-            key = await asyncio.wait_for(asyncssh.get_server_host_key(host, port), timeout)
+            key = await asyncio.wait_for(
+                asyncssh.get_server_host_key(host, port, **ssh_kex()), timeout
+            )
             presented = key.get_fingerprint("sha256") if key else None
         except (OSError, asyncssh.Error, TimeoutError):
             pass

@@ -19,6 +19,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.contracts.dto.keys.tenant_key_dto import KeyStatusDTO, MasterKeyDTO
+from src.core import fips
 from src.core.context import SYSTEM_ACTOR, Actor
 from src.core.enums import KeyPurpose
 from src.core.tenant import TenantContext
@@ -90,7 +91,9 @@ class KeyRotationService:
             problem = None
         except KeyProviderError as exc:
             problem = str(exc)
-        return MasterKeyDTO(self._provider.active_key_id.startswith(PREFIX), problem)
+        return MasterKeyDTO(
+            self._provider.active_key_id.startswith(PREFIX), problem, fips=fips.enabled()
+        )
 
     async def rotate(self, actor: Actor, purpose: KeyPurpose) -> None:
         tenant_id = self._tenant.tenant_id

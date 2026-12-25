@@ -24,6 +24,7 @@ class TenantKeyDTO:
 class MasterKeyDTO:
     in_hsm: bool
     problem: str | None  # why it cannot be used just now
+    fips: bool = False
 
 
 @dataclass(frozen=True)

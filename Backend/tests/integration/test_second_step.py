@@ -7,7 +7,7 @@ import asyncio
 import asyncssh
 import pytest
 
-from src.core import totp
+from src.core import fips, totp
 from src.transport import webhook
 from src.transport.second_step import duo, radius
 from src.transport.tickets.https_client import HttpsClient
@@ -25,8 +25,14 @@ async def clean(app, monkeypatch):
     await run_sql("DELETE FROM iam.second_step_provider")
 
 
+def no_radius_in_fips_mode() -> None:
+    if fips.enabled():
+        pytest.skip("RADIUS is not offered in FIPS mode: it rests on MD5")
+
+
 @pytest.fixture
 async def server(clean, tmp_path):
+    no_radius_in_fips_mode()
     async with FakeRadius(tmp_path) as fake:
         yield fake
 
@@ -266,6 +272,7 @@ async def test_what_is_signed_is_what_duo_signs():
 
 
 async def test_radius_details():
+    no_radius_in_fips_mode()
     assert radius.parse_server("radius.example") == ("radius.example", 1812)
     assert radius.parse_server("[fd00::1]:1645") == ("fd00::1", 1645)
     for bad in ("", "a b", "host:0", "host:x", "[fd00::1", "http://x"):

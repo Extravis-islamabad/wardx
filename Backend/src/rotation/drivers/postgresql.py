@@ -15,6 +15,7 @@ import ssl
 
 import asyncpg
 
+from src.core import fips
 from src.core.enums import Platform
 from src.rotation.drivers.base import (
     AccountRef,
@@ -171,6 +172,8 @@ class PostgresqlDriver(PinnedTlsDriver):
             why = f"the role {account.username} may not log in (NOLOGIN)"
         elif row["expired"]:
             why = f"the role {account.username} is past its VALID UNTIL date; extend it first"
+        if fips.enabled() and row["hashing"] != "scram-sha-256":
+            why = "it keeps passwords as MD5, not allowed in FIPS mode; set password_encryption"
         if why:
             return self.result(ctx, Outcome.REJECTED_BY_DEVICE, f"{why}. Nothing was changed.")
 

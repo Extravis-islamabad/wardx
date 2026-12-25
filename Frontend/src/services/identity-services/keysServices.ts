@@ -20,6 +20,8 @@ export interface MasterKey {
   in_hsm: boolean;
   /** Why it cannot be used just now. */
   problem: string | null;
+  /** Only a FIPS 140-3 validated module does the cryptography. */
+  fips: boolean;
 }
 
 export const keysService = {

@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     mfa_required_roles: list[str] = []
     mfa_token_minutes: int = 5
 
+    # Only FIPS-approved algorithms (docs/phase1/FIPS.md). Set by the image that can do it.
+    fips_mode: bool = False
+
     login_max_failures: int = 5
     login_lockout_minutes: int = 15
     # How long a pending request waits for a decision, and how long an approval

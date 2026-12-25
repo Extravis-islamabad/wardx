@@ -4,7 +4,7 @@ Key pairs are ML-KEM-1024 (FIPS 203), which a quantum computer does not break ei
 else is AES-256-GCM. Something is sealed for a public key by agreeing on a new key with it, so
 storing needs no password and opening needs the private half.
 
-    lock password --argon2id--> key --> a person's private key
+    lock password --argon2id (PBKDF2 in FIPS mode)--> key --> a person's private key
     a person's private key           --> a lock's private key
     a lock's private key             --> the credential's password
 """
@@ -12,6 +12,7 @@ storing needs no password and opening needs the private half.
 from __future__ import annotations
 
 import base64
+import hashlib
 import os
 
 from argon2.low_level import Type, hash_secret_raw
@@ -22,6 +23,7 @@ from cryptography.hazmat.primitives.asymmetric.mlkem import (
 )
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
+from src.core import fips
 from src.vault.envelope import VaultIntegrityError, aead_open, aead_seal
 
 # In front of what is sealed for a lock; nobody types a password that starts with a NUL.
@@ -31,7 +33,8 @@ _ENCAPSULATED = 1568
 _NONCE = 12
 _SALT = 16
 # In front of what a password seals: how its key was made.
-_ARGON2ID = b"\x01"
+_ARGON2ID, _PBKDF2 = b"\x01", b"\x02"
+_ROUNDS = 1_000_000
 _INFO = b"pamx-extra-lock-1|"
 
 
@@ -60,7 +63,9 @@ def open_with(private: bytes, sealed: bytes, aad: bytes) -> bytes:
     return aead_open(_key(shared, aad), rest[:_NONCE], rest[_NONCE:], encapsulated + aad)
 
 
-def _from_password(password: str, salt: bytes) -> bytes:
+def _from_password(kind: bytes, password: str, salt: bytes) -> bytes:
+    if kind == _PBKDF2:
+        return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _ROUNDS)
     return hash_secret_raw(
         password.encode(),
         salt,
@@ -75,16 +80,18 @@ def _from_password(password: str, salt: bytes) -> bytes:
 def seal_with_password(password: str, data: bytes, aad: bytes) -> bytes:
     """Slow on purpose; not for the event loop."""
     salt, nonce = os.urandom(_SALT), os.urandom(_NONCE)
-    key = _from_password(password, salt)
-    return _ARGON2ID + salt + nonce + aead_seal(key, nonce, data, _INFO + aad)
+    kind = _PBKDF2 if fips.enabled() else _ARGON2ID
+    key = _from_password(kind, password, salt)
+    return kind + salt + nonce + aead_seal(key, nonce, data, _INFO + aad)
 
 
 def open_with_password(password: str, sealed: bytes, aad: bytes) -> bytes:
     """Raises VaultIntegrityError for a wrong password."""
-    if sealed[:1] != _ARGON2ID:
+    kind = sealed[:1]
+    if kind not in (_ARGON2ID, _PBKDF2):
         raise VaultIntegrityError("what the lock password seals is damaged")
     salt, rest = sealed[1 : 1 + _SALT], sealed[1 + _SALT :]
-    key = _from_password(password, salt)
+    key = _from_password(kind, password, salt)
     return aead_open(key, rest[:_NONCE], rest[_NONCE:], _INFO + aad)
 
 

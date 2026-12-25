@@ -13,6 +13,7 @@ from typing import Any
 
 from src.contracts.dto.identity.second_step_dto import MoreDTO, SecondStepProviderDTO
 from src.contracts.dto.identity.user_dto import UserDTO
+from src.core import fips
 from src.core.context import Actor
 from src.errors.exceptions import AppError, ConflictError, NotFoundError
 from src.repositories.identity.mfa_repository import MfaRepository
@@ -33,6 +34,9 @@ class InvalidSecondStep(AppError):
     code = "invalid_second_step"
 
 
+_NO_RADIUS = "RADIUS relies on MD5, which FIPS mode does not allow. Duo works"
+
+
 def checked(values: dict[str, Any]) -> dict[str, Any]:
     """The values with what the kind does not use emptied, or InvalidSecondStep."""
     if values["kind"] == DUO:
@@ -42,6 +46,8 @@ def checked(values: dict[str, Any]) -> dict[str, Any]:
         if not values["client_id"]:
             raise InvalidSecondStep("Give Duo's integration key")
         return {**values, "servers": [], "push_word": ""}
+    if fips.enabled():
+        raise InvalidSecondStep(_NO_RADIUS)
     if not values["servers"]:
         raise InvalidSecondStep("Give at least one RADIUS server")
     for server in values["servers"]:
@@ -106,6 +112,8 @@ class SecondStepService:
         if provider.kind == DUO:
             duo = Duo(provider.api_host, provider.client_id, secret)
             return await duo.ask(name, code, source_ip)
+        if fips.enabled():
+            raise Unavailable(_NO_RADIUS)
         servers, first, sent = provider.servers, 0, None
         if state:
             # A challenge goes on where it was begun.

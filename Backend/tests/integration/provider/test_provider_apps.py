@@ -35,7 +35,10 @@ async def test_secret_is_shown_once_and_stored_only_as_a_hash(client, admin):
     [secret] = got["secrets"]
     assert secret["status"] == "active" and app.secret.startswith(secret["prefix"])
     row = await one("SELECT secret_hash FROM iam.app_secrets WHERE app_id = :a", a=app.id)
-    assert row["secret_hash"].startswith("$argon2id$") and app.secret not in row["secret_hash"]
+    assert (
+        row["secret_hash"].startswith(("$argon2id$", "$pbkdf2-sha256$"))
+        and app.secret not in row["secret_hash"]
+    )
     # No audit event carries the secret.
     rows = await sql("SELECT details::text AS d FROM audit.events WHERE object_id = :a", a=app.id)
     assert rows and not [r for r in rows if app.secret in r["d"]]

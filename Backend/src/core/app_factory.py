@@ -9,6 +9,7 @@ import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.core import fips
 from src.core.config import (
     Settings,
     get_settings,
@@ -40,6 +41,7 @@ def load_key_provider(settings: Settings) -> None:
 
 
 async def startup(settings: Settings) -> None:
+    fips.check()
     # Fail fast on missing keys before touching the database.
     resolve_jwt_secret(settings)
     load_key_provider(settings)

@@ -12,6 +12,8 @@ class MasterKeyResponse(BaseModel):
 
     in_hsm: bool
     problem: str | None
+    # Whether only the FIPS-validated module does the cryptography (docs/phase1/FIPS.md).
+    fips: bool
 
 
 class KeyStatusResponse(BaseModel):

@@ -12,7 +12,7 @@ SECRET = "x" * 48
 
 async def test_password_hash_round_trip():
     h = await hash_password("Correct-Horse-9")
-    assert h.startswith("$argon2id$")
+    assert h.startswith(("$argon2id$", "$pbkdf2-sha256$"))
     assert await verify_password(h, "Correct-Horse-9")
     assert not await verify_password(h, "wrong")
     assert not await verify_password("not-a-hash", "x")

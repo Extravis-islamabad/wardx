@@ -17,6 +17,7 @@ import structlog
 from src.contracts.dto.identity.second_step_dto import MoreDTO
 from src.core.config import Settings, resolve_gateway_host_key_file
 from src.core.context import Actor
+from src.core.fips import ssh_algorithms
 from src.core.tenant import TenantContext
 from src.errors.exceptions import AppError
 from src.gateway.balancer import BalancedServer
@@ -276,6 +277,7 @@ class Gateway:
         )
 
     async def _listen(self, **options) -> None:
+        options |= ssh_algorithms()
         where = self.settings.gateway_listen_host, self.settings.gateway_port
         if not self.settings.load_balancers:
             self.server = await asyncssh.create_server(lambda: _Listener(self), *where, **options)

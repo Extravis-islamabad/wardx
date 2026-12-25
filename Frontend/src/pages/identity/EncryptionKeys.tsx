@@ -96,6 +96,11 @@ export default function EncryptionKeys() {
               ? 'in a hardware security module, which it never leaves.'
               : "in the server's configuration. It can be moved into a hardware security module."}
           </Text>
+          {master.fips && (
+            <div className="mt-2 text-xs">
+              FIPS mode is on: all encryption on this server is done by a FIPS 140-3 validated module.
+            </div>
+          )}
           {master.problem && <div className="mt-2">{master.problem}</div>}
         </SectionCard>
       )}

@@ -14,6 +14,7 @@ import asyncio
 
 import asyncssh
 
+from src.core.fips import ssh_algorithms, ssh_kex
 from src.rotation.drivers.base import DriverError, Outcome, StepResult, TargetRef
 from src.rotation.ssh_keys import is_private_key, read_key
 from src.transport.ssh import host_key_algs
@@ -52,7 +53,7 @@ async def presented_fingerprint(host: str, port: int, timeout: float) -> str | N
     """The SHA256 fingerprint of the host key a device presents, or None if unreadable.
     Opens a connection without authenticating: no credential is ever sent."""
     try:
-        key = await asyncio.wait_for(asyncssh.get_server_host_key(host, port), timeout)
+        key = await asyncio.wait_for(asyncssh.get_server_host_key(host, port, **ssh_kex()), timeout)
     except (OSError, asyncssh.Error, TimeoutError):
         return None
     return key.get_fingerprint("sha256") if key else None
@@ -98,6 +99,7 @@ async def ssh_login(
                 **proof,
                 agent_path=None,
                 config=None,
+                **ssh_algorithms(),
             ),
             timeout,
         )
