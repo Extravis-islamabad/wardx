@@ -1,4 +1,4 @@
-import { Space, Typography, type TablePaginationConfig, type TableProps } from 'antd';
+import { Grid, Space, Typography, type TablePaginationConfig, type TableProps } from 'antd';
 import { Button, DataTable, StatusTag } from '@/components';
 import { RequestStatus } from '@/constants/enums/access';
 import { StatusVariant } from '@/constants/enums/status';
@@ -30,7 +30,8 @@ export function RequestsTable({
   onCheckout,
   onCancel,
 }: RequestsTableProps) {
-  const columns: TableProps<AccessRequest>['columns'] = [
+  const phone = !(Grid.useBreakpoint().md ?? true);
+  const columns: NonNullable<TableProps<AccessRequest>['columns']> = [
     {
       title: 'Credential',
       key: 'account',
@@ -113,13 +114,37 @@ export function RequestsTable({
     },
   ];
 
+  // On a phone everything of a request is in one cell, so its buttons are not off the screen.
+  const together: typeof columns = [
+    {
+      key: 'request',
+      render: (_, r, i) => (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-start justify-between gap-2">
+            <span className="break-all">
+              <b>{r?.account?.username}</b>@{r?.account?.target_name}
+            </span>
+            <StatusTag label={r?.status} />
+          </div>
+          <span>{r?.reason}</span>
+          <Typography.Text type="secondary" className="text-xs">
+            {r?.requester?.full_name || r?.requester?.username} · {r?.duration_minutes} min · {fromNow(r?.created_at)}
+            {r?.ticket_ref && ` · ${r.ticket_ref}`}
+          </Typography.Text>
+          {columns.find((c) => c.key === 'actions')?.render?.(null, r, i) as JSX.Element}
+        </div>
+      ),
+    },
+  ];
+
   return (
     <DataTable<AccessRequest>
       rowKey="id"
       {...tableStateProps(query, "Couldn't load access requests")}
       dataSource={query?.data?.data}
       pagination={pagination}
-      columns={columns}
+      columns={phone ? together : columns}
+      showHeader={!phone}
       expandable={{ expandedRowRender: (r) => <RequestHistory request={r} /> }}
     />
   );

@@ -12,6 +12,7 @@ import contextlib
 import ipaddress
 import socket
 import ssl
+from collections.abc import Mapping
 from urllib.parse import SplitResult, urlsplit
 
 TIMEOUT = 10.0
@@ -59,23 +60,30 @@ def _context() -> ssl.SSLContext:
 
 async def post(url: str, body: bytes) -> None:
     """Deliver ``body`` (JSON); returns when the other side answered 2xx."""
+    status = await call(url, body, {"Content-Type": "application/json"})
+    if not 200 <= status < 300:
+        raise WebhookError(f"{parse(url).hostname} answered {status}")
+
+
+async def call(url: str, body: bytes, headers: Mapping[str, str]) -> int:
+    """The status the other side answered. ``headers`` are ours, never a person's."""
     parts = parse(url)
     host, port = parts.hostname, parts.port or 443
     try:
         async with asyncio.timeout(TIMEOUT):
             address = await resolve(host, port)
-            status = await _send(parts, address, port, body)
+            return await _send(parts, address, port, body, headers)
     except TimeoutError as exc:
         raise WebhookError(f"{host} did not answer in time") from exc
     except ssl.SSLCertVerificationError as exc:
         raise WebhookError(f"The certificate of {host} is not trusted") from exc
     except (OSError, ssl.SSLError, asyncio.IncompleteReadError, asyncio.LimitOverrunError) as exc:
         raise WebhookError(f"{host} could not be reached ({type(exc).__name__})") from exc
-    if not 200 <= status < 300:
-        raise WebhookError(f"{host} answered {status}")
 
 
-async def _send(parts: SplitResult, address: str, port: int, body: bytes) -> int:
+async def _send(
+    parts: SplitResult, address: str, port: int, body: bytes, headers: Mapping[str, str]
+) -> int:
     reader, writer = await asyncio.open_connection(
         address, port, ssl=_context(), server_hostname=parts.hostname
     )
@@ -83,8 +91,8 @@ async def _send(parts: SplitResult, address: str, port: int, body: bytes) -> int
         path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
         head = (
             f"POST {path} HTTP/1.1\r\nHost: {parts.netloc}\r\nUser-Agent: PAMX\r\n"
-            f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n"
-            "Connection: close\r\n\r\n"
+            + "".join(f"{name}: {value}\r\n" for name, value in headers.items())
+            + f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n"
         )
         writer.write(head.encode() + body)
         await writer.drain()

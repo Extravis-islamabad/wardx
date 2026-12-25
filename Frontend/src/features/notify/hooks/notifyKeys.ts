@@ -4,5 +4,6 @@ import type { PageQuery } from '@/types/api';
 export const notifyKeys = {
   all: ['notify'] as const,
   unread: () => ['notify', 'unread'] as const,
+  devices: () => ['notify', 'devices'] as const,
   list: (params: PageQuery) => ['notify', 'list', params] as const,
 };

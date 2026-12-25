@@ -22,7 +22,7 @@ from src.routers.v1.identity import (
 )
 from src.routers.v1.inventory import account_files, accounts, personal, sites, targets, templates
 from src.routers.v1.keys import keys
-from src.routers.v1.notify import event_rules, log_receivers, mail, notifications
+from src.routers.v1.notify import event_rules, log_receivers, mail, notifications, push
 from src.routers.v1.platform import tenants
 from src.routers.v1.provider import apps, credentials, token
 from src.routers.v1.reports import custom_reports, reports
@@ -73,6 +73,7 @@ for _module in (
     event_rules,
     log_receivers,
     mail,
+    push,
     requests,
     ticket_systems,
     checkouts,

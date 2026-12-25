@@ -5,3 +5,4 @@ export {
   useMarkNotificationRead,
   useMarkAllNotificationsRead,
 } from './useNotifications';
+export * from './useDevices';

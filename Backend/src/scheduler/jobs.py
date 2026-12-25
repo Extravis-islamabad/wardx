@@ -27,6 +27,7 @@ from src.dependencies.health import build_cluster_service
 from src.dependencies.key_rotation import rewrap_keys
 from src.dependencies.log_receivers import send_audit_trail
 from src.dependencies.mail import send_mail
+from src.dependencies.push import send_pushes
 from src.dependencies.reports import run_due_reports
 from src.dependencies.rotation import (
     build_dependency_worker,
@@ -300,6 +301,14 @@ def build_scheduler(settings: Settings, elector: LeaderElector | None = None) ->
         "interval",
         seconds=10,
         id="mail",
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        leader_only(elector, every_tenant(send_pushes)),
+        "interval",
+        seconds=5,
+        id="push",
         max_instances=1,
         coalesce=True,
     )

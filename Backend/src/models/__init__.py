@@ -33,6 +33,7 @@ from src.models.notify.event_rule import EventCursor, EventRule, EventTask
 from src.models.notify.log_receiver import LogReceiver
 from src.models.notify.mail import MailPreference, MailServer
 from src.models.notify.notification import Notification
+from src.models.notify.push import PushDevice, PushKey
 from src.models.provider.app import App
 from src.models.provider.app_secret import AppSecret
 from src.models.provider.rate_counter import RateCounter
@@ -88,6 +89,8 @@ __all__ = [
     "LogReceiver",
     "MailPreference",
     "MailServer",
+    "PushDevice",
+    "PushKey",
     "Notification",
     "PasswordChanger",
     "RateCounter",

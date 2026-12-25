@@ -1,9 +1,9 @@
 import { BellOutlined } from '@ant-design/icons';
 import { Badge, Button as AntdButton, Drawer, List, Segmented, Typography } from 'antd';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components';
-import { ROUTES } from '@/constants/enums/routes';
+import { ABOUT_PARAM, ROUTES } from '@/constants/enums/routes';
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -11,15 +11,22 @@ import {
   useUnreadCount,
 } from '@/features/notify/hooks';
 import type { AppNotification } from '@/services/notify-services';
+import { forgetPlace } from '@/lib/afterLogin';
 import { fromNow } from '@/utils/format';
 
 const PAGE = { page: 1, page_size: 50 } as const;
 const DRAWER_SIZE = 420;
 
-/** Header bell: unread count (polled), and a drawer of your notifications. */
 /** Where a notification about such an object leads. */
-const OPENS: Record<string, ROUTES> = { request: ROUTES.REQUESTS, report: ROUTES.REPORTS, audit: ROUTES.AUDIT, event_rule: ROUTES.EVENT_RULES, log_receiver: ROUTES.LOG_FORWARDING };
+const OPENS: Record<string, ROUTES> = {
+  request: ROUTES.REQUESTS,
+  report: ROUTES.REPORTS,
+  audit: ROUTES.AUDIT,
+  event_rule: ROUTES.EVENT_RULES,
+  log_receiver: ROUTES.LOG_FORWARDING,
+};
 
+/** Header bell: unread count (polled), and a drawer of your notifications. */
 export function NotificationBell() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -28,6 +35,26 @@ export function NotificationBell() {
   const list = useNotifications({ ...PAGE, unread_only: unreadOnly }, open);
   const { mutate: markRead } = useMarkNotificationRead();
   const { mutate: markAllRead, isPending: markingAll } = useMarkAllNotificationsRead();
+
+  const [params, setParams] = useSearchParams();
+  const about = params.get(ABOUT_PARAM);
+  useEffect(() => {
+    const show = (what: string) => {
+      const page = OPENS[what];
+      if (page) navigate(page);
+      else setOpen(true);
+    };
+    if (about !== null) {
+      forgetPlace();
+      setParams((p) => (p.delete(ABOUT_PARAM), p), { replace: true });
+      show(about);
+    }
+    const heard = (event: MessageEvent<{ about?: string }>) => {
+      if (typeof event.data?.about === 'string') show(event.data.about);
+    };
+    navigator.serviceWorker?.addEventListener('message', heard);
+    return () => navigator.serviceWorker?.removeEventListener('message', heard);
+  }, [about, navigate, setParams]);
 
   const openItem = (n: AppNotification) => {
     if (!n.read_at) markRead(n.id);

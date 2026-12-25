@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "PAMX",
+  "short_name": "PAMX",
+  "description": "Credentials, approvals and sessions of your company",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#03050c",
+  "theme_color": "#03050c",
+  "icons": [
+    { "src": "/icons/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Requests", "url": "/requests" },
+    { "name": "Credentials", "url": "/accounts" }
+  ]
+}

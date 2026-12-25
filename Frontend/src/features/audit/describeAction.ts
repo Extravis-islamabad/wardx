@@ -80,6 +80,8 @@ const LABEL: Record<string, string> = {
   'mail_server.save': 'Changed the mail server',
   'mail_server.delete': 'Removed the mail server',
   'user.mail_preferences': 'Chose what to get by e-mail',
+  'user.push_add': 'Turned on notifications on a device',
+  'user.push_remove': 'Turned off notifications on a device',
   'log_receiver.create': 'Added a log server',
   'log_receiver.update': 'Changed a log server',
   'log_receiver.delete': 'Removed a log server',

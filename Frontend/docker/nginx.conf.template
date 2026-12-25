@@ -46,6 +46,13 @@ server {
         proxy_buffering off;
     }
 
+    location = /manifest.webmanifest {
+        types { }
+        default_type application/manifest+json;
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options nosniff always;
+    }
+
     # Hashed build assets never change; cache them hard.
     location /assets/ {
         expires 1y;

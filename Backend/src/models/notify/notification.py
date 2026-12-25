@@ -28,3 +28,6 @@ class Notification(Base):
     # When to try mailing it next; None: not, or not any more.
     mail_next_at: Mapped[datetime | None] = mapped_column(TZ)
     mail_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    # The same for the person's own devices.
+    push_next_at: Mapped[datetime | None] = mapped_column(TZ)
+    push_attempts: Mapped[int] = mapped_column(Integer, default=0)

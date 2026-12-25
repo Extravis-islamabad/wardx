@@ -12,6 +12,7 @@ from src.contracts.dto.notify.notification_dto import NotificationDTO
 from src.models import Notification, utcnow
 from src.repositories.base import BaseRepository
 from src.repositories.notify.mail_repository import MailRepository
+from src.repositories.notify.push_repository import PushRepository
 
 
 def _to_dto(row: Notification) -> NotificationDTO:
@@ -32,9 +33,17 @@ class NotificationRepository(BaseRepository):
     async def add_many(self, user_ids: Iterable[uuid.UUID], values: dict) -> None:
         user_ids = [*user_ids]
         mailed = await MailRepository(self._session).wanting(user_ids, values["kind"])
+        pushed = await PushRepository(self._session).having(user_ids)
+        now = utcnow()
         for user_id in user_ids:
-            at = utcnow() if user_id in mailed else None
-            self._session.add(Notification(user_id=user_id, mail_next_at=at, **values))
+            self._session.add(
+                Notification(
+                    user_id=user_id,
+                    mail_next_at=now if user_id in mailed else None,
+                    push_next_at=now if user_id in pushed else None,
+                    **values,
+                )
+            )
         await self._session.flush()
 
     async def list_for(

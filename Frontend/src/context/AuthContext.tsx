@@ -6,6 +6,7 @@ import { useMe, useSessionMfaStatus } from '@/features/auth/hooks/useAuthSession
 import { signWithKey } from '@/features/auth/securityKeys';
 import { authService, type LoginResult, type MfaMethod, type User } from '@/services/auth-services';
 import { AuthEvent, type Role } from '@/constants/enums/auth';
+import { onlyForUser, turnOffPush } from '@/lib/thisDevice';
 
 export type AccessCheck = {
   /** Module code(s). Accepted for the registry's shape; the backend does not license modules yet. */
@@ -131,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      await turnOffPush().catch(() => undefined); // notifications are for who is signed in
       await authService.logout();
     } finally {
       clearSession();
@@ -138,6 +140,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   const user = signedIn ? (me.data ?? null) : null;
+
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) void onlyForUser(userId).catch(() => undefined);
+  }, [userId]);
 
   const canAccess = useCallback(
     ({ permission }: AccessCheck) => {

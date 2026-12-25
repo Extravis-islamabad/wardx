@@ -1,4 +1,5 @@
-"""Notifications in the console; mail_service.py mails them to those who want that.
+"""Notifications in the console; mail_service.py mails them and push_service.py
+shows them on phones, for those who want that.
 
 ``notify`` adds rows in the caller's transaction (the caller commits with the change it
 reports). People only ever see and mark their own notifications.

@@ -67,6 +67,9 @@ export enum ROUTES {
   CONNECT_APP = '/connect',
 }
 
+/** In the address (public/sw.js): a notification of the phone was opened, about such an object. */
+export const ABOUT_PARAM = 'about';
+
 /** The list filtered by what was typed in the search box. */
 export const searchPath = (list: ROUTES, text: string): string => `${list}?${SEARCH_PARAM}=${encodeURIComponent(text)}`;
 export const SEARCH_PARAM = 'q';

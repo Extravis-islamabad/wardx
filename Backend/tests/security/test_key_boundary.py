@@ -16,6 +16,7 @@ SRC = pathlib.Path(__file__).resolve().parents[2] / "src"
 ALLOWED = {
     "keys/file_provider.py",  # the provider itself
     "vault/envelope.py",  # data keys only; KEKs stay inside the provider
+    "transport/push.py",  # RFC 8291: a new key per message, agreed with the device; no vault key
 }
 
 

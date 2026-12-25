@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { landingRoute } from '@/constants/menuConfig';
 import { ROUTE_ACCESS } from '@/constants/routeAccess';
-import { ROUTES } from '@/constants/enums/routes';
+import { ABOUT_PARAM, ROUTES } from '@/constants/enums/routes';
 import { rememberPlace } from '@/lib/afterLogin';
 import { PageLoader } from '@/components/SuspenseBoundary';
 
@@ -17,10 +17,12 @@ type Props = {
 
 const ProtectedRoute: React.FC<Props> = ({ children, module, permission }) => {
   const { user, loading, needsMfaEnrolment, canAccess } = useAuth();
-  const { pathname, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
 
   if (loading) return <PageLoader />;
-  if (!user && pathname === ROUTES.CONNECT_APP) rememberPlace(pathname + hash);
+  // From an app that asks to be connected, or a notification on the phone.
+  const fromOutside = pathname === ROUTES.CONNECT_APP || new URLSearchParams(search).has(ABOUT_PARAM);
+  if (!user && fromOutside) rememberPlace(pathname + search + hash);
   if (!user) return <Navigate to={ROUTES.LOGIN} replace />;
 
   // A role that requires MFA can only reach the Security page until it is on.

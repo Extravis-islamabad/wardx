@@ -43,6 +43,8 @@ _BACKGROUND_READS = frozenset(
         "/dashboard/activity",
         "/dashboard/attention",
         "/mail-preferences",
+        "/push/key",
+        "/push/devices",
         "/sessions/{session_id}/live",
     }
 )

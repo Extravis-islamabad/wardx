@@ -194,7 +194,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
 
-  # The browser extension in a real Chrome, against a real API behind the built console.
+  # The browser extension, and the console as a phone's app, in a real Chrome against a real API.
   extension:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -213,6 +213,8 @@ jobs:
           (cd Backend && nohup .venv/bin/python -m tests.run_api > "$RUNNER_TEMP/api.log" 2>&1 &)
           timeout 60 bash -c 'until curl -sf -o /dev/null http://127.0.0.1:8765/health; do sleep 1; done'
           CHROME=$(command -v google-chrome) node Frontend/clients/browser-extension/tests/e2e.mjs \
+            Frontend/dist http://127.0.0.1:8765 Admin-Passw0rd-Test # gitleaks:allow
+          CHROME=$(command -v google-chrome) node Frontend/clients/testing/phone.e2e.mjs \
             Frontend/dist http://127.0.0.1:8765 Admin-Passw0rd-Test # gitleaks:allow
       - if: failure()
         run: tail -40 "$RUNNER_TEMP/api.log"
